@@ -1,0 +1,43 @@
+{
+  "name": "microstrength",
+  "version": "0.1.0",
+  "description": "Adaptive Mikro-Workout PWA",
+  "private": true,
+  "type": "module",
+  "source": "src/index.html",
+  "scripts": {
+    "dev": "parcel serve src/index.html --port 5555",
+    "build": "parcel build src/index.html",
+    "test": "node --test src/**/*.test.js"
+  },
+  "dependencies": {
+    "@fullcalendar/core": "^6.1.15",
+    "@fullcalendar/daygrid": "^6.1.15",
+    "@fullcalendar/interaction": "^6.1.15",
+    "@fullcalendar/timegrid": "^6.1.15",
+    "@fullcalendar/vue3": "^6.1.15",
+    "idb": "^8.0.0",
+    "pinia": "^2.2.6",
+    "vue": "^3.5.13",
+    "vue-i18n": "^11.1.2",
+    "vue-router": "^4.4.5"
+  },
+  "devDependencies": {
+    "@parcel/config-default": "^2.13.3",
+    "@parcel/packager-raw-url": "^2.16.4",
+    "@parcel/service-worker": "^2.13.3",
+    "@parcel/transformer-vue": "^2.13.3",
+    "@parcel/transformer-webmanifest": "^2.16.4",
+    "buffer": "^6.0.3",
+    "fake-indexeddb": "^6.0.0",
+    "parcel": "^2.13.3",
+    "process": "^0.11.10"
+  },
+  "allowScripts": {
+    "@parcel/watcher@2.6.0": true,
+    "@swc/core@1.16.1": true,
+    "lmdb@2.8.5": true,
+    "msgpackr-extract@3.0.4": true,
+    "vue-demi@0.14.10": true
+  }
+}

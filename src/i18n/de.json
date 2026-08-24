@@ -1,0 +1,227 @@
+{
+  "nav": {
+    "today": "Heute",
+    "training": "Training",
+    "calendar": "Kalender",
+    "progress": "Fortschritt",
+    "more": "Mehr"
+  },
+  "today": {
+    "placeholder": "Dein nächster Trainingsblock erscheint hier.",
+    "restDay": "Heute ist trainingsfrei / aktive Erholung.",
+    "allDone": "Alle heutigen Blöcke sind erledigt.",
+    "target": "Heute: {sets} × {repMin}–{repMax} Wdh, RIR {rirMin}–{rirMax}",
+    "lastTime": "Letztes Mal: {reps} / RIR {rir}",
+    "noPreviousData": "Noch keine bisherige Leistung.",
+    "start": "Training starten"
+  },
+  "training": {
+    "placeholder": "Aktives Set-Logging erscheint hier.",
+    "set": "Satz {number}",
+    "load": "Gewicht je Hantel (kg)",
+    "loadAdded": "Zusatzgewicht (kg)",
+    "reps": "Wiederholungen",
+    "rir": "RIR",
+    "rest": "Pause bis zum nächsten Satz",
+    "continue": "Weiter",
+    "done": {
+      "title": "Block abgeschlossen",
+      "TRAINING": "Weiter so, bleib im Zielbereich.",
+      "READY_TO_PROGRESS": "Stark! Nächstes Mal eine Stufe schwerer.",
+      "LOAD_REDUCTION_RECOMMENDED": "Die Last war zu hoch — nächstes Mal etwas leichter.",
+      "PAUSED_PAIN": "Schmerzen erkannt — diese Übung bitte pausieren und ggf. ärztlich abklären.",
+      "back": "Zurück zu Heute"
+    }
+  },
+  "calendar": {
+    "placeholder": "Deine Wochenübersicht erscheint hier.",
+    "crossDayNotSupported": "Blöcke können aktuell nur innerhalb desselben Tages verschoben werden.",
+    "adherenceTitle": "Adherence (letzte 4 Wochen)"
+  },
+  "progress": {
+    "placeholder": "Deine Fortschritts-Trends erscheinen hier.",
+    "notEnoughData": "Noch nicht genug Daten.",
+    "adherence": {
+      "title": "Adherence",
+      "noData": "Noch keine Trainingsdaten seit dem Baseline-Test."
+    },
+    "volume": {
+      "title": "Wochenvolumen (Arbeitssätze)"
+    },
+    "records": {
+      "title": "Persönliche Rekorde",
+      "maxLoad": "Höchstes Gewicht: {value} kg",
+      "maxE1rm": "Bestes e1RM: {value} kg",
+      "maxReps": "Meiste Wiederholungen: {value}"
+    },
+    "trend": {
+      "title": "Kraftverlauf (e1RM)",
+      "confidenceLow": "Konfidenz: niedrig",
+      "confidenceMedium": "Konfidenz: mittel",
+      "confidenceHigh": "Konfidenz: hoch",
+      "slope": "Trend: {sign}{value} kg pro Woche"
+    },
+    "body": {
+      "title": "Körperdaten",
+      "weight": "Körpergewicht",
+      "bmi": "Aktueller BMI: {value}",
+      "rollingAverage": "7-Tage-Mittel: {value} kg",
+      "bodyFat": "Körperfett",
+      "water": "Körperwasser",
+      "noData": "Noch keine Körperdaten erfasst."
+    }
+  },
+  "more": {
+    "placeholder": "Profil, Ausrüstung, Körperdaten und Einstellungen.",
+    "bodyData": {
+      "title": "Körperdaten",
+      "date": "Datum",
+      "bodyMass": "Körpergewicht (kg)",
+      "bodyFat": "Körperfett (%, optional)",
+      "water": "Körperwasser (%, optional)",
+      "waist": "Bauchumfang (cm, optional)",
+      "chest": "Brustumfang (cm, optional)",
+      "upperArm": "Oberarmumfang (cm, optional)",
+      "thigh": "Oberschenkelumfang (cm, optional)",
+      "save": "Speichern",
+      "saved": "Gespeichert.",
+      "currentBmi": "Aktueller BMI: {value}",
+      "recentTitle": "Letzte Einträge"
+    },
+    "settings": {
+      "title": "Einstellungen",
+      "language": "Sprache",
+      "notifications": "Erinnerungen für anstehende Blöcke",
+      "notificationsUnsupported": "Benachrichtigungen werden von diesem Browser nicht unterstützt.",
+      "notificationsDenied": "Benachrichtigungen wurden blockiert. Bitte in den Browser-Einstellungen erlauben."
+    },
+    "export": {
+      "title": "Export",
+      "csv": "CSV exportieren",
+      "markdown": "Markdown exportieren",
+      "json": "JSON-Backup exportieren"
+    }
+  },
+  "common": {
+    "next": "Weiter",
+    "back": "Zurück",
+    "finish": "Fertig"
+  },
+  "onboarding": {
+    "welcome": "Willkommen bei MicroStrength",
+    "profile": {
+      "title": "Dein Profil",
+      "age": "Alter",
+      "sex": "Geschlecht (für Referenzwerte, optional)",
+      "sexOptions": {
+        "unspecified": "keine Angabe",
+        "male": "männlich",
+        "female": "weiblich"
+      },
+      "bodyMass": "Körpergewicht (kg)",
+      "height": "Körpergröße (cm)",
+      "experience": "Trainingserfahrung",
+      "experienceOptions": {
+        "none": "keine",
+        "beginner": "Anfänger",
+        "returning": "Wiedereinstieg",
+        "intermediate": "fortgeschritten",
+        "advanced": "sehr fortgeschritten"
+      },
+      "goal": "Hauptziel",
+      "goalOptions": {
+        "strength": "Kraft",
+        "hypertrophy": "Muskelaufbau",
+        "mixed": "Kraft + Muskelaufbau",
+        "general_fitness": "allgemeine Fitness"
+      },
+      "daysPerWeek": "Trainingstage pro Woche",
+      "sessionsPerDay": "Mikroeinheiten pro Tag"
+    },
+    "safety": {
+      "title": "Sicherheitscheck",
+      "intro": "Bitte beantworte die folgenden Fragen ehrlich.",
+      "currentInjury": "Hast du aktuell eine Verletzung?",
+      "doctorRestriction": "Besteht ein ärztliches Trainingsverbot?",
+      "unexplainedChestPain": "Hattest du ungeklärte Brustschmerzen?",
+      "recurringDizzinessOrFainting": "Leidest du unter wiederkehrendem Schwindel oder Ohnmacht?",
+      "acuteShortnessOfBreath": "Hattest du akute Atemnot?",
+      "severeJointPain": "Hast du starke Gelenkschmerzen?",
+      "recentSurgery": "Hattest du kürzlich eine Operation?",
+      "otherMedicalReason": "Gibt es andere Gründe, weshalb Krafttraining medizinisch abgeklärt werden sollte?",
+      "yes": "Ja",
+      "no": "Nein",
+      "clearanceRequired": "Bitte kläre dein Training vor dem Start ärztlich ab. Du kannst die App trotzdem weiter einrichten."
+    },
+    "equipment": {
+      "title": "Ausrüstung",
+      "dumbbellsAvailable": "Kurzhanteln vorhanden",
+      "dumbbellsAdjustable": "verstellbar",
+      "dumbbellsMin": "Minimum je Hantel (kg)",
+      "dumbbellsMax": "Maximum je Hantel (kg)",
+      "dumbbellsIncrement": "Abstufung (kg)",
+      "bench": "Bank vorhanden",
+      "pullupBar": "Klimmzugstange vorhanden",
+      "resistanceBands": "Widerstandsbänder vorhanden",
+      "weightedVest": "Gewichtsweste vorhanden",
+      "backpackLoading": "Rucksack als Zusatzgewicht nutzbar"
+    }
+  },
+  "benchmark": {
+    "due": "4-Wochen-Benchmark fällig",
+    "dueText": "Zeit für deinen nächsten Vergleichstest.",
+    "start": "Benchmark starten",
+    "topSetInstructions": "Ein schwerer Top-Satz: 6–10 Wiederholungen bei ungefähr RIR1.",
+    "done": {
+      "title": "Benchmark abgeschlossen",
+      "text": "Dein Fortschritt wurde erfasst."
+    },
+    "plateau": {
+      "title": "Plateau vermutet",
+      "text": "Seit 4 Wochen kaum Veränderung trotz guter Adherence. Vor mehr Volumen prüfen: Schlaf, RIR-Einhaltung, zu große Laststeigerung, Technik, Körpergewicht, ausgefallene Einheiten, Wochenvolumen, Schmerzen, Ernährung."
+    },
+    "deload": {
+      "title": "Entlastungswoche empfohlen",
+      "text": "Leistung fällt seit 2 Einheiten bei anhaltender Erschöpfung. Empfehlung: Arbeitssätze -50%, Ziel-RIR ~4, für etwa 1 Woche."
+    }
+  },
+  "baseline": {
+    "intro": {
+      "title": "Baseline-Test",
+      "text": "Bevor es losgeht, messen wir deine aktuelle Leistung — nicht schätzen. Das dauert nur ein paar Minuten und kann über mehrere Tage verteilt werden.",
+      "start": "Baseline-Test starten"
+    },
+    "pushup": {
+      "title": "Liegestütz-Maximum",
+      "instructions": "Mache so viele technisch saubere Liegestütze wie möglich (Standardvariante).",
+      "reps": "Wiederholungen",
+      "resultEasier": "Empfehlung: leichtere Variante wählen.",
+      "resultSuitable": "Empfehlung: geeignete Trainingsvariante.",
+      "resultHarder": "Empfehlung: schwierigere Variante oder Zusatzgewicht testen."
+    },
+    "pullup": {
+      "title": "Klimmzug-Maximum",
+      "instructions": "Mache so viele technisch saubere Klimmzüge wie möglich.",
+      "reps": "Wiederholungen",
+      "resultAssisted": "Empfehlung: assistierte Variante nutzen.",
+      "resultLowReps": "Empfehlung: Körpergewicht, niedrige Wiederholungen.",
+      "resultBodyweight": "Empfehlung: Körpergewicht, gute Basis.",
+      "resultAdditionalLoad": "Empfehlung: Zusatzgewicht testen."
+    },
+    "calibration": {
+      "load": "Gewicht je Hantel (kg)",
+      "reps": "Wiederholungen",
+      "rir": "RIR (Reps in Reserve)",
+      "evaluate": "Satz auswerten",
+      "accept": "Übernehmen",
+      "retry": "Nächsten Satz eintragen",
+      "accepted": "Last akzeptiert — das ist dein Startgewicht.",
+      "reduce": "Zu schwer. Last um {min}–{max}% reduzieren. Nächster Vorschlag: {next} kg.",
+      "increase": "Noch Luft nach oben. Last um {min}–{max}% erhöhen. Nächster Vorschlag: {next} kg."
+    },
+    "done": {
+      "title": "Baseline abgeschlossen",
+      "text": "Deine Startwerte sind gespeichert. Dein Trainingsplan kann jetzt losgehen."
+    }
+  }
+}

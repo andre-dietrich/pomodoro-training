@@ -1,0 +1,14 @@
+import { createApp } from "vue";
+import { createPinia } from "pinia";
+import App from "./App.vue";
+import { router } from "./router/index.js";
+import { i18n } from "./i18n/index.js";
+import "./styles/base.css";
+
+createApp(App).use(createPinia()).use(router).use(i18n).mount("#app");
+
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register(new URL("./sw.js", import.meta.url), {
+    type: "module",
+  });
+}

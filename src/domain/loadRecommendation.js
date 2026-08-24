@@ -1,0 +1,52 @@
+import { evaluateExercise } from "./progression.js";
+import { roundToEquipmentStep } from "./baseline.js";
+
+const LOWER_BODY_PATTERNS = ["knee_dominant", "hip_hinge", "calf"];
+
+export function groupSetLogsIntoExposures(setLogs) {
+  const bySession = new Map();
+  for (const log of setLogs) {
+    if (!bySession.has(log.session_id)) bySession.set(log.session_id, []);
+    bySession.get(log.session_id).push(log);
+  }
+
+  return Array.from(bySession.entries())
+    .map(([sessionId, logs]) => ({
+      sessionId,
+      timestamp: logs[0].timestamp,
+      sets: logs.map((log) => ({
+        reps: log.reps,
+        rir: log.rir,
+        technique: log.technique_score,
+        pain: log.pain_score,
+      })),
+    }))
+    .sort((a, b) => new Date(a.timestamp) - new Date(b.timestamp));
+}
+
+function getLoadIncreasePercent(movementPattern) {
+  return LOWER_BODY_PATTERNS.includes(movementPattern) ? [5, 10] : [2.5, 5];
+}
+
+const LOAD_REDUCTION_PERCENT = [5, 10];
+
+function midpoint([min, max]) {
+  return (min + max) / 2;
+}
+
+export function getRecommendedLoad({ setLogs, currentLoadKg, movementPattern, targetRules, equipment }) {
+  const history = groupSetLogsIntoExposures(setLogs);
+  const evaluation = evaluateExercise(history, targetRules);
+
+  if (evaluation.status === "READY_TO_PROGRESS") {
+    const percent = midpoint(getLoadIncreasePercent(movementPattern));
+    return { status: evaluation.status, loadKg: roundToEquipmentStep(currentLoadKg * (1 + percent / 100), equipment) };
+  }
+
+  if (evaluation.status === "LOAD_REDUCTION_RECOMMENDED") {
+    const percent = midpoint(LOAD_REDUCTION_PERCENT);
+    return { status: evaluation.status, loadKg: roundToEquipmentStep(currentLoadKg * (1 - percent / 100), equipment) };
+  }
+
+  return { status: evaluation.status, loadKg: currentLoadKg };
+}

@@ -1,0 +1,151 @@
+<script setup>
+import { ref, computed, onMounted } from "vue";
+import { useRouter } from "vue-router";
+import { useProfileStore } from "../stores/profile.js";
+import { useEquipmentStore } from "../stores/equipment.js";
+import { EXERCISES } from "../data/exercises.js";
+import { put } from "../db/index.js";
+import { toLocalDateString } from "../domain/date.js";
+import PushupTestStep from "../components/baseline/PushupTestStep.vue";
+import PullupTestStep from "../components/baseline/PullupTestStep.vue";
+import DumbbellCalibrationStep from "../components/baseline/DumbbellCalibrationStep.vue";
+
+const BASELINE_DUMBBELL_EXERCISE_IDS = [
+  "dumbbell_bench_press",
+  "dumbbell_row",
+  "bulgarian_split_squat",
+  "dumbbell_romanian_deadlift",
+  "dumbbell_shoulder_press",
+];
+
+const router = useRouter();
+const profileStore = useProfileStore();
+const equipmentStore = useEquipmentStore();
+
+const dumbbellExercises = BASELINE_DUMBBELL_EXERCISE_IDS.map((id) => EXERCISES.find((e) => e.id === id));
+
+const step = ref("intro");
+const dumbbellIndex = ref(0);
+const pushupResult = ref(null);
+const pullupResult = ref(null);
+const dumbbellResults = ref([]);
+
+const currentDumbbellExercise = computed(() => dumbbellExercises[dumbbellIndex.value]);
+
+onMounted(async () => {
+  if (!profileStore.data) await profileStore.load();
+  if (!equipmentStore.data) await equipmentStore.load();
+});
+
+function afterPushup(result) {
+  pushupResult.value = result;
+  step.value = "pullup";
+}
+
+function afterPullup(result) {
+  pullupResult.value = result;
+  step.value = "dumbbell";
+}
+
+function afterDumbbell(result) {
+  dumbbellResults.value.push(result);
+  if (dumbbellIndex.value < dumbbellExercises.length - 1) {
+    dumbbellIndex.value += 1;
+  } else {
+    finish();
+  }
+}
+
+function topSetFor(exerciseId) {
+  const result = dumbbellResults.value.find((r) => r.exercise_id === exerciseId);
+  return result ? { load_each_kg: result.load_each_kg, reps: result.reps, rir: result.rir } : null;
+}
+
+async function finish() {
+  const now = new Date();
+  const date = toLocalDateString(now);
+
+  await put("benchmarks", {
+    date,
+    body_mass_kg: profileStore.data?.body_mass_kg,
+    pushup_variant: pushupResult.value.variant,
+    pushup_max_reps: pushupResult.value.repetitions,
+    pullup_variant: pullupResult.value.grip,
+    pullup_added_load_kg: pullupResult.value.additional_load_kg,
+    pullup_max_reps: pullupResult.value.repetitions,
+    dumbbell_bench_top_set: topSetFor("dumbbell_bench_press"),
+    dumbbell_row_top_set: topSetFor("dumbbell_row"),
+    split_squat_top_set: topSetFor("bulgarian_split_squat"),
+    romanian_deadlift_top_set: topSetFor("dumbbell_romanian_deadlift"),
+    shoulder_press_top_set: topSetFor("dumbbell_shoulder_press"),
+  });
+
+  for (const result of dumbbellResults.value) {
+    const sessionId = crypto.randomUUID();
+    await put("sessions", {
+      id: sessionId,
+      date,
+      day_type: "calibration",
+      scheduled_time: null,
+      actual_time: now.toISOString(),
+      exercise_id: result.exercise_id,
+      completed: true,
+    });
+    await put("setLogs", {
+      id: crypto.randomUUID(),
+      session_id: sessionId,
+      exercise_id: result.exercise_id,
+      variation_id: result.variation_id,
+      load_each_kg: result.load_each_kg,
+      total_external_load_kg: result.load_each_kg * 2,
+      reps: result.reps,
+      rir: result.rir,
+      technique_score: "good",
+      pain_score: "none",
+      timestamp: now.toISOString(),
+    });
+  }
+
+  step.value = "done";
+}
+
+function goToToday() {
+  router.push("/");
+}
+</script>
+
+<template>
+  <template v-if="step === 'intro'">
+    <h1>{{ $t("baseline.intro.title") }}</h1>
+    <p>{{ $t("baseline.intro.text") }}</p>
+    <button type="button" @click="step = 'pushup'">{{ $t("baseline.intro.start") }}</button>
+  </template>
+
+  <PushupTestStep v-else-if="step === 'pushup'" @next="afterPushup" />
+  <PullupTestStep v-else-if="step === 'pullup'" @next="afterPullup" />
+  <DumbbellCalibrationStep
+    v-else-if="step === 'dumbbell'"
+    :key="currentDumbbellExercise.id"
+    :exercise="currentDumbbellExercise"
+    :equipment="equipmentStore.data.dumbbells"
+    @next="afterDumbbell"
+  />
+
+  <template v-else-if="step === 'done'">
+    <h1>{{ $t("baseline.done.title") }}</h1>
+    <p>{{ $t("baseline.done.text") }}</p>
+    <button type="button" @click="goToToday">{{ $t("common.finish") }}</button>
+  </template>
+</template>
+
+<style scoped>
+button {
+  margin-top: var(--space-4);
+  padding: var(--space-3);
+  border: none;
+  border-radius: var(--radius);
+  background: var(--color-accent);
+  color: var(--color-accent-contrast);
+  font-size: 1rem;
+}
+</style>

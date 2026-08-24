@@ -1,0 +1,227 @@
+{
+  "nav": {
+    "today": "Today",
+    "training": "Training",
+    "calendar": "Calendar",
+    "progress": "Progress",
+    "more": "More"
+  },
+  "today": {
+    "placeholder": "Your next training block appears here.",
+    "restDay": "Today is a rest day / active recovery.",
+    "allDone": "All of today's blocks are done.",
+    "target": "Today: {sets} × {repMin}–{repMax} reps, RIR {rirMin}–{rirMax}",
+    "lastTime": "Last time: {reps} / RIR {rir}",
+    "noPreviousData": "No previous performance yet.",
+    "start": "Start training"
+  },
+  "training": {
+    "placeholder": "Active set logging appears here.",
+    "set": "Set {number}",
+    "load": "Weight per dumbbell (kg)",
+    "loadAdded": "Added weight (kg)",
+    "reps": "Repetitions",
+    "rir": "RIR",
+    "rest": "Rest until the next set",
+    "continue": "Continue",
+    "done": {
+      "title": "Block complete",
+      "TRAINING": "Keep going, stay in the target range.",
+      "READY_TO_PROGRESS": "Great! Go one step heavier next time.",
+      "LOAD_REDUCTION_RECOMMENDED": "The load was too heavy — go a bit lighter next time.",
+      "PAUSED_PAIN": "Pain detected — please pause this exercise and get it checked if needed.",
+      "back": "Back to Today"
+    }
+  },
+  "calendar": {
+    "placeholder": "Your weekly overview appears here.",
+    "crossDayNotSupported": "Blocks can currently only be moved within the same day.",
+    "adherenceTitle": "Adherence (last 4 weeks)"
+  },
+  "progress": {
+    "placeholder": "Your progress trends appear here.",
+    "notEnoughData": "Not enough data yet.",
+    "adherence": {
+      "title": "Adherence",
+      "noData": "No training data since the baseline test yet."
+    },
+    "volume": {
+      "title": "Weekly volume (working sets)"
+    },
+    "records": {
+      "title": "Personal Records",
+      "maxLoad": "Highest weight: {value} kg",
+      "maxE1rm": "Best e1RM: {value} kg",
+      "maxReps": "Most repetitions: {value}"
+    },
+    "trend": {
+      "title": "Strength trend (e1RM)",
+      "confidenceLow": "Confidence: low",
+      "confidenceMedium": "Confidence: medium",
+      "confidenceHigh": "Confidence: high",
+      "slope": "Trend: {sign}{value} kg per week"
+    },
+    "body": {
+      "title": "Body Data",
+      "weight": "Body weight",
+      "bmi": "Current BMI: {value}",
+      "rollingAverage": "7-day average: {value} kg",
+      "bodyFat": "Body fat",
+      "water": "Body water",
+      "noData": "No body data recorded yet."
+    }
+  },
+  "more": {
+    "placeholder": "Profile, equipment, body data and settings.",
+    "bodyData": {
+      "title": "Body Data",
+      "date": "Date",
+      "bodyMass": "Body weight (kg)",
+      "bodyFat": "Body fat (%, optional)",
+      "water": "Body water (%, optional)",
+      "waist": "Waist (cm, optional)",
+      "chest": "Chest (cm, optional)",
+      "upperArm": "Upper arm (cm, optional)",
+      "thigh": "Thigh (cm, optional)",
+      "save": "Save",
+      "saved": "Saved.",
+      "currentBmi": "Current BMI: {value}",
+      "recentTitle": "Recent entries"
+    },
+    "settings": {
+      "title": "Settings",
+      "language": "Language",
+      "notifications": "Reminders for upcoming blocks",
+      "notificationsUnsupported": "Notifications are not supported by this browser.",
+      "notificationsDenied": "Notifications were blocked. Please allow them in your browser settings."
+    },
+    "export": {
+      "title": "Export",
+      "csv": "Export CSV",
+      "markdown": "Export Markdown",
+      "json": "Export JSON backup"
+    }
+  },
+  "common": {
+    "next": "Next",
+    "back": "Back",
+    "finish": "Finish"
+  },
+  "onboarding": {
+    "welcome": "Welcome to MicroStrength",
+    "profile": {
+      "title": "Your Profile",
+      "age": "Age",
+      "sex": "Sex (for reference values, optional)",
+      "sexOptions": {
+        "unspecified": "prefer not to say",
+        "male": "male",
+        "female": "female"
+      },
+      "bodyMass": "Body weight (kg)",
+      "height": "Height (cm)",
+      "experience": "Training experience",
+      "experienceOptions": {
+        "none": "none",
+        "beginner": "beginner",
+        "returning": "returning",
+        "intermediate": "intermediate",
+        "advanced": "advanced"
+      },
+      "goal": "Primary goal",
+      "goalOptions": {
+        "strength": "strength",
+        "hypertrophy": "hypertrophy",
+        "mixed": "strength + hypertrophy",
+        "general_fitness": "general fitness"
+      },
+      "daysPerWeek": "Training days per week",
+      "sessionsPerDay": "Micro-sessions per day"
+    },
+    "safety": {
+      "title": "Safety Check",
+      "intro": "Please answer the following questions honestly.",
+      "currentInjury": "Do you currently have an injury?",
+      "doctorRestriction": "Has a doctor restricted your training?",
+      "unexplainedChestPain": "Have you had unexplained chest pain?",
+      "recurringDizzinessOrFainting": "Do you suffer from recurring dizziness or fainting?",
+      "acuteShortnessOfBreath": "Have you had acute shortness of breath?",
+      "severeJointPain": "Do you have severe joint pain?",
+      "recentSurgery": "Have you had recent surgery?",
+      "otherMedicalReason": "Are there other reasons resistance training should be medically cleared?",
+      "yes": "Yes",
+      "no": "No",
+      "clearanceRequired": "Please get medical clearance before starting. You can continue setting up the app in the meantime."
+    },
+    "equipment": {
+      "title": "Equipment",
+      "dumbbellsAvailable": "Dumbbells available",
+      "dumbbellsAdjustable": "adjustable",
+      "dumbbellsMin": "Minimum per dumbbell (kg)",
+      "dumbbellsMax": "Maximum per dumbbell (kg)",
+      "dumbbellsIncrement": "Increment (kg)",
+      "bench": "Bench available",
+      "pullupBar": "Pull-up bar available",
+      "resistanceBands": "Resistance bands available",
+      "weightedVest": "Weighted vest available",
+      "backpackLoading": "Backpack usable as added weight"
+    }
+  },
+  "benchmark": {
+    "due": "4-week benchmark due",
+    "dueText": "Time for your next comparison test.",
+    "start": "Start benchmark",
+    "topSetInstructions": "One heavy top set: 6–10 repetitions at roughly RIR1.",
+    "done": {
+      "title": "Benchmark complete",
+      "text": "Your progress has been recorded."
+    },
+    "plateau": {
+      "title": "Plateau suspected",
+      "text": "Barely any change in 4 weeks despite good adherence. Before adding volume, check: sleep, RIR accuracy, too-large load jumps, technique, body weight, missed sessions, weekly volume, pain, nutrition."
+    },
+    "deload": {
+      "title": "Deload week recommended",
+      "text": "Performance has dropped for 2 sessions in a row alongside persistent fatigue. Recommendation: working sets -50%, target RIR ~4, for about 1 week."
+    }
+  },
+  "baseline": {
+    "intro": {
+      "title": "Baseline Test",
+      "text": "Before we start, we measure your current performance — not estimate it. This takes only a few minutes and can be spread across several days.",
+      "start": "Start baseline test"
+    },
+    "pushup": {
+      "title": "Push-Up Maximum",
+      "instructions": "Do as many technically clean push-ups as possible (standard variant).",
+      "reps": "Repetitions",
+      "resultEasier": "Recommendation: choose an easier variant.",
+      "resultSuitable": "Recommendation: suitable training variant.",
+      "resultHarder": "Recommendation: try a harder variant or added load."
+    },
+    "pullup": {
+      "title": "Pull-Up Maximum",
+      "instructions": "Do as many technically clean pull-ups as possible.",
+      "reps": "Repetitions",
+      "resultAssisted": "Recommendation: use an assisted variant.",
+      "resultLowReps": "Recommendation: bodyweight, low reps.",
+      "resultBodyweight": "Recommendation: bodyweight, solid base.",
+      "resultAdditionalLoad": "Recommendation: try added load."
+    },
+    "calibration": {
+      "load": "Weight per dumbbell (kg)",
+      "reps": "Repetitions",
+      "rir": "RIR (reps in reserve)",
+      "evaluate": "Evaluate set",
+      "accept": "Accept",
+      "retry": "Log next set",
+      "accepted": "Load accepted — this is your starting weight.",
+      "reduce": "Too heavy. Reduce load by {min}–{max}%. Next suggestion: {next} kg.",
+      "increase": "Still room to grow. Increase load by {min}–{max}%. Next suggestion: {next} kg."
+    },
+    "done": {
+      "title": "Baseline complete",
+      "text": "Your starting values are saved. Your training plan can now begin."
+    }
+  }
+}

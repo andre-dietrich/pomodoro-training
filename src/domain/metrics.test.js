@@ -1,0 +1,47 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import {
+  estimatedOneRepMax,
+  relativeStrength,
+  volumeLoad,
+  bmi,
+  linearTrend,
+  trendConfidence,
+} from "./metrics.js";
+
+test("e1RM: 2x20kg x 8 Wdh ≈ 50,7 kg (§37 Beispiel)", () => {
+  const result = estimatedOneRepMax(40, 8);
+  assert.ok(Math.abs(result - 50.6667) < 0.001, `got ${result}`);
+});
+
+test("Relative Kraft: e1RM 55 / Körpergewicht 80 = 0,6875 (§39 Beispiel)", () => {
+  assert.equal(relativeStrength(55, 80), 0.6875);
+});
+
+test("Volume Load: 40kg x 8 Wdh = 320 (§36.2 Beispiel)", () => {
+  assert.equal(volumeLoad(40, 8), 320);
+});
+
+test("BMI: 70kg / 1,75m -> 22,86", () => {
+  const result = bmi(70, 175);
+  assert.ok(Math.abs(result - 22.857142857142858) < 1e-9, `got ${result}`);
+});
+
+test("linearTrend: 5-Wochen-e1RM-Verlauf -> Steigung ≈ +0,72 kg/Woche (§92 Beispiel)", () => {
+  const points = [
+    { t: 0, value: 48.0 },
+    { t: 1, value: 48.8 },
+    { t: 2, value: 49.5 },
+    { t: 3, value: 50.2 },
+    { t: 4, value: 50.9 },
+  ];
+  const { slope } = linearTrend(points);
+  assert.ok(Math.abs(slope - 0.72) < 0.001, `got ${slope}`);
+});
+
+test("trendConfidence: <4 Punkte -> LOW, 4-7 -> MEDIUM, >=8 -> HIGH (§52)", () => {
+  assert.equal(trendConfidence(3), "LOW");
+  assert.equal(trendConfidence(4), "MEDIUM");
+  assert.equal(trendConfidence(7), "MEDIUM");
+  assert.equal(trendConfidence(8), "HIGH");
+});

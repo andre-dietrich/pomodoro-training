@@ -1,0 +1,160 @@
+{
+  "dumbbell_bench_press": {
+    "name": "Kurzhantel-Bankdrücken",
+    "target": "Brust, Trizeps, vordere Schulter",
+    "steps": {
+      "1": "Rücken auf stabiler Bank.",
+      "2": "Füße fest auf dem Boden.",
+      "3": "Schulterblätter leicht nach hinten und unten.",
+      "4": "Kurzhanteln auf Höhe der unteren/mittleren Brust.",
+      "5": "Handgelenke möglichst neutral.",
+      "6": "Hanteln kontrolliert absenken.",
+      "7": "Ellenbogen ungefähr 30–60° vom Oberkörper.",
+      "8": "Untere Position kontrollieren.",
+      "9": "Hanteln kraftvoll nach oben drücken.",
+      "10": "Schulterblätter möglichst stabil halten."
+    }
+  },
+  "pull_up": {
+    "name": "Klimmzug",
+    "target": "Latissimus, oberer Rücken, Bizeps",
+    "steps": {
+      "1": "Vollständiger kontrollierter Hang.",
+      "2": "Rumpf stabil.",
+      "3": "Schulterblätter aktivieren.",
+      "4": "Körper nach oben ziehen.",
+      "5": "Kinn erreicht/übersteigt die Stangenhöhe.",
+      "6": "Kontrolliert in den Hang zurück."
+    }
+  },
+  "bulgarian_split_squat": {
+    "name": "Bulgarian Split Squat",
+    "target": "Quadrizeps, Gluteus, Adduktoren",
+    "steps": {
+      "1": "Hinteren Fuß auf Bank oder stabiler Erhöhung positionieren.",
+      "2": "Vorderen Fuß weit genug vor dem Körper.",
+      "3": "Stabilen Stand herstellen.",
+      "4": "Knie und Hüfte kontrolliert beugen.",
+      "5": "So tief gehen, wie technisch kontrolliert möglich.",
+      "6": "Über den gesamten Vorderfuß nach oben drücken."
+    }
+  },
+  "dumbbell_row": {
+    "name": "Einarmiges Kurzhantel-Rudern",
+    "target": "Latissimus, Rhomboiden, Trapez, hintere Schulter, Bizeps",
+    "steps": {
+      "1": "Eine Hand auf Bank.",
+      "2": "Wirbelsäule neutral.",
+      "3": "Hantel kontrolliert nach unten.",
+      "4": "Ellenbogen in Richtung Hüfte ziehen.",
+      "5": "Schulterblatt zurückführen.",
+      "6": "Kurz kontrollieren.",
+      "7": "Hantel langsam absenken."
+    }
+  },
+  "dumbbell_romanian_deadlift": {
+    "name": "Romanian Deadlift mit Kurzhanteln",
+    "target": "Hamstrings, Gesäß, Rückenstrecker",
+    "steps": {
+      "1": "Aufrechter Stand.",
+      "2": "Knie leicht gebeugt.",
+      "3": "Hanteln dicht vor den Beinen.",
+      "4": "Hüfte weit nach hinten schieben.",
+      "5": "Wirbelsäule neutral halten.",
+      "6": "Absenken, bis eine deutliche Dehnung der hinteren Oberschenkel entsteht.",
+      "7": "Hüfte aktiv wieder nach vorne führen."
+    }
+  },
+  "dumbbell_shoulder_press": {
+    "name": "Kurzhantel-Schulterdrücken",
+    "target": "Schulter, Trizeps",
+    "steps": {
+      "1": "Sitzend oder stehend.",
+      "2": "Hanteln auf Schulterhöhe.",
+      "3": "Rumpf anspannen.",
+      "4": "Hanteln über Kopf drücken.",
+      "5": "Kein starkes Ausweichen ins Hohlkreuz.",
+      "6": "Kontrolliert absenken."
+    }
+  },
+  "push_up": {
+    "name": "Liegestütz",
+    "target": "Brust, Trizeps, vordere Schulter, Rumpf",
+    "steps": {
+      "1": "Hände stabil am Boden.",
+      "2": "Körper bildet eine weitgehend gerade Linie.",
+      "3": "Rumpf und Gesäß angespannt.",
+      "4": "Brust kontrolliert Richtung Boden.",
+      "5": "Ellenbogen nicht extrem nach außen.",
+      "6": "Vollständiges Hochdrücken."
+    }
+  },
+  "goblet_squat": {
+    "name": "Goblet Squat",
+    "target": "Quadrizeps, Gluteus, Rumpf",
+    "steps": {
+      "1": "Kurzhantel vor der Brust halten.",
+      "2": "Füße stabil positionieren.",
+      "3": "Knie und Hüfte beugen.",
+      "4": "Kontrolliert möglichst tief.",
+      "5": "Fußsohlen bleiben stabil belastet.",
+      "6": "Wieder aufrichten."
+    }
+  },
+  "single_leg_romanian_deadlift": {
+    "name": "Einbeiniger Romanian Deadlift",
+    "target": "Hamstrings, Gesäß, Rückenstrecker",
+    "steps": {
+      "1": "Standbein leicht gebeugt.",
+      "2": "Hüfte nach hinten.",
+      "3": "Freies Bein bewegt sich nach hinten.",
+      "4": "Becken möglichst kontrolliert.",
+      "5": "Deutliche Dehnung der hinteren Kette.",
+      "6": "Hüfte wieder strecken."
+    }
+  },
+  "hip_thrust": {
+    "name": "Hip Thrust / Glute Bridge",
+    "target": "Gesäß, Hamstrings",
+    "steps": {
+      "1": "Schulterbereich ggf. auf Bank.",
+      "2": "Füße stabil.",
+      "3": "Hüfte absenken.",
+      "4": "Gesäß aktiv nach oben bewegen.",
+      "5": "Keine übermäßige Hyperextension der Lendenwirbelsäule."
+    }
+  },
+  "lateral_raise": {
+    "name": "Seitheben",
+    "target": "Seitlicher Deltamuskel",
+    "steps": {
+      "1": "Aufrechter Stand, Hanteln seitlich am Körper.",
+      "2": "Arme mit leicht gebeugten Ellenbogen seitlich anheben.",
+      "3": "Bis ungefähr Schulterhöhe.",
+      "4": "Bewegung kontrollieren und unnötiges Schwingen vermeiden.",
+      "5": "Kontrolliert absenken."
+    }
+  },
+  "hanging_knee_raise": {
+    "name": "Hanging Knee Raise",
+    "target": "Bauch/Rumpf",
+    "steps": {
+      "1": "An Klimmzugstange hängen.",
+      "2": "Rumpf stabilisieren.",
+      "3": "Knie kontrolliert anheben.",
+      "4": "Nicht stark schwingen.",
+      "5": "Langsam zurück."
+    }
+  },
+  "single_leg_calf_raise": {
+    "name": "Einbeiniges Wadenheben",
+    "target": "Wadenmuskulatur",
+    "steps": {
+      "1": "Stabil stehen.",
+      "2": "Ferse kontrolliert absenken.",
+      "3": "Möglichst vollständige Bewegungsamplitude.",
+      "4": "Auf den Vorfuß drücken.",
+      "5": "Oben kurz kontrollieren."
+    }
+  }
+}

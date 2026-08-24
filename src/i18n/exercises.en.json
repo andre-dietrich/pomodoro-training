@@ -1,0 +1,160 @@
+{
+  "dumbbell_bench_press": {
+    "name": "Dumbbell Bench Press",
+    "target": "Chest, triceps, front delts",
+    "steps": {
+      "1": "Back on a stable bench.",
+      "2": "Feet firmly on the floor.",
+      "3": "Shoulder blades slightly back and down.",
+      "4": "Dumbbells at lower/mid-chest height.",
+      "5": "Wrists as neutral as possible.",
+      "6": "Lower the dumbbells under control.",
+      "7": "Elbows roughly 30–60° from the torso.",
+      "8": "Control the bottom position.",
+      "9": "Press the dumbbells up powerfully.",
+      "10": "Keep the shoulder blades stable."
+    }
+  },
+  "pull_up": {
+    "name": "Pull-Up",
+    "target": "Lats, upper back, biceps",
+    "steps": {
+      "1": "Full controlled hang.",
+      "2": "Stable core.",
+      "3": "Engage the shoulder blades.",
+      "4": "Pull the body up.",
+      "5": "Chin reaches/passes bar height.",
+      "6": "Return to the hang under control."
+    }
+  },
+  "bulgarian_split_squat": {
+    "name": "Bulgarian Split Squat",
+    "target": "Quads, glutes, adductors",
+    "steps": {
+      "1": "Place the rear foot on a bench or stable elevation.",
+      "2": "Front foot far enough in front of the body.",
+      "3": "Establish a stable stance.",
+      "4": "Bend knee and hip under control.",
+      "5": "Go as deep as technically controlled.",
+      "6": "Press up through the whole front foot."
+    }
+  },
+  "dumbbell_row": {
+    "name": "Single-Arm Dumbbell Row",
+    "target": "Lats, rhomboids, traps, rear delts, biceps",
+    "steps": {
+      "1": "One hand on the bench.",
+      "2": "Neutral spine.",
+      "3": "Lower the dumbbell under control.",
+      "4": "Pull the elbow toward the hip.",
+      "5": "Retract the shoulder blade.",
+      "6": "Hold briefly.",
+      "7": "Lower the dumbbell slowly."
+    }
+  },
+  "dumbbell_romanian_deadlift": {
+    "name": "Dumbbell Romanian Deadlift",
+    "target": "Hamstrings, glutes, spinal erectors",
+    "steps": {
+      "1": "Stand upright.",
+      "2": "Knees slightly bent.",
+      "3": "Dumbbells close in front of the legs.",
+      "4": "Push the hips far back.",
+      "5": "Keep the spine neutral.",
+      "6": "Lower until a clear stretch in the hamstrings.",
+      "7": "Drive the hips forward again."
+    }
+  },
+  "dumbbell_shoulder_press": {
+    "name": "Dumbbell Shoulder Press",
+    "target": "Shoulders, triceps",
+    "steps": {
+      "1": "Seated or standing.",
+      "2": "Dumbbells at shoulder height.",
+      "3": "Brace the core.",
+      "4": "Press the dumbbells overhead.",
+      "5": "Avoid excessive lower-back arch.",
+      "6": "Lower under control."
+    }
+  },
+  "push_up": {
+    "name": "Push-Up",
+    "target": "Chest, triceps, front delts, core",
+    "steps": {
+      "1": "Hands stable on the floor.",
+      "2": "Body forms a mostly straight line.",
+      "3": "Core and glutes braced.",
+      "4": "Lower the chest under control.",
+      "5": "Elbows not flared out excessively.",
+      "6": "Press up fully."
+    }
+  },
+  "goblet_squat": {
+    "name": "Goblet Squat",
+    "target": "Quads, glutes, core",
+    "steps": {
+      "1": "Hold a dumbbell at chest height.",
+      "2": "Position the feet stably.",
+      "3": "Bend the knees and hips.",
+      "4": "Go as deep as controlled.",
+      "5": "Keep the soles of the feet loaded.",
+      "6": "Stand back up."
+    }
+  },
+  "single_leg_romanian_deadlift": {
+    "name": "Single-Leg Romanian Deadlift",
+    "target": "Hamstrings, glutes, spinal erectors",
+    "steps": {
+      "1": "Standing leg slightly bent.",
+      "2": "Hips move back.",
+      "3": "Free leg moves back.",
+      "4": "Keep the pelvis controlled.",
+      "5": "Clear stretch through the posterior chain.",
+      "6": "Extend the hip back up."
+    }
+  },
+  "hip_thrust": {
+    "name": "Hip Thrust / Glute Bridge",
+    "target": "Glutes, hamstrings",
+    "steps": {
+      "1": "Shoulders on a bench if available.",
+      "2": "Feet stable.",
+      "3": "Lower the hips.",
+      "4": "Drive the hips up actively.",
+      "5": "Avoid excessive lower-back hyperextension."
+    }
+  },
+  "lateral_raise": {
+    "name": "Lateral Raise",
+    "target": "Side deltoid",
+    "steps": {
+      "1": "Stand upright, dumbbells at the sides.",
+      "2": "Raise the arms to the side with a slight elbow bend.",
+      "3": "Up to roughly shoulder height.",
+      "4": "Keep the movement controlled, avoid swinging.",
+      "5": "Lower under control."
+    }
+  },
+  "hanging_knee_raise": {
+    "name": "Hanging Knee Raise",
+    "target": "Abs/core",
+    "steps": {
+      "1": "Hang from the pull-up bar.",
+      "2": "Stabilize the core.",
+      "3": "Raise the knees under control.",
+      "4": "Avoid strong swinging.",
+      "5": "Return slowly."
+    }
+  },
+  "single_leg_calf_raise": {
+    "name": "Single-Leg Calf Raise",
+    "target": "Calves",
+    "steps": {
+      "1": "Stand stably.",
+      "2": "Lower the heel under control.",
+      "3": "Use as full a range of motion as possible.",
+      "4": "Press onto the forefoot.",
+      "5": "Hold briefly at the top."
+    }
+  }
+}
