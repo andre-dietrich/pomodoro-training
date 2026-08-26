@@ -46,14 +46,28 @@ function hasConsecutiveDecline(points, streakLength) {
   return true;
 }
 
-export function detectDeloadNeeded({ e1rmPoints, recoveryLogs }) {
-  if (!hasConsecutiveDecline(e1rmPoints, DELOAD_MIN_DECLINE_STREAK)) return null;
-
+function analyzeDeloadSignal({ e1rmPoints, recoveryLogs }) {
+  const declining = hasConsecutiveDecline(e1rmPoints, DELOAD_MIN_DECLINE_STREAK);
   const recent = recoveryLogs.slice(-3);
   const avgFatigue = recent.length
     ? recent.reduce((sum, l) => sum + l.general_fatigue_1_to_5, 0) / recent.length
     : 0;
   const highJointPain = recent.some((l) => l.joint_pain_0_to_10 >= DELOAD_JOINT_PAIN_THRESHOLD);
+  return { declining, avgFatigue, highJointPain };
+}
 
+export function detectDeloadNeeded({ e1rmPoints, recoveryLogs }) {
+  const { declining, avgFatigue, highJointPain } = analyzeDeloadSignal({ e1rmPoints, recoveryLogs });
+  if (!declining) return null;
   return avgFatigue >= DELOAD_FATIGUE_THRESHOLD || highJointPain ? "DELOAD_RECOMMENDED" : null;
+}
+
+// §55: which signal actually triggered the recommendation, for user-facing messaging.
+// Joint pain is treated as the more specific/urgent cause when both apply at once.
+export function getDeloadReason({ e1rmPoints, recoveryLogs }) {
+  const { declining, avgFatigue, highJointPain } = analyzeDeloadSignal({ e1rmPoints, recoveryLogs });
+  if (!declining) return null;
+  if (highJointPain) return "JOINT_PAIN";
+  if (avgFatigue >= DELOAD_FATIGUE_THRESHOLD) return "FATIGUE";
+  return null;
 }

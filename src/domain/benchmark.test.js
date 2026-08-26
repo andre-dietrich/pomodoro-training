@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { isBenchmarkDue, detectPlateau, detectDeloadNeeded, DELOAD_PARAMETERS } from "./benchmark.js";
+import { isBenchmarkDue, detectPlateau, detectDeloadNeeded, getDeloadReason, DELOAD_PARAMETERS } from "./benchmark.js";
 
 test("isBenchmarkDue: fällig, wenn seit dem letzten Benchmark >= 28 Tage vergangen sind (§44)", () => {
   const benchmarks = [{ date: "2026-07-01" }];
@@ -74,4 +74,28 @@ test("detectDeloadNeeded: stabile/steigende Leistung -> kein Deload, selbst bei 
 
 test("DELOAD_PARAMETERS: Standard-Deload-Parameter (§55)", () => {
   assert.deepEqual(DELOAD_PARAMETERS, { setReductionPercent: 50, targetRir: 4, durationWeeks: 1 });
+});
+
+test("getDeloadReason: Müdigkeit ohne starke Gelenkschmerzen -> FATIGUE (§55)", () => {
+  const e1rmPoints = [point(14, 52.0), point(7, 50.0), point(0, 48.0)];
+  const recoveryLogs = [recoveryLog(0, { fatigue: 5, jointPain: 1 })];
+  assert.equal(getDeloadReason({ e1rmPoints, recoveryLogs }), "FATIGUE");
+});
+
+test("getDeloadReason: starke Gelenkschmerzen -> JOINT_PAIN, auch ohne hohe Müdigkeit", () => {
+  const e1rmPoints = [point(14, 52.0), point(7, 50.0), point(0, 48.0)];
+  const recoveryLogs = [recoveryLog(0, { fatigue: 2, jointPain: 8 })];
+  assert.equal(getDeloadReason({ e1rmPoints, recoveryLogs }), "JOINT_PAIN");
+});
+
+test("getDeloadReason: beide Signale gleichzeitig -> JOINT_PAIN hat Vorrang", () => {
+  const e1rmPoints = [point(14, 52.0), point(7, 50.0), point(0, 48.0)];
+  const recoveryLogs = [recoveryLog(0, { fatigue: 5, jointPain: 8 })];
+  assert.equal(getDeloadReason({ e1rmPoints, recoveryLogs }), "JOINT_PAIN");
+});
+
+test("getDeloadReason: kein Deload-Signal -> null", () => {
+  const e1rmPoints = [point(14, 48.0), point(7, 50.0), point(0, 52.0)];
+  const recoveryLogs = [recoveryLog(0, { fatigue: 5 })];
+  assert.equal(getDeloadReason({ e1rmPoints, recoveryLogs }), null);
 });

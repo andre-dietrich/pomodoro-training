@@ -7,12 +7,14 @@ import { useSettingsStore } from "../stores/settings.js";
 import { bmi } from "../domain/metrics.js";
 import { toLocalDateString } from "../domain/date.js";
 import { exportSetLogsToCSV, exportSetLogsToMarkdown, exportToJSON } from "../domain/export.js";
+import { getTheme, setTheme } from "../theme.js";
 
 const { locale } = useI18n();
 const profileStore = useProfileStore();
 const settingsStore = useSettingsStore();
 const measurements = ref([]);
 const saved = ref(false);
+const theme = ref(getTheme());
 const notificationPermission = ref(
   typeof Notification === "undefined" ? "unsupported" : Notification.permission,
 );
@@ -55,6 +57,11 @@ async function save() {
 function setLocale(newLocale) {
   locale.value = newLocale;
   localStorage.setItem("microstrength.locale", newLocale);
+}
+
+function changeTheme(newTheme) {
+  theme.value = newTheme;
+  setTheme(newTheme);
 }
 
 async function toggleNotifications(event) {
@@ -151,7 +158,7 @@ async function exportAs(format) {
 
       <p v-if="currentBmi">{{ $t("more.bodyData.currentBmi", { value: currentBmi }) }}</p>
 
-      <button type="submit">{{ $t("more.bodyData.save") }}</button>
+      <button type="submit" class="btn">{{ $t("more.bodyData.save") }}</button>
       <p v-if="saved" class="saved">{{ $t("more.bodyData.saved") }}</p>
     </form>
 
@@ -175,6 +182,15 @@ async function exportAs(format) {
       </select>
     </label>
 
+    <label class="inline">
+      {{ $t("more.settings.theme") }}
+      <select :value="theme" name="theme" @change="changeTheme($event.target.value)">
+        <option value="system">{{ $t("more.settings.themeSystem") }}</option>
+        <option value="light">{{ $t("more.settings.themeLight") }}</option>
+        <option value="dark">{{ $t("more.settings.themeDark") }}</option>
+      </select>
+    </label>
+
     <label v-if="notificationPermission !== 'unsupported'" class="inline">
       <input
         type="checkbox"
@@ -193,9 +209,9 @@ async function exportAs(format) {
   <section>
     <h2>{{ $t("more.export.title") }}</h2>
     <div class="export-buttons">
-      <button type="button" @click="exportAs('csv')">{{ $t("more.export.csv") }}</button>
-      <button type="button" @click="exportAs('md')">{{ $t("more.export.markdown") }}</button>
-      <button type="button" @click="exportAs('json')">{{ $t("more.export.json") }}</button>
+      <button type="button" class="btn" @click="exportAs('csv')">{{ $t("more.export.csv") }}</button>
+      <button type="button" class="btn" @click="exportAs('md')">{{ $t("more.export.markdown") }}</button>
+      <button type="button" class="btn" @click="exportAs('json')">{{ $t("more.export.json") }}</button>
     </div>
   </section>
 </template>
@@ -253,15 +269,6 @@ input {
   border: 1px solid var(--color-border);
   background: var(--color-surface);
   color: var(--color-text);
-  font-size: 1rem;
-}
-
-button {
-  padding: var(--space-3);
-  border: none;
-  border-radius: var(--radius);
-  background: var(--color-accent);
-  color: var(--color-accent-contrast);
   font-size: 1rem;
 }
 

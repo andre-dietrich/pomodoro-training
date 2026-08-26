@@ -1,6 +1,8 @@
 <script setup>
 import { ref } from "vue";
 import { evaluateCalibrationAttempt, nextCalibrationLoad } from "../../domain/baseline.js";
+import ExerciseSteps from "../ExerciseSteps.vue";
+import RirHint from "../RirHint.vue";
 
 const props = defineProps({
   exercise: { type: Object, required: true },
@@ -8,7 +10,7 @@ const props = defineProps({
 });
 const emit = defineEmits(["next"]);
 
-const candidateLoad = ref(props.equipment.minimum_kg_each);
+const candidateLoad = ref(null);
 const reps = ref(null);
 const rir = ref(null);
 const feedback = ref(null);
@@ -46,8 +48,10 @@ function accept() {
 
 <template>
   <h1>{{ $t(`exercises.${exercise.id}.name`) }}</h1>
+  <ExerciseSteps :exercise="exercise" />
 
   <form v-if="!accepted" class="form" @submit.prevent="evaluate">
+    <p v-if="!feedback" class="hint">{{ $t("baseline.calibration.estimateHint") }}</p>
     <label>
       {{ $t("baseline.calibration.load") }}
       <input v-model.number="candidateLoad" name="calibration_load" type="number" step="0.5" min="0" required />
@@ -60,15 +64,16 @@ function accept() {
       {{ $t("baseline.calibration.rir") }}
       <input v-model.number="rir" name="calibration_rir" type="number" min="0" max="10" required />
     </label>
+    <RirHint :value="rir" />
 
-    <p v-if="feedback" class="feedback">{{ $t(feedback.key, feedback.params) }}</p>
+    <p v-if="feedback" class="feedback card">{{ $t(feedback.key, feedback.params) }}</p>
 
-    <button type="submit">{{ $t("baseline.calibration.evaluate") }}</button>
+    <button type="submit" class="btn">{{ $t("baseline.calibration.evaluate") }}</button>
   </form>
 
   <template v-else>
-    <p class="feedback feedback--accepted">{{ $t("baseline.calibration.accepted") }}</p>
-    <button type="button" @click="accept">{{ $t("baseline.calibration.accept") }}</button>
+    <p class="feedback feedback--accepted card">{{ $t("baseline.calibration.accepted") }}</p>
+    <button type="button" class="btn" @click="accept">{{ $t("baseline.calibration.accept") }}</button>
   </template>
 </template>
 
@@ -97,25 +102,18 @@ input {
   font-size: 1rem;
 }
 
+.hint {
+  font-size: 0.85rem;
+  color: var(--color-text-muted);
+}
+
 .feedback {
   padding: var(--space-3);
-  border-radius: var(--radius);
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
 }
 
 .feedback--accepted {
   border-color: var(--color-success);
   color: var(--color-success);
   margin-top: var(--space-4);
-}
-
-button {
-  padding: var(--space-3);
-  border: none;
-  border-radius: var(--radius);
-  background: var(--color-accent);
-  color: var(--color-accent-contrast);
-  font-size: 1rem;
 }
 </style>

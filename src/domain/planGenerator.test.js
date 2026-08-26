@@ -6,6 +6,7 @@ import {
   distributeBlocksAcrossWindow,
   getNextBlock,
   getTargetForExercise,
+  getSetsPerBlock,
 } from "./planGenerator.js";
 import { EXERCISES } from "../data/exercises.js";
 
@@ -95,4 +96,22 @@ test("getTargetForExercise: Tag A nutzt den Kraft-Wiederholungsbereich (§21)", 
 test("getTargetForExercise: Tag B nutzt den Volumen-Wiederholungsbereich (§22)", () => {
   const bench = EXERCISES.find((e) => e.id === "dumbbell_bench_press");
   assert.deepEqual(getTargetForExercise(bench, "B"), { repRange: [8, 15], rirRange: [1, 3] });
+});
+
+test("getTargetForExercise: aktiver Deload überschreibt den RIR-Zielwert auf ~4, Wiederholungsbereich bleibt (§55)", () => {
+  const bench = EXERCISES.find((e) => e.id === "dumbbell_bench_press");
+  assert.deepEqual(getTargetForExercise(bench, "A", true), { repRange: [5, 8], rirRange: [4, 4] });
+});
+
+test("getSetsPerBlock: ohne Deload bleibt die Satzzahl unverändert", () => {
+  assert.equal(getSetsPerBlock(2, false), 2);
+});
+
+test("getSetsPerBlock: aktiver Deload reduziert Arbeitssätze um 50% (§55)", () => {
+  assert.equal(getSetsPerBlock(2, true), 1);
+  assert.equal(getSetsPerBlock(4, true), 2);
+});
+
+test("getSetsPerBlock: Reduktion rundet nie auf 0 Sätze herunter", () => {
+  assert.equal(getSetsPerBlock(1, true), 1);
 });

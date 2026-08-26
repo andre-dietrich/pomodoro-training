@@ -1,4 +1,5 @@
 import { createRouter, createWebHistory } from "vue-router";
+import { getAll } from "../db/index.js";
 
 const routes = [
   { path: "/", name: "today", component: () => import("../views/TodayView.vue") },
@@ -15,3 +16,15 @@ export const router = createRouter({
   history: createWebHistory(),
   routes,
 });
+
+// Shared by TodayView and TrainingView: without a completed baseline there's no load history,
+// so a live session started directly (e.g. via BottomNav → /training) would show 0 kg for every
+// load exercise. Both views must call this before proceeding, not duplicate the check.
+export async function loadBenchmarksOrRedirect(router) {
+  const benchmarks = await getAll("benchmarks");
+  if (benchmarks.length === 0) {
+    router.replace("/baseline");
+    return null;
+  }
+  return benchmarks;
+}

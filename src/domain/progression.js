@@ -6,14 +6,22 @@ function hasSignificantPain(exposure) {
   return exposure.sets.some((set) => set.pain === "significant");
 }
 
+// Per-set predicates behind the §28/§30 rules, exported so UI (e.g. SetLogger) can warn
+// about a single set's values without duplicating the rule logic.
+export function setQualifiesForProgression(set, rules) {
+  return isValidSet(set) && set.reps >= rules.upperReps && set.rir >= rules.targetRir;
+}
+
+export function setNeedsLoadReduction(set, rules) {
+  return set.reps < rules.lowerReps && set.rir < rules.targetRir;
+}
+
 function qualifiesForProgression(exposure, rules) {
-  return exposure.sets.every(
-    (set) => isValidSet(set) && set.reps >= rules.upperReps && set.rir >= rules.targetRir,
-  );
+  return exposure.sets.every((set) => setQualifiesForProgression(set, rules));
 }
 
 function needsLoadReduction(exposure, rules) {
-  return exposure.sets.some((set) => set.reps < rules.lowerReps && set.rir < rules.targetRir);
+  return exposure.sets.some((set) => setNeedsLoadReduction(set, rules));
 }
 
 export function evaluateExercise(history, rules) {

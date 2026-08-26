@@ -9,6 +9,7 @@ import { toLocalDateString } from "../domain/date.js";
 import PushupTestStep from "../components/baseline/PushupTestStep.vue";
 import PullupTestStep from "../components/baseline/PullupTestStep.vue";
 import DumbbellCalibrationStep from "../components/baseline/DumbbellCalibrationStep.vue";
+import StepIndicator from "../components/StepIndicator.vue";
 
 const BASELINE_DUMBBELL_EXERCISE_IDS = [
   "dumbbell_bench_press",
@@ -31,6 +32,21 @@ const pullupResult = ref(null);
 const dumbbellResults = ref([]);
 
 const currentDumbbellExercise = computed(() => dumbbellExercises[dumbbellIndex.value]);
+
+// Total step count across the whole baseline flow (pushup + pullup + one per dumbbell
+// exercise). README §19 allows spreading tests across multiple days, but this view has
+// no persistence of in-progress state (step/dumbbellIndex/results are plain refs, only
+// written to IndexedDB in finish()) — closing the app mid-flow loses position. So this
+// only tracks progress within the current session/mount, not true cross-day progress.
+// ponytail: cross-day resume not implemented; add persisted step/results if users
+// regularly abandon and resume the flow across days.
+const TOTAL_STEPS = 2 + dumbbellExercises.length;
+const stepIndex = computed(() => {
+  if (step.value === "pushup") return 1;
+  if (step.value === "pullup") return 2;
+  if (step.value === "dumbbell") return 2 + dumbbellIndex.value + 1;
+  return null;
+});
 
 onMounted(async () => {
   if (!profileStore.data) await profileStore.load();
@@ -118,10 +134,12 @@ function goToToday() {
   <template v-if="step === 'intro'">
     <h1>{{ $t("baseline.intro.title") }}</h1>
     <p>{{ $t("baseline.intro.text") }}</p>
-    <button type="button" @click="step = 'pushup'">{{ $t("baseline.intro.start") }}</button>
+    <button type="button" class="btn" @click="step = 'pushup'">{{ $t("baseline.intro.start") }}</button>
   </template>
 
-  <PushupTestStep v-else-if="step === 'pushup'" @next="afterPushup" />
+  <StepIndicator v-if="stepIndex" :current="stepIndex" :total="TOTAL_STEPS" />
+
+  <PushupTestStep v-if="step === 'pushup'" @next="afterPushup" />
   <PullupTestStep v-else-if="step === 'pullup'" @next="afterPullup" />
   <DumbbellCalibrationStep
     v-else-if="step === 'dumbbell'"
@@ -134,18 +152,12 @@ function goToToday() {
   <template v-else-if="step === 'done'">
     <h1>{{ $t("baseline.done.title") }}</h1>
     <p>{{ $t("baseline.done.text") }}</p>
-    <button type="button" @click="goToToday">{{ $t("common.finish") }}</button>
+    <button type="button" class="btn" @click="goToToday">{{ $t("common.finish") }}</button>
   </template>
 </template>
 
 <style scoped>
 button {
   margin-top: var(--space-4);
-  padding: var(--space-3);
-  border: none;
-  border-radius: var(--radius);
-  background: var(--color-accent);
-  color: var(--color-accent-contrast);
-  font-size: 1rem;
 }
 </style>

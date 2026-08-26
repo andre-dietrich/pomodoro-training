@@ -24,6 +24,17 @@ export function groupSetLogsIntoExposures(setLogs) {
     .sort((a, b) => new Date(a.timestamp) - new Date(b.timestamp));
 }
 
+// §17: exercises with progression_type "load" that have no logged set yet (e.g. goblet_squat,
+// lateral_raise — load-based but outside the 5-exercise baseline calibration list) have no
+// calibration history at all, so 0 kg is not a usable starting weight. Falls back to the smallest
+// equipment step instead of a bodyweight-derived guess. Shared by TodayView and TrainingView so
+// the displayed starting weight can't drift between the two screens.
+export function resolveStartingLoadKg(lastLoadKg, progressionType, equipment) {
+  if (lastLoadKg != null) return lastLoadKg;
+  if (progressionType === "load") return equipment?.minimum_kg_each ?? 0;
+  return 0;
+}
+
 function getLoadIncreasePercent(movementPattern) {
   return LOWER_BODY_PATTERNS.includes(movementPattern) ? [5, 10] : [2.5, 5];
 }

@@ -1,4 +1,7 @@
 {
+  "common": {
+    "loading": "Loading…"
+  },
   "nav": {
     "today": "Today",
     "training": "Training",
@@ -10,23 +13,57 @@
     "placeholder": "Your next training block appears here.",
     "restDay": "Today is a rest day / active recovery.",
     "allDone": "All of today's blocks are done.",
-    "target": "Today: {sets} × {repMin}–{repMax} reps, RIR {rirMin}–{rirMax}",
+    "targetReps": "{sets} × {repMin}–{repMax} reps",
+    "targetRepsWithLoad": "{load} kg × {sets} × {repMin}–{repMax} reps",
+    "targetRir": "RIR {rirMin}–{rirMax}",
     "lastTime": "Last time: {reps} / RIR {rir}",
     "noPreviousData": "No previous performance yet.",
     "start": "Start training"
   },
   "training": {
-    "placeholder": "Active set logging appears here.",
+    "noBlockDue": "No block due right now.",
     "set": "Set {number}",
     "load": "Weight per dumbbell (kg)",
     "loadAdded": "Added weight (kg)",
     "reps": "Repetitions",
     "rir": "RIR",
+    "increment": "Increase",
+    "decrement": "Decrease",
+    "technique": "Technique",
+    "techniqueOptions": {
+      "good": "clean",
+      "moderate": "minor breakdown",
+      "failed": "broke down"
+    },
+    "pain": "Pain",
+    "painOptions": {
+      "none": "none",
+      "moderate": "noticeable",
+      "significant": "severe"
+    },
+    "painStop": "Sharp joint pain, new severe pain, or neurological symptoms → stop the exercise immediately (§56).",
+    "confirmReduction": "These values will automatically trigger a load reduction — please confirm they're correct.",
+    "confirmProgress": "These values will automatically trigger progression — please confirm they're correct.",
+    "confirmValuesCorrect": "Yes, these values are correct",
     "rest": "Rest until the next set",
     "continue": "Continue",
+    "estimatedLoadHint": "Estimate — adjust as needed.",
+    "rampup": {
+      "label": "Ramp-up set {number}/{total}",
+      "loadReps": "{load} kg × {reps} reps",
+      "prepReps": "{prep}: {reps} reps",
+      "targetLightReps": "{exercise} (light): {reps} reps",
+      "prep": {
+        "airSquat": "Bodyweight squats",
+        "scapularPullUp": "Scapular pull-ups",
+        "lightPrep": "Light prep reps"
+      }
+    },
     "done": {
       "title": "Block complete",
+      "nextLoad": "Next time: {load} kg",
       "TRAINING": "Keep going, stay in the target range.",
+      "progressionPending": "Strong session! One more like this and the weight goes up.",
       "READY_TO_PROGRESS": "Great! Go one step heavier next time.",
       "LOAD_REDUCTION_RECOMMENDED": "The load was too heavy — go a bit lighter next time.",
       "PAUSED_PAIN": "Pain detected — please pause this exercise and get it checked if needed.",
@@ -91,6 +128,10 @@
     "settings": {
       "title": "Settings",
       "language": "Language",
+      "theme": "Appearance",
+      "themeSystem": "System",
+      "themeLight": "Light",
+      "themeDark": "Dark",
       "notifications": "Reminders for upcoming blocks",
       "notificationsUnsupported": "Notifications are not supported by this browser.",
       "notificationsDenied": "Notifications were blocked. Please allow them in your browser settings."
@@ -105,7 +146,8 @@
   "common": {
     "next": "Next",
     "back": "Back",
-    "finish": "Finish"
+    "finish": "Finish",
+    "stepOf": "Step {current} of {total}"
   },
   "onboarding": {
     "welcome": "Welcome to MicroStrength",
@@ -182,7 +224,9 @@
     },
     "deload": {
       "title": "Deload week recommended",
-      "text": "Performance has dropped for 2 sessions in a row alongside persistent fatigue. Recommendation: working sets -50%, target RIR ~4, for about 1 week."
+      "text": "Working sets -50%, target RIR ~4, for about 1 week. Resume normally afterwards.",
+      "textFatigue": "Performance has dropped for 2 sessions in a row alongside persistent fatigue. Recommendation: working sets -50%, target RIR ~4, for about 1 week.",
+      "textJointPain": "Performance has dropped for 2 sessions in a row alongside noticeable muscle/joint discomfort. Recommendation: working sets -50%, target RIR ~4, for about 1 week."
     }
   },
   "baseline": {
@@ -209,6 +253,7 @@
       "resultAdditionalLoad": "Recommendation: try added load."
     },
     "calibration": {
+      "estimateHint": "Estimate a weight you think you can lift for about 8 technically clean reps at RIR 2–3. That's your starting point for the test.",
       "load": "Weight per dumbbell (kg)",
       "reps": "Repetitions",
       "rir": "RIR (reps in reserve)",
@@ -223,5 +268,31 @@
       "title": "Baseline complete",
       "text": "Your starting values are saved. Your training plan can now begin."
     }
+  },
+  "rirHint": {
+    "summary": "What is RIR?",
+    "explanation": "RIR (reps in reserve) describes how many more technically clean reps you could probably have done after the set. It's an estimate, not an exact measurement.",
+    "scale": {
+      "5": "still very easy, 5+ more reps possible",
+      "4": "still easy, 4 more reps possible",
+      "3": "noticeable, but 3 more reps possible",
+      "2": "hard, 2 more reps possible",
+      "1": "near the limit, 1 more rep possible",
+      "0": "at the limit, no more clean reps possible"
+    }
+  },
+  "exerciseSteps": {
+    "summary": "Show instructions"
+  },
+  "recovery": {
+    "summary": "Recovery check-in (optional)",
+    "sleepQuality": "Sleep quality",
+    "generalFatigue": "General fatigue",
+    "muscleSoreness": "Muscle soreness",
+    "jointPain": "Joint pain",
+    "motivation": "Motivation",
+    "save": "Save",
+    "hint": "Select all 5 values to save.",
+    "saved": "Saved."
   }
 }

@@ -7,6 +7,7 @@ import { useSettingsStore } from "./stores/settings.js";
 import { usePlanStore } from "./stores/plan.js";
 import { getDueBlock } from "./domain/notifications.js";
 import { EXERCISES } from "./data/exercises.js";
+import { playChime } from "./sound.js";
 
 const CHECK_INTERVAL_MS = 60_000;
 
@@ -29,6 +30,7 @@ function checkDueBlock() {
   notifiedExerciseIds.push(due.exercise_id);
   const exercise = EXERCISES.find((e) => e.id === due.exercise_id);
   new Notification("MicroStrength", { body: t(`exercises.${exercise.id}.name`) });
+  playChime();
 }
 
 onMounted(async () => {

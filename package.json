@@ -6,7 +6,7 @@
   "type": "module",
   "source": "src/index.html",
   "scripts": {
-    "dev": "parcel serve src/index.html --port 5555",
+    "dev": "parcel serve src/index.html --port 5551 --open",
     "build": "parcel build src/index.html",
     "test": "node --test src/**/*.test.js"
   },

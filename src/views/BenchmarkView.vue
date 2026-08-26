@@ -8,6 +8,7 @@ import { toLocalDateString } from "../domain/date.js";
 import PushupTestStep from "../components/baseline/PushupTestStep.vue";
 import PullupTestStep from "../components/baseline/PullupTestStep.vue";
 import BenchmarkTopSetStep from "../components/baseline/BenchmarkTopSetStep.vue";
+import StepIndicator from "../components/StepIndicator.vue";
 
 const BENCHMARK_DUMBBELL_EXERCISE_IDS = [
   "dumbbell_bench_press",
@@ -30,6 +31,14 @@ const dumbbellResults = ref([]);
 const lastLoads = ref({});
 
 const currentDumbbellExercise = computed(() => dumbbellExercises[dumbbellIndex.value]);
+
+const TOTAL_STEPS = 2 + dumbbellExercises.length;
+const stepIndex = computed(() => {
+  if (step.value === "pushup") return 1;
+  if (step.value === "pullup") return 2;
+  if (step.value === "dumbbell") return 2 + dumbbellIndex.value + 1;
+  return null;
+});
 
 onMounted(async () => {
   await profileStore.load();
@@ -121,6 +130,8 @@ function goToToday() {
 </script>
 
 <template>
+  <StepIndicator v-if="stepIndex" :current="stepIndex" :total="TOTAL_STEPS" />
+
   <PushupTestStep v-if="step === 'pushup'" @next="afterPushup" />
   <PullupTestStep v-else-if="step === 'pullup'" @next="afterPullup" />
   <BenchmarkTopSetStep
@@ -134,18 +145,12 @@ function goToToday() {
   <template v-else-if="step === 'done'">
     <h1>{{ $t("benchmark.done.title") }}</h1>
     <p>{{ $t("benchmark.done.text") }}</p>
-    <button type="button" @click="goToToday">{{ $t("common.finish") }}</button>
+    <button type="button" class="btn" @click="goToToday">{{ $t("common.finish") }}</button>
   </template>
 </template>
 
 <style scoped>
 button {
   margin-top: var(--space-4);
-  padding: var(--space-3);
-  border: none;
-  border-radius: var(--radius);
-  background: var(--color-accent);
-  color: var(--color-accent-contrast);
-  font-size: 1rem;
 }
 </style>

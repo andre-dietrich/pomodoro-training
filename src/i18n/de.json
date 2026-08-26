@@ -1,4 +1,7 @@
 {
+  "common": {
+    "loading": "Lädt …"
+  },
   "nav": {
     "today": "Heute",
     "training": "Training",
@@ -10,23 +13,57 @@
     "placeholder": "Dein nächster Trainingsblock erscheint hier.",
     "restDay": "Heute ist trainingsfrei / aktive Erholung.",
     "allDone": "Alle heutigen Blöcke sind erledigt.",
-    "target": "Heute: {sets} × {repMin}–{repMax} Wdh, RIR {rirMin}–{rirMax}",
+    "targetReps": "{sets} × {repMin}–{repMax} Wdh",
+    "targetRepsWithLoad": "{load} kg × {sets} × {repMin}–{repMax} Wdh",
+    "targetRir": "RIR {rirMin}–{rirMax}",
     "lastTime": "Letztes Mal: {reps} / RIR {rir}",
     "noPreviousData": "Noch keine bisherige Leistung.",
     "start": "Training starten"
   },
   "training": {
-    "placeholder": "Aktives Set-Logging erscheint hier.",
+    "noBlockDue": "Aktuell kein Block fällig.",
     "set": "Satz {number}",
     "load": "Gewicht je Hantel (kg)",
     "loadAdded": "Zusatzgewicht (kg)",
     "reps": "Wiederholungen",
     "rir": "RIR",
+    "increment": "Erhöhen",
+    "decrement": "Verringern",
+    "technique": "Technik",
+    "techniqueOptions": {
+      "good": "sauber",
+      "moderate": "leichte Abweichungen",
+      "failed": "deutlich unsauber"
+    },
+    "pain": "Schmerz",
+    "painOptions": {
+      "none": "keiner",
+      "moderate": "spürbar",
+      "significant": "stark"
+    },
+    "painStop": "Stechender Gelenkschmerz, neuer starker Schmerz oder neurologische Symptome → Übung sofort abbrechen (§56).",
+    "confirmReduction": "Diese Werte lösen automatisch eine Lastreduktion aus — bitte bestätigen, dass sie stimmen.",
+    "confirmProgress": "Diese Werte lösen automatisch eine Progression aus — bitte bestätigen, dass sie stimmen.",
+    "confirmValuesCorrect": "Ja, diese Werte stimmen",
     "rest": "Pause bis zum nächsten Satz",
     "continue": "Weiter",
+    "estimatedLoadHint": "Schätzwert – bei Bedarf direkt anpassen.",
+    "rampup": {
+      "label": "Aufwärmsatz {number}/{total}",
+      "loadReps": "{load} kg × {reps} Wdh.",
+      "prepReps": "{prep}: {reps} Wdh.",
+      "targetLightReps": "{exercise} (leicht): {reps} Wdh.",
+      "prep": {
+        "airSquat": "Freie Kniebeugen",
+        "scapularPullUp": "Scapular Pull-ups",
+        "lightPrep": "Lockere Vorbereitung"
+      }
+    },
     "done": {
       "title": "Block abgeschlossen",
+      "nextLoad": "Nächstes Mal: {load} kg",
       "TRAINING": "Weiter so, bleib im Zielbereich.",
+      "progressionPending": "Starke Einheit! Noch eine wie diese, dann wird das Gewicht erhöht.",
       "READY_TO_PROGRESS": "Stark! Nächstes Mal eine Stufe schwerer.",
       "LOAD_REDUCTION_RECOMMENDED": "Die Last war zu hoch — nächstes Mal etwas leichter.",
       "PAUSED_PAIN": "Schmerzen erkannt — diese Übung bitte pausieren und ggf. ärztlich abklären.",
@@ -91,6 +128,10 @@
     "settings": {
       "title": "Einstellungen",
       "language": "Sprache",
+      "theme": "Erscheinungsbild",
+      "themeSystem": "System",
+      "themeLight": "Hell",
+      "themeDark": "Dunkel",
       "notifications": "Erinnerungen für anstehende Blöcke",
       "notificationsUnsupported": "Benachrichtigungen werden von diesem Browser nicht unterstützt.",
       "notificationsDenied": "Benachrichtigungen wurden blockiert. Bitte in den Browser-Einstellungen erlauben."
@@ -105,7 +146,8 @@
   "common": {
     "next": "Weiter",
     "back": "Zurück",
-    "finish": "Fertig"
+    "finish": "Fertig",
+    "stepOf": "Schritt {current} von {total}"
   },
   "onboarding": {
     "welcome": "Willkommen bei MicroStrength",
@@ -182,7 +224,9 @@
     },
     "deload": {
       "title": "Entlastungswoche empfohlen",
-      "text": "Leistung fällt seit 2 Einheiten bei anhaltender Erschöpfung. Empfehlung: Arbeitssätze -50%, Ziel-RIR ~4, für etwa 1 Woche."
+      "text": "Arbeitssätze -50%, Ziel-RIR ~4, für etwa 1 Woche. Danach normal fortsetzen.",
+      "textFatigue": "Leistung fällt seit 2 Einheiten bei anhaltender Erschöpfung. Empfehlung: Arbeitssätze -50%, Ziel-RIR ~4, für etwa 1 Woche.",
+      "textJointPain": "Leistung fällt seit 2 Einheiten bei spürbaren Muskel-/Gelenkbeschwerden. Empfehlung: Arbeitssätze -50%, Ziel-RIR ~4, für etwa 1 Woche."
     }
   },
   "baseline": {
@@ -209,6 +253,7 @@
       "resultAdditionalLoad": "Empfehlung: Zusatzgewicht testen."
     },
     "calibration": {
+      "estimateHint": "Schätze ein Gewicht, mit dem du ungefähr 8 technisch saubere Wiederholungen bei RIR 2–3 schaffst. Das ist dein Startwert für den Test.",
       "load": "Gewicht je Hantel (kg)",
       "reps": "Wiederholungen",
       "rir": "RIR (Reps in Reserve)",
@@ -223,5 +268,31 @@
       "title": "Baseline abgeschlossen",
       "text": "Deine Startwerte sind gespeichert. Dein Trainingsplan kann jetzt losgehen."
     }
+  },
+  "rirHint": {
+    "summary": "Was ist RIR?",
+    "explanation": "RIR (Reps in Reserve) beschreibt, wie viele technisch saubere Wiederholungen du nach dem Satz vermutlich noch geschafft hättest. Es ist eine Schätzung, kein exakter Messwert.",
+    "scale": {
+      "5": "noch sehr leicht, locker 5 weitere Wdh. möglich",
+      "4": "noch leicht, 4 weitere Wdh. möglich",
+      "3": "spürbar, aber noch 3 weitere Wdh. möglich",
+      "2": "anstrengend, noch 2 weitere Wdh. möglich",
+      "1": "fast am Limit, noch 1 weitere Wdh. möglich",
+      "0": "am Limit, keine weitere saubere Wdh. möglich"
+    }
+  },
+  "exerciseSteps": {
+    "summary": "Ausführung anzeigen"
+  },
+  "recovery": {
+    "summary": "Erholungs-Check-in (optional)",
+    "sleepQuality": "Schlafqualität",
+    "generalFatigue": "Allgemeine Erschöpfung",
+    "muscleSoreness": "Muskelkater",
+    "jointPain": "Gelenkschmerz",
+    "motivation": "Motivation",
+    "save": "Speichern",
+    "hint": "Bitte alle 5 Werte auswählen, um zu speichern.",
+    "saved": "Gespeichert."
   }
 }

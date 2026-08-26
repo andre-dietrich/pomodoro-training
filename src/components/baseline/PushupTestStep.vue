@@ -33,12 +33,12 @@ function next() {
       {{ $t("baseline.pushup.reps") }}
       <input v-model.number="reps" name="pushup_reps" type="number" min="0" max="200" required />
     </label>
-    <button type="submit">{{ $t("baseline.calibration.evaluate") }}</button>
+    <button type="submit" class="btn">{{ $t("baseline.calibration.evaluate") }}</button>
   </form>
 
   <template v-if="submitted && resultKey">
-    <p class="result">{{ $t(resultKey) }}</p>
-    <button type="button" @click="next">{{ $t("common.next") }}</button>
+    <p class="result card">{{ $t(resultKey) }}</p>
+    <button type="button" class="btn" @click="next">{{ $t("common.next") }}</button>
   </template>
 </template>
 
@@ -70,17 +70,5 @@ input {
 .result {
   margin-top: var(--space-4);
   padding: var(--space-3);
-  border-radius: var(--radius);
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-}
-
-button {
-  padding: var(--space-3);
-  border: none;
-  border-radius: var(--radius);
-  background: var(--color-accent);
-  color: var(--color-accent-contrast);
-  font-size: 1rem;
 }
 </style>

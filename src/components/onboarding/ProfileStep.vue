@@ -82,7 +82,7 @@ function submit() {
       />
     </label>
 
-    <button type="submit">{{ $t("common.next") }}</button>
+    <button type="submit" class="btn">{{ $t("common.next") }}</button>
   </form>
 </template>
 
@@ -113,11 +113,5 @@ select {
 
 button {
   margin-top: var(--space-4);
-  padding: var(--space-3);
-  border: none;
-  border-radius: var(--radius);
-  background: var(--color-accent);
-  color: var(--color-accent-contrast);
-  font-size: 1rem;
 }
 </style>

@@ -1,5 +1,7 @@
 <script setup>
 import { ref } from "vue";
+import ExerciseSteps from "../ExerciseSteps.vue";
+import RirHint from "../RirHint.vue";
 
 const props = defineProps({
   exercise: { type: Object, required: true },
@@ -24,6 +26,7 @@ function next() {
 
 <template>
   <h1>{{ $t(`exercises.${exercise.id}.name`) }}</h1>
+  <ExerciseSteps :exercise="exercise" />
   <p>{{ $t("benchmark.topSetInstructions") }}</p>
 
   <form class="form" @submit.prevent="next">
@@ -39,8 +42,9 @@ function next() {
       {{ $t("baseline.calibration.rir") }}
       <input v-model.number="rir" name="topset_rir" type="number" min="0" max="10" required />
     </label>
+    <RirHint :value="rir" />
 
-    <button type="submit">{{ $t("common.next") }}</button>
+    <button type="submit" class="btn">{{ $t("common.next") }}</button>
   </form>
 </template>
 
@@ -66,15 +70,6 @@ input {
   border: 1px solid var(--color-border);
   background: var(--color-surface);
   color: var(--color-text);
-  font-size: 1rem;
-}
-
-button {
-  padding: var(--space-3);
-  border: none;
-  border-radius: var(--radius);
-  background: var(--color-accent);
-  color: var(--color-accent-contrast);
   font-size: 1rem;
 }
 </style>

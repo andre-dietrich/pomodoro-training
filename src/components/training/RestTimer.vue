@@ -1,6 +1,7 @@
 <script setup>
-import { ref, onUnmounted, computed } from "vue";
+import { ref, onMounted, onUnmounted, computed } from "vue";
 import { formatSeconds } from "../../domain/timer.js";
+import { playChime } from "../../sound.js";
 
 const props = defineProps({
   seconds: { type: Number, default: 150 },
@@ -18,6 +19,7 @@ function tick() {
   if (remaining.value <= 0) {
     remaining.value = 0;
     stop();
+    playChime();
     emit("done");
   }
 }
@@ -39,13 +41,14 @@ function reset() {
   remaining.value = props.seconds;
 }
 
+onMounted(start);
 onUnmounted(stop);
 
 defineExpose({ start, stop, reset });
 </script>
 
 <template>
-  <div class="rest-timer">
+  <div class="rest-timer card">
     <span class="rest-timer__display">{{ display }}</span>
     <div class="rest-timer__controls">
       <button type="button" @click="running ? stop() : start()">
@@ -62,9 +65,6 @@ defineExpose({ start, stop, reset });
   align-items: center;
   gap: var(--space-4);
   padding: var(--space-3);
-  border-radius: var(--radius);
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
 }
 
 .rest-timer__display {

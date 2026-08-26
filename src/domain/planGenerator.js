@@ -1,5 +1,6 @@
 import { EXERCISES } from "../data/exercises.js";
 import { getAvailableExercises } from "./exerciseFilter.js";
+import { DELOAD_PARAMETERS } from "./benchmark.js";
 
 const DAY_TYPE_BY_WEEKDAY = {
   0: null, // Sonntag
@@ -79,10 +80,20 @@ export function getNextBlock(blocks, completedExerciseIds) {
   return blocks.find((block) => !completedExerciseIds.includes(block.exercise_id)) ?? null;
 }
 
-export function getTargetForExercise(exercise, dayType) {
-  return dayType === "A"
+export function getTargetForExercise(exercise, dayType, deloadActive = false) {
+  const target = dayType === "A"
     ? { repRange: exercise.rep_range_strength, rirRange: exercise.default_rir_strength }
     : { repRange: exercise.rep_range_volume, rirRange: exercise.default_rir_volume };
+
+  // §55: during a deload, RIR target is fixed at ~4 regardless of the normal rep-range RIR.
+  if (!deloadActive) return target;
+  return { ...target, rirRange: [DELOAD_PARAMETERS.targetRir, DELOAD_PARAMETERS.targetRir] };
+}
+
+// §55: deload reduces working sets by DELOAD_PARAMETERS.setReductionPercent, floor at 1 set.
+export function getSetsPerBlock(baseSets, deloadActive) {
+  if (!deloadActive) return baseSets;
+  return Math.max(1, Math.round(baseSets * (1 - DELOAD_PARAMETERS.setReductionPercent / 100)));
 }
 
 export function distributeBlocksAcrossWindow(blocks, { startTime, endTime }) {

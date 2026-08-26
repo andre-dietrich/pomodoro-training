@@ -1,6 +1,7 @@
 <script setup>
 import { reactive, computed } from "vue";
 import { SAFETY_CHECK_QUESTIONS, evaluateSafetyCheck } from "../../domain/safetyCheck.js";
+import SafetyBanner from "../SafetyBanner.vue";
 
 const props = defineProps({ modelValue: { type: Object, required: true } });
 const emit = defineEmits(["update:modelValue", "next"]);
@@ -12,6 +13,7 @@ const allAnswered = computed(() =>
 const status = computed(() => (allAnswered.value ? evaluateSafetyCheck(answers) : null));
 
 function submit() {
+  if (!allAnswered.value) return;
   emit("update:modelValue", { ...answers, status: status.value });
   emit("next");
 }
@@ -34,11 +36,11 @@ function submit() {
       </label>
     </fieldset>
 
-    <p v-if="status === 'MEDICAL_CLEARANCE_REQUIRED'" class="warning">
+    <SafetyBanner v-if="status === 'MEDICAL_CLEARANCE_REQUIRED'" variant="critical">
       {{ $t("onboarding.safety.clearanceRequired") }}
-    </p>
+    </SafetyBanner>
 
-    <button type="submit" :disabled="!allAnswered">
+    <button type="submit" class="btn" :disabled="!allAnswered">
       {{ $t("common.next") }}
     </button>
   </form>
@@ -65,23 +67,6 @@ function submit() {
   align-items: center;
   gap: var(--space-1);
   font-size: 0.9rem;
-}
-
-.warning {
-  background: var(--color-surface);
-  border: 1px solid var(--color-danger);
-  color: var(--color-danger);
-  border-radius: var(--radius);
-  padding: var(--space-3);
-}
-
-button {
-  padding: var(--space-3);
-  border: none;
-  border-radius: var(--radius);
-  background: var(--color-accent);
-  color: var(--color-accent-contrast);
-  font-size: 1rem;
 }
 
 button:disabled {

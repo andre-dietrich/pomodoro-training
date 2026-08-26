@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { getRecommendedLoad, groupSetLogsIntoExposures } from "./loadRecommendation.js";
+import { getRecommendedLoad, groupSetLogsIntoExposures, resolveStartingLoadKg } from "./loadRecommendation.js";
 
 const EQUIPMENT = { minimum_kg_each: 2, maximum_kg_each: 30, increment_kg: 1 };
 const STRENGTH_TARGET = { lowerReps: 5, upperReps: 8, targetRir: 2 };
@@ -100,4 +100,16 @@ test("getRecommendedLoad: TRAINING behält die aktuelle Last bei", () => {
   });
   assert.equal(result.status, "TRAINING");
   assert.equal(result.loadKg, 20);
+});
+
+test("resolveStartingLoadKg: gibt lastLoadKg zurück, wenn vorhanden (§17)", () => {
+  assert.equal(resolveStartingLoadKg(12.5, "load", EQUIPMENT), 12.5);
+});
+
+test("resolveStartingLoadKg: fällt ohne lastLoadKg bei progression_type 'load' auf equipment.minimum_kg_each zurück (§17)", () => {
+  assert.equal(resolveStartingLoadKg(null, "load", EQUIPMENT), EQUIPMENT.minimum_kg_each);
+});
+
+test("resolveStartingLoadKg: fällt ohne lastLoadKg bei anderem progression_type auf 0 zurück (§17)", () => {
+  assert.equal(resolveStartingLoadKg(null, "reps", EQUIPMENT), 0);
 });
