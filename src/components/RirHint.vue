@@ -1,5 +1,5 @@
 <script setup>
-const SCALE = [5, 4, 3, 2, 1, 0];
+const SCALE = [0, 1, 2, 3, 4, 5];
 
 const props = defineProps({
   // Currently selected RIR value, so the matching segment can be highlighted.
