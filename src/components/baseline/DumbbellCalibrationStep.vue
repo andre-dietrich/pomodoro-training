@@ -3,6 +3,7 @@ import { ref } from "vue";
 import { evaluateCalibrationAttempt, nextCalibrationLoad } from "../../domain/baseline.js";
 import ExerciseSteps from "../ExerciseSteps.vue";
 import RirHint from "../RirHint.vue";
+import RestTimer from "../training/RestTimer.vue";
 
 const props = defineProps({
   exercise: { type: Object, required: true },
@@ -15,6 +16,9 @@ const reps = ref(null);
 const rir = ref(null);
 const feedback = ref(null);
 const accepted = ref(false);
+// README §17.1: mind. 3 Minuten Pause zwischen zwei Kalibrierungsversuchen, kein Timer bei ACCEPT.
+const resting = ref(false);
+const REST_SECONDS = 180;
 
 function evaluate() {
   const attempt = evaluateCalibrationAttempt({ reps: reps.value, rir: rir.value });
@@ -33,6 +37,11 @@ function evaluate() {
   candidateLoad.value = next;
   reps.value = null;
   rir.value = null;
+  resting.value = true;
+}
+
+function endRest() {
+  resting.value = false;
 }
 
 function accept() {
@@ -50,7 +59,7 @@ function accept() {
   <h1>{{ $t(`exercises.${exercise.id}.name`) }}</h1>
   <ExerciseSteps :exercise="exercise" />
 
-  <form v-if="!accepted" class="form" @submit.prevent="evaluate">
+  <form v-if="!accepted && !resting" class="form" @submit.prevent="evaluate">
     <p v-if="!feedback" class="hint">{{ $t("baseline.calibration.estimateHint") }}</p>
     <label>
       {{ $t("baseline.calibration.load") }}
@@ -70,6 +79,13 @@ function accept() {
 
     <button type="submit" class="btn">{{ $t("baseline.calibration.evaluate") }}</button>
   </form>
+
+  <template v-else-if="resting">
+    <p class="feedback card">{{ $t(feedback.key, feedback.params) }}</p>
+    <p class="hint">{{ $t("baseline.calibration.restLabel") }}</p>
+    <RestTimer :seconds="REST_SECONDS" @done="endRest" />
+    <button type="button" class="btn" @click="endRest">{{ $t("training.continue") }}</button>
+  </template>
 
   <template v-else>
     <p class="feedback feedback--accepted card">{{ $t("baseline.calibration.accepted") }}</p>

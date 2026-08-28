@@ -9,7 +9,14 @@ import {
   isDeloadActiveForExercise,
   getDeloadReasonForExercise,
   excludeDeloadSessions,
+  getCurrentStreakDays,
+  isStreakPaused,
+  getTrainedDaysInWeek,
+  getBestRepsInRange,
+  getWeeklySetCountsByPattern,
+  WEEKLY_SET_TARGETS,
 } from "./progress.js";
+import { toLocalDateString } from "./date.js";
 
 function log({ exercise_id, load_each_kg, reps, rir = 2, timestamp, technique_score = "good", pain_score = "none" }) {
   return { exercise_id, load_each_kg, reps, rir, timestamp, technique_score, pain_score };
@@ -27,6 +34,29 @@ test("getPersonalRecords: höchstes Gewicht, bestes e1RM und meiste Wiederholung
   assert.equal(bench.maxReps, 10);
   // e1RM: 20*(1+6/30)=24 vs 18*(1+8/30)=22.8 vs 18*(1+10/30)=24 -> bestes ist 24 (20kg-Satz oder 18kg/10-Satz, gleich)
   assert.ok(Math.abs(bench.maxE1RM - 24) < 0.01);
+});
+
+test("getPersonalRecords: unsaubere Technik oder Schmerz lösen keinen Rekord aus (§65/§66)", () => {
+  const logs = [
+    log({ exercise_id: "dumbbell_bench_press", load_each_kg: 18, reps: 8, timestamp: "2026-08-01T10:00:00Z" }),
+    log({
+      exercise_id: "dumbbell_bench_press",
+      load_each_kg: 30,
+      reps: 8,
+      timestamp: "2026-08-05T10:00:00Z",
+      technique_score: "failed",
+    }),
+    log({
+      exercise_id: "dumbbell_bench_press",
+      load_each_kg: 28,
+      reps: 8,
+      timestamp: "2026-08-08T10:00:00Z",
+      pain_score: "moderate",
+    }),
+  ];
+  const records = getPersonalRecords(logs);
+  // die 30kg/28kg-Sätze wären rechnerisch bessere Rekorde, zählen aber wegen Technik/Schmerz nicht.
+  assert.equal(records["dumbbell_bench_press"].maxLoadKg, 18);
 });
 
 test("getPersonalRecords: Körpergewichtsübung ohne Zusatzlast bekommt kein sinnloses 0kg-e1RM (§40/§41)", () => {
@@ -287,4 +317,223 @@ test("excludeDeloadSessions: filtert SetLogs aus Deload-Sessions heraus, lässt 
   ];
   const result = excludeDeloadSessions(setLogs, sessions);
   assert.deepEqual(result, [{ session_id: "s1", reps: 8 }]);
+});
+
+test("getCurrentStreakDays: zählt aufeinanderfolgende Tage inkl. heute", () => {
+  const now = new Date("2026-08-26T18:00:00Z");
+  const setLogs = [
+    log({ exercise_id: "a", load_each_kg: 10, reps: 8, timestamp: "2026-08-24T10:00:00Z" }),
+    log({ exercise_id: "a", load_each_kg: 10, reps: 8, timestamp: "2026-08-25T10:00:00Z" }),
+    log({ exercise_id: "a", load_each_kg: 10, reps: 8, timestamp: "2026-08-26T10:00:00Z" }),
+  ];
+  assert.equal(getCurrentStreakDays(setLogs, now), 3);
+});
+
+test("getCurrentStreakDays: heute noch nicht geloggt bricht die laufende Serie noch nicht", () => {
+  const now = new Date("2026-08-26T08:00:00Z");
+  const setLogs = [
+    log({ exercise_id: "a", load_each_kg: 10, reps: 8, timestamp: "2026-08-24T10:00:00Z" }),
+    log({ exercise_id: "a", load_each_kg: 10, reps: 8, timestamp: "2026-08-25T10:00:00Z" }),
+  ];
+  assert.equal(getCurrentStreakDays(setLogs, now), 2);
+});
+
+test("getCurrentStreakDays: eine ausgelassene Tag bricht die Serie", () => {
+  const now = new Date("2026-08-26T18:00:00Z");
+  const setLogs = [
+    log({ exercise_id: "a", load_each_kg: 10, reps: 8, timestamp: "2026-08-20T10:00:00Z" }),
+    log({ exercise_id: "a", load_each_kg: 10, reps: 8, timestamp: "2026-08-26T10:00:00Z" }),
+  ];
+  assert.equal(getCurrentStreakDays(setLogs, now), 1);
+});
+
+test("getCurrentStreakDays: keine Logs -> 0", () => {
+  assert.equal(getCurrentStreakDays([], new Date("2026-08-26T18:00:00Z")), 0);
+});
+
+test("getCurrentStreakDays: ein geschützter Pausentag (recoveryLogs mit paused_reason) unterbricht die Serie nicht, zählt aber nicht als +1 (Mockup-Brief 2026-08-28 Batch 2 Punkt 2)", () => {
+  const now = new Date("2026-08-26T18:00:00Z");
+  const setLogs = [
+    log({ exercise_id: "a", load_each_kg: 10, reps: 8, timestamp: "2026-08-24T10:00:00Z" }),
+    // 2026-08-25 komplett ausgelassen, aber als Pausentag markiert (Schmerz)
+    log({ exercise_id: "a", load_each_kg: 10, reps: 8, timestamp: "2026-08-26T10:00:00Z" }),
+  ];
+  const recoveryLogs = [{ date: "2026-08-25", paused_reason: "pain" }];
+  // ohne recoveryLogs bricht der ausgelassene 25. die Serie weiterhin (Rückwärtskompatibilität)
+  assert.equal(getCurrentStreakDays(setLogs, now), 1);
+  // mit recoveryLogs wird der geschützte Tag übersprungen, die beiden echten Log-Tage zählen weiter
+  assert.equal(getCurrentStreakDays(setLogs, now, recoveryLogs), 2);
+});
+
+test("getCurrentStreakDays: ein ausgelassener Tag OHNE paused_reason (oder ohne recoveryLogs-Eintrag) unterbricht die Serie weiterhin (Mockup-Brief 2026-08-28 Batch 2 Punkt 2)", () => {
+  const now = new Date("2026-08-26T18:00:00Z");
+  const setLogs = [
+    log({ exercise_id: "a", load_each_kg: 10, reps: 8, timestamp: "2026-08-24T10:00:00Z" }),
+    log({ exercise_id: "a", load_each_kg: 10, reps: 8, timestamp: "2026-08-26T10:00:00Z" }),
+  ];
+  // recoveryLogs-Eintrag existiert, aber ohne paused_reason (nur Wellness-Werte) -> schützt nicht
+  const recoveryLogs = [{ date: "2026-08-25", paused_reason: null, sleep_quality_1_to_5: 3 }];
+  assert.equal(getCurrentStreakDays(setLogs, now, recoveryLogs), 1);
+});
+
+test("isStreakPaused: 14 durchgehend geschützte Tage ohne jedes Training -> pausiert (Mockup-Brief 2026-08-28 Batch 2 Punkt 3)", () => {
+  const now = new Date("2026-08-28T10:00:00Z");
+  const recoveryLogs = [];
+  for (let i = 0; i < 14; i++) {
+    const d = new Date(now);
+    d.setDate(d.getDate() - i);
+    recoveryLogs.push({ date: toLocalDateString(d), paused_reason: "illness" });
+  }
+  assert.equal(isStreakPaused(recoveryLogs, now), true);
+});
+
+test("isStreakPaused: eine Lücke innerhalb der letzten 14 Tage -> nicht pausiert (Mockup-Brief 2026-08-28 Batch 2 Punkt 3)", () => {
+  const now = new Date("2026-08-28T10:00:00Z");
+  const recoveryLogs = [];
+  for (let i = 0; i < 14; i++) {
+    if (i === 5) continue; // eine Lücke
+    const d = new Date(now);
+    d.setDate(d.getDate() - i);
+    recoveryLogs.push({ date: toLocalDateString(d), paused_reason: "travel" });
+  }
+  assert.equal(isStreakPaused(recoveryLogs, now), false);
+});
+
+test("isStreakPaused: keine recoveryLogs -> nicht pausiert", () => {
+  assert.equal(isStreakPaused([], new Date("2026-08-28T10:00:00Z")), false);
+});
+
+test("getTrainedDaysInWeek: zählt nur Kalendertage mit mindestens einem gültigen Satz-Log, Mehrfach-Logs am selben Tag zählen nur einmal (Batch-4-Umsetzungsplan Punkt 2)", () => {
+  const weekStart = new Date("2026-08-24T00:00:00"); // Montag
+  const setLogs = [
+    log({ exercise_id: "a", load_each_kg: 10, reps: 8, timestamp: "2026-08-24T10:00:00" }), // Mo
+    log({ exercise_id: "a", load_each_kg: 10, reps: 6, timestamp: "2026-08-24T11:00:00" }), // Mo, zweiter Satz
+    log({ exercise_id: "b", load_each_kg: 10, reps: 8, timestamp: "2026-08-26T10:00:00" }), // Mi
+  ];
+  assert.equal(getTrainedDaysInWeek(setLogs, weekStart), 2);
+});
+
+test("getTrainedDaysInWeek: unsaubere Technik/Schmerz zählt nicht als Trainingstag (§65/§66-Filter, Batch-4-Umsetzungsplan Punkt 2)", () => {
+  const weekStart = new Date("2026-08-24T00:00:00"); // Montag
+  const setLogs = [
+    log({
+      exercise_id: "a",
+      load_each_kg: 10,
+      reps: 8,
+      timestamp: "2026-08-24T10:00:00",
+      technique_score: "failed",
+    }),
+  ];
+  assert.equal(getTrainedDaysInWeek(setLogs, weekStart), 0);
+});
+
+test("getTrainedDaysInWeek: Logs außerhalb der 7-Tage-Woche werden ignoriert (Batch-4-Umsetzungsplan Punkt 2)", () => {
+  const weekStart = new Date("2026-08-24T00:00:00"); // Montag
+  const setLogs = [log({ exercise_id: "a", load_each_kg: 10, reps: 8, timestamp: "2026-08-31T10:00:00" })]; // nächste Woche
+  assert.equal(getTrainedDaysInWeek(setLogs, weekStart), 0);
+});
+
+test("getBestRepsInRange: höchste Wiederholungszahl einer Übung im Zeitraum, andere Übungen ignoriert (Batch-4-Umsetzungsplan Punkt 3)", () => {
+  const setLogs = [
+    log({ exercise_id: "push_up", load_each_kg: null, reps: 12, timestamp: "2026-08-24T10:00:00" }),
+    log({ exercise_id: "push_up", load_each_kg: null, reps: 18, timestamp: "2026-08-26T10:00:00" }),
+    log({ exercise_id: "pull_up", load_each_kg: null, reps: 30, timestamp: "2026-08-26T10:00:00" }),
+  ];
+  const from = new Date("2026-08-24T00:00:00");
+  const to = new Date("2026-08-31T00:00:00");
+  assert.equal(getBestRepsInRange(setLogs, "push_up", from, to), 18);
+});
+
+test("getBestRepsInRange: kein passender Log im Zeitraum -> null (Batch-4-Umsetzungsplan Punkt 3)", () => {
+  const setLogs = [log({ exercise_id: "push_up", load_each_kg: null, reps: 12, timestamp: "2026-08-10T10:00:00" })];
+  const from = new Date("2026-08-24T00:00:00");
+  const to = new Date("2026-08-31T00:00:00");
+  assert.equal(getBestRepsInRange(setLogs, "push_up", from, to), null);
+});
+
+test("getBestRepsInRange: unsaubere Technik/Schmerz zählt nicht (§65/§66-Filter, Batch-4-Umsetzungsplan Punkt 3)", () => {
+  const setLogs = [
+    log({
+      exercise_id: "push_up",
+      load_each_kg: null,
+      reps: 25,
+      timestamp: "2026-08-26T10:00:00",
+      pain_score: "moderate",
+    }),
+  ];
+  const from = new Date("2026-08-24T00:00:00");
+  const to = new Date("2026-08-31T00:00:00");
+  assert.equal(getBestRepsInRange(setLogs, "push_up", from, to), null);
+});
+
+test("WEEKLY_SET_TARGETS: nur die 7 Muster mit README-Deckung haben einen Zielwert, vertical_push/calf fehlen bewusst (§60, Mockup-Brief 2026-08-28 Batch 6)", () => {
+  assert.deepEqual(WEEKLY_SET_TARGETS, {
+    horizontal_push: 10,
+    vertical_pull: 10,
+    knee_dominant: 10,
+    horizontal_pull: 10,
+    hip_hinge: 10,
+    shoulder_accessory: 8,
+    core: 4,
+  });
+});
+
+// Minimal-Übungsfixture, eine je der 9 echten movement_pattern-Werte aus data/exercises.js.
+const PATTERN_EXERCISES = [
+  { id: "ex_horizontal_push", movement_pattern: "horizontal_push" },
+  { id: "ex_vertical_pull", movement_pattern: "vertical_pull" },
+  { id: "ex_horizontal_pull", movement_pattern: "horizontal_pull" },
+  { id: "ex_knee_dominant", movement_pattern: "knee_dominant" },
+  { id: "ex_hip_hinge", movement_pattern: "hip_hinge" },
+  { id: "ex_vertical_push", movement_pattern: "vertical_push" },
+  { id: "ex_shoulder_accessory", movement_pattern: "shoulder_accessory" },
+  { id: "ex_core", movement_pattern: "core" },
+  { id: "ex_calf", movement_pattern: "calf" },
+];
+
+test("getWeeklySetCountsByPattern: zählt Sätze je Bewegungsmuster für alle 9 echten Muster, auch die zwei ohne README-Zielwert (Mockup-Brief 2026-08-28 Batch 6)", () => {
+  const weekStart = new Date("2026-08-24T00:00:00"); // Montag
+  const setLogs = [
+    log({ exercise_id: "ex_horizontal_push", load_each_kg: 10, reps: 8, timestamp: "2026-08-24T10:00:00" }),
+    log({ exercise_id: "ex_horizontal_push", load_each_kg: 10, reps: 8, timestamp: "2026-08-25T10:00:00" }),
+    log({ exercise_id: "ex_vertical_push", load_each_kg: 10, reps: 8, timestamp: "2026-08-24T10:00:00" }),
+    log({ exercise_id: "ex_calf", load_each_kg: 10, reps: 8, timestamp: "2026-08-24T10:00:00" }),
+  ];
+  const counts = getWeeklySetCountsByPattern(setLogs, PATTERN_EXERCISES, weekStart);
+  assert.deepEqual(counts, [
+    { pattern: "horizontal_push", sets: 2 },
+    { pattern: "vertical_pull", sets: 0 },
+    { pattern: "horizontal_pull", sets: 0 },
+    { pattern: "knee_dominant", sets: 0 },
+    { pattern: "hip_hinge", sets: 0 },
+    { pattern: "vertical_push", sets: 1 }, // kein Zielwert, aber trotzdem gezählt
+    { pattern: "shoulder_accessory", sets: 0 },
+    { pattern: "core", sets: 0 },
+    { pattern: "calf", sets: 1 }, // kein Zielwert, aber trotzdem gezählt
+  ]);
+});
+
+test("getWeeklySetCountsByPattern: Logs außerhalb der 7-Tage-Kalenderwoche werden ignoriert (Mockup-Brief 2026-08-28 Batch 6)", () => {
+  const weekStart = new Date("2026-08-24T00:00:00"); // Montag
+  const setLogs = [
+    log({ exercise_id: "ex_horizontal_push", load_each_kg: 10, reps: 8, timestamp: "2026-08-23T10:00:00" }), // Vorwoche
+    log({ exercise_id: "ex_horizontal_push", load_each_kg: 10, reps: 8, timestamp: "2026-08-31T10:00:00" }), // Folgewoche
+  ];
+  const counts = getWeeklySetCountsByPattern(setLogs, PATTERN_EXERCISES, weekStart);
+  assert.equal(counts.find((c) => c.pattern === "horizontal_push").sets, 0);
+});
+
+test("getWeeklySetCountsByPattern: unsaubere Technik/Schmerz zählt nicht (§65/§66-Filter, Mockup-Brief 2026-08-28 Batch 6)", () => {
+  const weekStart = new Date("2026-08-24T00:00:00"); // Montag
+  const setLogs = [
+    log({
+      exercise_id: "ex_core",
+      load_each_kg: null,
+      reps: 12,
+      timestamp: "2026-08-24T10:00:00",
+      technique_score: "failed",
+    }),
+  ];
+  const counts = getWeeklySetCountsByPattern(setLogs, PATTERN_EXERCISES, weekStart);
+  assert.equal(counts.find((c) => c.pattern === "core").sets, 0);
 });

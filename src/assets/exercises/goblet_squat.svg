@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 240">
+  <!-- placeholder: goblet squat, weight held at chest -->
+  <circle cx="152" cy="58" r="14" fill="none" stroke="#6b7280" stroke-width="5" />
+  <path d="M150 72 L144 128" fill="none" stroke="#6b7280" stroke-width="5" stroke-linecap="round" />
+  <path d="M148 82 L138 108" fill="none" stroke="#6b7280" stroke-width="5" stroke-linecap="round" />
+  <path d="M152 82 L140 112" fill="none" stroke="#6b7280" stroke-width="5" stroke-linecap="round" />
+  <circle cx="138" cy="112" r="10" fill="#2f6fed" />
+  <path d="M144 128 L116 164" fill="none" stroke="#6b7280" stroke-width="5" stroke-linecap="round" />
+  <path d="M116 164 L126 206" fill="none" stroke="#6b7280" stroke-width="5" stroke-linecap="round" />
+  <path d="M126 206 L156 208" fill="none" stroke="#6b7280" stroke-width="5" stroke-linecap="round" />
+  <path d="M144 128 L176 168" fill="none" stroke="#6b7280" stroke-width="5" stroke-linecap="round" opacity="0.5" />
+  <path d="M176 168 L182 206" fill="none" stroke="#6b7280" stroke-width="5" stroke-linecap="round" opacity="0.5" />
+  <path d="M182 206 L202 208" fill="none" stroke="#6b7280" stroke-width="5" stroke-linecap="round" opacity="0.5" />
+
+  <path d="M100 150 A 30 30 0 0 1 116 128" fill="none" stroke="#2f6fed" stroke-width="2.5" stroke-linecap="round" marker-end="url(#arrow)" />
+  <defs>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="4" refY="4" orient="auto">
+      <path d="M0,0 L8,4 L0,8 Z" fill="#2f6fed" />
+    </marker>
+  </defs>
+</svg>

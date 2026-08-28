@@ -132,9 +132,14 @@ function goToToday() {
 
 <template>
   <template v-if="step === 'intro'">
-    <h1>{{ $t("baseline.intro.title") }}</h1>
-    <p>{{ $t("baseline.intro.text") }}</p>
-    <button type="button" class="btn" @click="step = 'pushup'">{{ $t("baseline.intro.start") }}</button>
+    <!-- Mockup-Brief 2026-08-28, Batch 12 Punkt 4: kurze CTA-Karte im bestehenden Card-Stil
+         (Motivationstext + Start-Button), bewusst OHNE die in Batch 5 zurückgestellte
+         7-Kachel-Übersicht/Safety-Check-Card - das bleibt eigener Neubau-Batch, falls gewünscht. -->
+    <div class="baseline-intro card">
+      <h1>{{ $t("baseline.intro.title") }}</h1>
+      <p>{{ $t("baseline.intro.text") }}</p>
+      <button type="button" class="btn" @click="step = 'pushup'">{{ $t("baseline.intro.start") }}</button>
+    </div>
   </template>
 
   <StepIndicator v-if="stepIndex" :current="stepIndex" :total="TOTAL_STEPS" />
@@ -159,5 +164,13 @@ function goToToday() {
 <style scoped>
 button {
   margin-top: var(--space-4);
+}
+
+.baseline-intro {
+  padding: var(--space-4);
+}
+
+.baseline-intro h1 {
+  margin-top: 0;
 }
 </style>

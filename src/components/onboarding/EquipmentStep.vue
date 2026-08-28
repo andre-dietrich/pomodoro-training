@@ -1,5 +1,5 @@
 <script setup>
-import { reactive } from "vue";
+import { reactive, ref } from "vue";
 
 const props = defineProps({ modelValue: { type: Object, required: true } });
 const emit = defineEmits(["update:modelValue", "finish"]);
@@ -14,19 +14,65 @@ const form = reactive({
   ...props.modelValue,
 });
 
+// Mockup-Brief 2026-08-28, Batch 12 Punkt 2: Ausrüstung als Mehrfachauswahl-Chips statt Checkboxen
+// (Mockup Seite 2), gleiches Chip-Muster wie ExerciseLibraryView.vue. Reine Anzeige-/Interaktions-
+// Umstellung, die Felder/Werte selbst (form.<key>.available) bleiben unverändert.
+const EQUIPMENT_ITEMS = [
+  { key: "dumbbells", labelKey: "dumbbellsAvailable" },
+  { key: "bench", labelKey: "bench" },
+  { key: "pullup_bar", labelKey: "pullupBar" },
+  { key: "resistance_bands", labelKey: "resistanceBands" },
+  { key: "weighted_vest", labelKey: "weightedVest" },
+  { key: "backpack_loading", labelKey: "backpackLoading" },
+];
+
+function toggle(key) {
+  form[key].available = !form[key].available;
+}
+
+// Mockup-Brief 2026-08-28, Batch 12 Punkt 3: EIN Toggle ("Erinnerungen aktivieren"), verdrahtet auf
+// den bestehenden settingsStore.notificationsEnabled-Boolean. Keine drei Uhrzeit-Toggles (§
+// Batch-12-Recherche: dafür existiert keine Scheduling-Logik, das wäre neue Feature-Arbeit).
+// Permission-Request-Logik identisch zu MoreView.vue#toggleNotifications, hier lokal gehalten -
+// der eigentliche settingsStore.save() passiert zentral in OnboardingView.vue#finish (Store-Aufrufe
+// bleiben in der View, EquipmentStep bleibt reine Formular-Komponente wie ProfileStep/SafetyCheckStep).
+const notificationPermission = ref(typeof Notification === "undefined" ? "unsupported" : Notification.permission);
+const notificationsEnabled = ref(false);
+
+async function toggleNotifications(event) {
+  const enabled = event.target.checked;
+  if (enabled && notificationPermission.value !== "granted") {
+    notificationPermission.value = await Notification.requestPermission();
+    if (notificationPermission.value !== "granted") {
+      event.target.checked = false;
+      return;
+    }
+  }
+  notificationsEnabled.value = enabled;
+}
+
 function submit() {
   emit("update:modelValue", { ...form });
-  emit("finish");
+  emit("finish", { notificationsEnabled: notificationsEnabled.value });
 }
 </script>
 
 <template>
   <h1>{{ $t("onboarding.equipment.title") }}</h1>
   <form class="form" @submit.prevent="submit">
-    <label class="checkbox">
-      <input v-model="form.dumbbells.available" name="dumbbells_available" type="checkbox" />
-      {{ $t("onboarding.equipment.dumbbellsAvailable") }}
-    </label>
+    <div class="chip-row">
+      <button
+        v-for="item in EQUIPMENT_ITEMS"
+        :key="item.key"
+        type="button"
+        class="chip"
+        :class="{ 'chip--active': form[item.key].available }"
+        :aria-pressed="form[item.key].available"
+        @click="toggle(item.key)"
+      >
+        {{ $t(`onboarding.equipment.${item.labelKey}`) }}
+      </button>
+    </div>
 
     <template v-if="form.dumbbells.available">
       <label class="checkbox indent">
@@ -47,30 +93,16 @@ function submit() {
       </label>
     </template>
 
-    <label class="checkbox">
-      <input v-model="form.bench.available" name="bench_available" type="checkbox" />
-      {{ $t("onboarding.equipment.bench") }}
+    <label v-if="notificationPermission !== 'unsupported'" class="checkbox">
+      <input
+        type="checkbox"
+        name="notifications_enabled"
+        :checked="notificationsEnabled"
+        @change="toggleNotifications"
+      />
+      {{ $t("onboarding.equipment.notificationsEnabled") }}
     </label>
-
-    <label class="checkbox">
-      <input v-model="form.pullup_bar.available" name="pullup_bar_available" type="checkbox" />
-      {{ $t("onboarding.equipment.pullupBar") }}
-    </label>
-
-    <label class="checkbox">
-      <input v-model="form.resistance_bands.available" name="resistance_bands_available" type="checkbox" />
-      {{ $t("onboarding.equipment.resistanceBands") }}
-    </label>
-
-    <label class="checkbox">
-      <input v-model="form.weighted_vest.available" name="weighted_vest_available" type="checkbox" />
-      {{ $t("onboarding.equipment.weightedVest") }}
-    </label>
-
-    <label class="checkbox">
-      <input v-model="form.backpack_loading.available" name="backpack_loading_available" type="checkbox" />
-      {{ $t("onboarding.equipment.backpackLoading") }}
-    </label>
+    <p v-if="notificationPermission === 'denied'" class="hint">{{ $t("more.settings.notificationsDenied") }}</p>
 
     <button type="submit" class="btn">{{ $t("common.finish") }}</button>
   </form>
@@ -101,6 +133,12 @@ label {
   margin-left: var(--space-6);
 }
 
+.hint {
+  font-size: 0.85rem;
+  color: var(--color-text-muted);
+  margin: 0;
+}
+
 input[type="number"] {
   padding: var(--space-2);
   border-radius: var(--radius);
@@ -109,7 +147,34 @@ input[type="number"] {
   color: var(--color-text);
 }
 
-button {
+.btn {
   margin-top: var(--space-4);
+}
+
+/* Mockup Seite 2: Mehrfachauswahl-Chips, gleiches Muster wie .chip in ExerciseLibraryView.vue. */
+.chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.chip {
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  transition: transform 100ms;
+}
+
+.chip:active {
+  transform: scale(0.96);
+}
+
+.chip--active {
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+  font-weight: var(--font-weight-semibold);
 }
 </style>

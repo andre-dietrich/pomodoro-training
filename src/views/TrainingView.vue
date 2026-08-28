@@ -1,5 +1,6 @@
 <script setup>
 import { ref, computed, onMounted } from "vue";
+import { useI18n } from "vue-i18n";
 import { useRoute, useRouter } from "vue-router";
 import { EXERCISES } from "../data/exercises.js";
 import { getAll, put } from "../db/index.js";
@@ -9,17 +10,30 @@ import { loadBenchmarksOrRedirect } from "../router/index.js";
 import { getDayType, getTargetForExercise, getSetsPerBlock } from "../domain/planGenerator.js";
 import { getRecommendedLoad, groupSetLogsIntoExposures, resolveStartingLoadKg } from "../domain/loadRecommendation.js";
 import { getRampUpSets } from "../domain/warmup.js";
-import { evaluateExercise } from "../domain/progression.js";
-import { isDeloadActiveForExercise, excludeDeloadSessions } from "../domain/progress.js";
+import { evaluateExercise, isValidSet, chooseNextDifficultyVariation } from "../domain/progression.js";
+import {
+  isDeloadActiveForExercise,
+  getDeloadReasonForExercise,
+  excludeDeloadSessions,
+  getE1RMTrendPoints,
+  getExerciseTrendSlopePerWeek,
+  getPersonalRecords,
+  getCurrentStreakDays,
+} from "../domain/progress.js";
+import { calculatePointsForSet } from "../domain/gamification.js";
+import { trendConfidence } from "../domain/metrics.js";
 import { toLocalDateString } from "../domain/date.js";
 import { getRestSeconds } from "../domain/timer.js";
 import RestTimer from "../components/training/RestTimer.vue";
 import SetLogger from "../components/training/SetLogger.vue";
 import LoadingSpinner from "../components/LoadingSpinner.vue";
 import ExerciseSteps from "../components/ExerciseSteps.vue";
+import SafetyBanner from "../components/SafetyBanner.vue";
+import PointsToast from "../components/gamification/PointsToast.vue";
 
 const BASE_SETS_PER_BLOCK = 2;
 
+const { t } = useI18n();
 const route = useRoute();
 const router = useRouter();
 const equipmentStore = useEquipmentStore();
@@ -48,14 +62,57 @@ const isEstimatedLoad = ref(false);
 // didn't yet (evaluateExercise's progressionPending) — surfaced on the done screen instead of the
 // generic TRAINING text.
 const progressionPending = ref(false);
+// Vergleichs-Logging (Redesign-Plan Batch 2): letzte Leistung + e1RM-Verlauf für SetLogger's
+// "Letztes Mal"-Zeile/Delta-Chip/Sparkline, rein kosmetisch - siehe SetLogger.vue.
+const previousSet = ref(null); // { load, reps, rir } | null
+const trendPoints = ref([]);
+// Nach finish() neu berechnet (schließt die gerade geloggten Sätze mit ein) für den Done-Screen.
+const doneTrendPoints = ref([]);
+const doneTrendSlope = ref(null);
+const doneTrendConfidence = ref(null);
+const deloadReason = ref(null); // "FATIGUE" | "JOINT_PAIN" | null
+// §65/§66/§68: neuer PR nur bei gültigen (Technik/Schmerz) Sätzen dieser regulären Trainingseinheit,
+// nie gleichzeitig mit Lastreduktion/Schmerz-Pause. { load, reps } | { load: null, reps } | null.
+const newRecordSet = ref(null);
+// Mockup-Brief 2026-08-28, Finaler Batch-1-Umsetzungsplan Punkt 8: Punkte-Toast pro Satz, nur bei
+// points > 0 (Pain>=5 nullt calculatePointsForSet - dann bleibt exklusiv die bestehende
+// Pain-Stop-SafetyBanner sichtbar, siehe Auflösung der offenen Fragen Punkt 4).
+const pointsToastVisible = ref(false);
+const pointsToastPoints = ref(0);
+const pointsToastStreakDays = ref(0);
+// §63/§78: current rung of the bodyweight difficulty ladder for this session - defaults to the
+// sole variation for "load" exercises, resolved/possibly bumped in onMounted for bodyweight_ladder.
+const currentVariation = ref(null);
+// §63/§78: READY_TO_PROGRESS at the top rung (rank 5) has no harder variation to switch to - shown
+// instead of a silent no-op.
+const maxDifficultyReached = ref(false);
 
 let dayType = null;
 let target = null;
 let recommendedLoad = null;
 let existingSetLogs = [];
 let nonDeloadSetLogs = [];
+let allSetLogs = [];
 let setsPerBlock = BASE_SETS_PER_BLOCK;
 let deloadActive = false;
+// §7/§78: whether added-weight equipment (vest/backpack) is available - set once in onMounted,
+// reused in finish() so the done-screen "next load" preview also covers the bodyweight_ladder +
+// added-weight path (which progresses added_load_kg exactly like a "load" exercise, see below).
+let hasAddedWeightEquipment = false;
+
+// §31: which variation was trained last (any session, any variation) - defaults to the "base" rung
+// (rank 2, not necessarily id "base" - some exercises kept their pre-ladder id like "standard"/
+// "pronated" for that rung, difficulty_rank is the only reliable ordering key, see exercises.js)
+// if this exercise has never been logged before. No-op for exercises with only one variation.
+function resolveCurrentVariation(ex, setLogs) {
+  if (ex.variations.length === 1) return ex.variations[0];
+  const last = [...setLogs].sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp))[0];
+  return (
+    ex.variations.find((v) => v.id === last?.variation_id) ??
+    ex.variations.find((v) => v.difficulty_rank === 2) ??
+    ex.variations[0]
+  );
+}
 
 const loadLabelKey = computed(() => {
   if (!exercise.value) return "training.load";
@@ -63,6 +120,11 @@ const loadLabelKey = computed(() => {
 });
 
 const showLoadField = computed(() => exercise.value?.load_mode !== "bodyweight");
+
+// Mockup-Brief 2026-08-28, Designer-Vorschlag Batch 1 Abschnitt 5: Datenquelle planStore.blocks
+// (reine Anzeige, keine neue Logik) - Index des aktuell aktiven Blocks für "Mikro-Workout n von total".
+const blockIndex = computed(() => planStore.blocks.findIndex((b) => b.exercise_id === exerciseId.value));
+const totalBlocks = computed(() => planStore.blocks.length);
 
 onMounted(async () => {
   try {
@@ -84,12 +146,69 @@ onMounted(async () => {
 
     dayType = getDayType(new Date()) ?? "A";
 
-    const allSetLogs = await getAll("setLogs");
-    existingSetLogs = allSetLogs.filter((log) => log.exercise_id === exercise.value.id);
-    firstExposure.value = !existingSetLogs.some(
-      (log) => log.variation_id === exercise.value.variations[0].id
-    );
+    allSetLogs = await getAll("setLogs");
+    const exerciseSetLogs = allSetLogs.filter((log) => log.exercise_id === exercise.value.id);
+
+    // §55: an active deload for this exercise reduces working sets and fixes RIR to ~4. It's sticky
+    // (persisted via TrainingSession.day_type "deload") for DELOAD_PARAMETERS.durationWeeks once
+    // triggered, so a session mid-window doesn't re-derive it from the raw trend every time.
+    // Deload detection stays exercise-wide (all variations) - §55 fatigue/pain trend isn't tied to
+    // a specific ladder rung.
+    const recoveryLogs = await getAll("recoveryLogs");
+    const sessions = await getAll("sessions");
+    deloadActive = isDeloadActiveForExercise({
+      setLogs: exerciseSetLogs,
+      exerciseId: exercise.value.id,
+      recoveryLogs,
+      sessions,
+      now: new Date(),
+    });
+    deloadReason.value = getDeloadReasonForExercise({
+      setLogs: exerciseSetLogs,
+      exerciseId: exercise.value.id,
+      recoveryLogs,
+      sessions,
+    });
+    target = getTargetForExercise(exercise.value, dayType, deloadActive);
+    setsPerBlock = getSetsPerBlock(BASE_SETS_PER_BLOCK, deloadActive);
+    const targetRules = { lowerReps: target.repRange[0], upperReps: target.repRange[1], targetRir: target.rirRange[0] };
+
+    // §7: "Zusatzgewicht" (Weste/Rucksack) available - same equipment[key]?.available === true
+    // pattern as exerciseFilter.js#getAvailableExercises.
+    hasAddedWeightEquipment =
+      equipmentStore.data?.weighted_vest?.available === true || equipmentStore.data?.backpack_loading?.available === true;
+
+    currentVariation.value = resolveCurrentVariation(exercise.value, exerciseSetLogs);
+    maxDifficultyReached.value = false;
+
+    // §63/§78: the difficulty-ladder fallback only applies when no added-weight equipment is
+    // available - otherwise progression runs through getRecommendedLoad()/added_load_kg below like
+    // any other "load" exercise, and the variation stays fixed.
+    if (exercise.value.progression_type === "bodyweight_ladder" && !hasAddedWeightEquipment) {
+      const nonDeloadForVariation = excludeDeloadSessions(
+        exerciseSetLogs.filter((log) => log.variation_id === currentVariation.value.id),
+        sessions,
+      );
+      const variationEvaluation = evaluateExercise(groupSetLogsIntoExposures(nonDeloadForVariation), targetRules);
+      if (variationEvaluation.status === "READY_TO_PROGRESS") {
+        const next = chooseNextDifficultyVariation(exercise.value, currentVariation.value.id);
+        if (next) {
+          // §31: a variant switch starts a fresh measurement series - the variation-scoped filters
+          // below naturally see zero prior logs for the new variation.id.
+          currentVariation.value = next;
+        } else {
+          maxDifficultyReached.value = true;
+        }
+      }
+    }
+
+    // §31: everything below is scoped to currentVariation.id, so a freshly switched ladder variant
+    // naturally starts with no history (firstExposure/previousSet/trendPoints all reset).
+    existingSetLogs = exerciseSetLogs.filter((log) => log.variation_id === currentVariation.value.id);
+    firstExposure.value = existingSetLogs.length === 0;
     const lastLog = [...existingSetLogs].sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp))[0];
+    previousSet.value = lastLog ? { load: lastLog.load_each_kg, reps: lastLog.reps, rir: lastLog.rir } : null;
+    trendPoints.value = getE1RMTrendPoints(existingSetLogs, exercise.value.id);
     // §17: no bodyweight-% formula, no forced mini-calibration UI — resolveStartingLoadKg's
     // equipment-minimum fallback plus the existing rampup/SetLogger flow already gives an
     // interactive probe-set adjustment.
@@ -100,31 +219,25 @@ onMounted(async () => {
       equipmentStore.data?.dumbbells,
     );
 
-    // §55: an active deload for this exercise reduces working sets and fixes RIR to ~4. It's sticky
-    // (persisted via TrainingSession.day_type "deload") for DELOAD_PARAMETERS.durationWeeks once
-    // triggered, so a session mid-window doesn't re-derive it from the raw trend every time.
-    const recoveryLogs = await getAll("recoveryLogs");
-    const sessions = await getAll("sessions");
-    deloadActive = isDeloadActiveForExercise({
-      setLogs: existingSetLogs,
-      exerciseId: exercise.value.id,
-      recoveryLogs,
-      sessions,
-      now: new Date(),
-    });
-    target = getTargetForExercise(exercise.value, dayType, deloadActive);
-    setsPerBlock = getSetsPerBlock(BASE_SETS_PER_BLOCK, deloadActive);
-
     // §55: deload sets must not count toward the following normal session's progression/reduction
     // evaluation (their eased RIR-4 target would trivially "qualify").
     nonDeloadSetLogs = excludeDeloadSessions(existingSetLogs, sessions);
 
     if (showLoadField.value && exercise.value.progression_type === "load") {
-      const targetRules = {
-        lowerReps: target.repRange[0],
-        upperReps: target.repRange[1],
-        targetRir: target.rirRange[0],
-      };
+      const recommendation = getRecommendedLoad({
+        setLogs: nonDeloadSetLogs,
+        currentLoadKg,
+        movementPattern: exercise.value.movement_pattern,
+        targetRules,
+        equipment: equipmentStore.data?.dumbbells,
+      });
+      recommendedLoad = recommendation.loadKg;
+    } else if (showLoadField.value && exercise.value.progression_type === "bodyweight_ladder" && hasAddedWeightEquipment) {
+      // §32/§78: added-weight path - progresses added_load_kg via getRecommendedLoad like a normal
+      // "load" exercise instead of switching variation.
+      // ponytail: weighted_vest/backpack_loading have no min/max/increment_kg step config in the
+      // equipment schema (§7) - reuse the dumbbell step size as the closest available discretized
+      // load unit for added_load_kg. Revisit if vest/backpack ever get their own step config.
       const recommendation = getRecommendedLoad({
         setLogs: nonDeloadSetLogs,
         currentLoadKg,
@@ -157,8 +270,26 @@ function nextRampUp() {
 function onSetSaved({ load, reps, rir, technique, pain }) {
   recordedSets.value.push({ load, reps, rir, technique, pain });
 
-  // §56: significant pain stops the exercise immediately, no further sets/rest.
-  if (pain === "significant") {
+  const rules = { lowerReps: target.repRange[0], upperReps: target.repRange[1], targetRir: target.rirRange[0] };
+  const points = calculatePointsForSet(
+    { reps, rir, technique, pain },
+    rules,
+    { setIndex: currentSetNumber.value - 1, plannedSets: setsPerBlock },
+  );
+  if (points > 0) {
+    // §98/Redesign-Plan Batch 3: today's set counts as "logged" for the streak the moment it's
+    // saved, even though it only reaches IndexedDB in finish() - a synthetic today-timestamp entry
+    // reflects that without waiting for the persist.
+    pointsToastPoints.value = points;
+    pointsToastStreakDays.value = getCurrentStreakDays(
+      [...allSetLogs, { timestamp: new Date().toISOString() }],
+      new Date(),
+    );
+    pointsToastVisible.value = true;
+  }
+
+  // §56: severe pain (Pain>=5) stops the exercise immediately, no further sets/rest.
+  if (pain === "severe") {
     finish();
     return;
   }
@@ -197,7 +328,7 @@ async function finish() {
       id: crypto.randomUUID(),
       session_id: sessionId,
       exercise_id: exercise.value.id,
-      variation_id: exercise.value.variations[0].id,
+      variation_id: currentVariation.value.id,
       load_each_kg: set.load ?? null,
       total_external_load_kg: set.load != null ? set.load * 2 : null,
       reps: set.reps,
@@ -219,12 +350,44 @@ async function finish() {
   finalStatus.value = evaluation.status;
   progressionPending.value = evaluation.progressionPending;
 
+  // §50/§92: derselbe Trend wie in ProgressView, aber inkl. der gerade geloggten Sätze - progressionLogs
+  // schließt deload-eigene Sätze bereits konsistent aus (s.o.), genau wie isDeloadActiveForExercise es tut.
+  doneTrendPoints.value = getE1RMTrendPoints(progressionLogs, exercise.value.id);
+  doneTrendSlope.value = getExerciseTrendSlopePerWeek(doneTrendPoints.value);
+  doneTrendConfidence.value = trendConfidence(doneTrendPoints.value.length);
+
+  // §65/§66: PR-Banner nur bei gültigen Sätzen (isValidSet, wie schon getPersonalRecords selbst
+  // filtert) und nie zusammen mit Lastreduktion/Schmerz-Pause - Safety sticht immer PR.
+  newRecordSet.value = null;
+  const blockedBySafety = evaluation.status === "LOAD_REDUCTION_RECOMMENDED" || evaluation.status === "PAUSED_PAIN";
+  if (!blockedBySafety) {
+    const prevRecord = getPersonalRecords(nonDeloadSetLogs)[exercise.value.id];
+    const prevLoad = prevRecord?.maxLoadKg ?? null;
+    const prevReps = prevRecord?.maxReps ?? 0;
+    const validSets = recordedSets.value.filter((s) => isValidSet({ technique: s.technique, pain: s.pain }));
+
+    const loadRecordSet = validSets.find((s) => s.load != null && (prevLoad == null || s.load > prevLoad));
+    if (loadRecordSet) {
+      newRecordSet.value = { load: loadRecordSet.load, reps: loadRecordSet.reps };
+    } else {
+      const repsRecordSet = validSets.reduce(
+        (best, s) => (s.reps > prevReps && (!best || s.reps > best.reps) ? s : best),
+        null,
+      );
+      if (repsRecordSet) newRecordSet.value = { load: null, reps: repsRecordSet.reps };
+    }
+  }
+
   // §17 design proposal: same getRecommendedLoad call as onMounted, but seeded with this
   // session's own logs/load so the done screen can show the concrete next weight instead of
-  // only a status message. bodyweight_ladder exercises (weighted push-up/pull-up etc.) progress
-  // via the variation/rep ladder, not kg, so no next-weight number applies there — stays null,
-  // same as pure bodyweight exercises.
-  if (showLoadField.value && exercise.value.progression_type === "load") {
+  // only a status message. bodyweight_ladder exercises without added-weight equipment progress via
+  // the variation/rep ladder instead (§63/§78, see done-status text below), not kg, so no
+  // next-weight number applies there — stays null, same as pure bodyweight exercises.
+  if (
+    showLoadField.value &&
+    (exercise.value.progression_type === "load" ||
+      (exercise.value.progression_type === "bodyweight_ladder" && hasAddedWeightEquipment))
+  ) {
     const lastLoadKg = recordedSets.value.at(-1)?.load ?? recommendedLoad ?? 0;
     nextRecommendedLoad.value = getRecommendedLoad({
       setLogs: progressionLogs,
@@ -241,24 +404,98 @@ async function finish() {
 function backToToday() {
   router.push("/");
 }
+
+function dismissPointsToast() {
+  pointsToastVisible.value = false;
+}
+
+const comparisonText = computed(() => {
+  const previous = previousSet.value?.load;
+  const current = recordedSets.value.at(-1)?.load;
+  if (previous == null || current == null) return null;
+  const delta = current - previous;
+  return t("training.done.comparison", {
+    previous,
+    current,
+    sign: delta >= 0 ? "+" : "",
+    delta: delta.toFixed(1),
+  });
+});
+
+function confidenceKey(confidence) {
+  return `progress.trend.confidence${confidence.charAt(0)}${confidence.slice(1).toLowerCase()}`;
+}
+
+const doneTrendText = computed(() => {
+  if (doneTrendSlope.value == null) return null;
+  const slope = t("progress.trend.slope", {
+    sign: doneTrendSlope.value >= 0 ? "+" : "",
+    value: doneTrendSlope.value.toFixed(2),
+  });
+  return doneTrendConfidence.value ? `${slope} (${t(confidenceKey(doneTrendConfidence.value))})` : slope;
+});
+
+const deloadReasonKey = computed(() => {
+  if (deloadReason.value === "FATIGUE") return "benchmark.deload.textFatigue";
+  if (deloadReason.value === "JOINT_PAIN") return "benchmark.deload.textJointPain";
+  return "benchmark.deload.text";
+});
+
+// §55: ein flacher/negativer Trend während einer aktiven Deload-Phase ist planmäßig - dieselbe
+// Deload-Erklärung wie in TodayView statt einer isoliert wirkenden Minus-Zahl (Redesign-Plan Batch 2).
+const showTrendInDeloadAdvisory = computed(() => deloadActive && doneTrendSlope.value != null && doneTrendSlope.value <= 0);
 </script>
 
 <template>
+  <PointsToast
+    :show="pointsToastVisible"
+    :points="pointsToastPoints"
+    :streak-days="pointsToastStreakDays"
+    @dismiss="dismissPointsToast"
+  />
+
   <h1>{{ $t("nav.training") }}</h1>
 
   <LoadingSpinner v-if="loading" />
 
   <template v-if="!loading && exercise">
+    <!-- Mockup-Brief 2026-08-28, Designer-Vorschlag Batch 1 Abschnitt 5: reine Anzeige aus
+         planStore.blocks/nextBlock, keine neue Datenquelle. -->
+    <div v-if="blockIndex !== -1" class="block-progress">
+      <p class="block-progress__label">
+        <svg class="block-progress__icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M4 10v4M2 9.5v5M8 7v10M6 7h4v10H6zM18 7h-4v10h4zM16 7v10M22 9.5v5M20 10v4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+        {{ $t("training.blockProgress", { n: blockIndex + 1, total: totalBlocks }) }}
+      </p>
+      <div class="block-progress__dots">
+        <span
+          v-for="(block, i) in planStore.blocks"
+          :key="block.exercise_id + i"
+          class="block-progress__dot"
+          :class="{
+            'block-progress__dot--done': i < blockIndex,
+            'block-progress__dot--current': i === blockIndex,
+          }"
+        />
+      </div>
+    </div>
+
     <h2>{{ $t(`exercises.${exercise.id}.name`) }}</h2>
 
     <ExerciseSteps
       v-if="phase === 'rampup' || phase === 'set'"
       :exercise="exercise"
       :open="firstExposure"
+      :variation="exercise.variations.length > 1 ? currentVariation : null"
     />
 
     <p v-if="isEstimatedLoad && (phase === 'rampup' || phase === 'set')" class="estimated-load-hint">
       {{ $t("training.estimatedLoadHint") }}
+    </p>
+
+    <p v-if="maxDifficultyReached && (phase === 'rampup' || phase === 'set')" class="estimated-load-hint">
+      {{ $t("training.maxDifficultyReached") }}
     </p>
 
     <template v-if="phase === 'rampup'">
@@ -299,6 +536,8 @@ function backToToday() {
       :load-label-key="loadLabelKey"
       :target-reps="target.repRange"
       :target-rir="target.rirRange"
+      :previous-set="previousSet"
+      :trend-points="trendPoints"
       @save="onSetSaved"
     />
 
@@ -310,6 +549,22 @@ function backToToday() {
 
     <template v-else-if="phase === 'done'">
       <h3>{{ $t("training.done.title") }}</h3>
+
+      <p v-if="comparisonText" class="done-comparison metric-value">{{ comparisonText }}</p>
+
+      <SafetyBanner v-if="newRecordSet" variant="success" icon="✓">
+        {{
+          newRecordSet.load != null
+            ? $t("training.done.newRecord", { load: newRecordSet.load, reps: newRecordSet.reps })
+            : $t("training.done.newRecordReps", { reps: newRecordSet.reps })
+        }}
+      </SafetyBanner>
+
+      <SafetyBanner v-if="showTrendInDeloadAdvisory" variant="warning" :title="$t('benchmark.deload.title')">
+        {{ $t(deloadReasonKey) }}
+      </SafetyBanner>
+      <p v-else class="done-trend">{{ doneTrendText ?? $t("progress.notEnoughData") }}</p>
+
       <p v-if="nextRecommendedLoad !== null" class="done-next-load">
         {{ $t("training.done.nextLoad", { load: nextRecommendedLoad }) }}
       </p>
@@ -329,6 +584,48 @@ function backToToday() {
 <style scoped>
 button {
   margin-top: var(--space-4);
+}
+
+.block-progress {
+  margin-bottom: var(--space-3);
+}
+
+.block-progress__label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin: 0 0 var(--space-1);
+  font-size: 0.85rem;
+  color: var(--color-text-muted);
+}
+
+/* Batch 13 (catchier): gleiches Outline-Icon-Muster wie TodayView.vue's .today-section-title. */
+.block-progress__icon {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+  color: var(--color-accent);
+}
+
+.block-progress__dots {
+  display: flex;
+  gap: var(--space-1);
+}
+
+.block-progress__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: var(--radius-pill);
+  background: var(--color-border);
+}
+
+.block-progress__dot--done {
+  background: var(--color-accent);
+}
+
+.block-progress__dot--current {
+  background: transparent;
+  border: 2px solid var(--color-accent);
 }
 
 /* Same muted-caption pattern as .today-last in TodayView.vue. */
@@ -354,6 +651,17 @@ button {
 .rampup-card__value {
   font-size: 1.5rem;
   font-variant-numeric: tabular-nums;
+}
+
+.done-comparison {
+  margin: var(--space-2) 0 0;
+  font-size: 1.15rem;
+}
+
+.done-trend {
+  margin: var(--space-1) 0 0;
+  font-size: 0.85rem;
+  color: var(--color-text-muted);
 }
 
 /* Same "big number, small status" pattern as .today-target__reps/__rir in TodayView.vue. */

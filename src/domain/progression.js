@@ -1,9 +1,14 @@
-function isValidSet(set) {
-  return set.technique === "good" && set.pain !== "significant";
+// §65: nur Technique=good und Pain=none/mild zählen für Progressionsentscheidungen. Exportiert,
+// weil progress.js#getPersonalRecords denselben Filter für PR-Erkennung braucht (§66 PRs sollen
+// nicht auf technisch unsauberen oder schmerzhaften Sätzen beruhen).
+export function isValidSet(set) {
+  return set.technique === "good" && (set.pain === "none" || set.pain === "mild");
 }
 
-function hasSignificantPain(exposure) {
-  return exposure.sets.some((set) => set.pain === "significant");
+// §56: erst Pain>=5 ("abbrechen") pausiert die Übung. Alles darunter (0/1-2/3-4) läuft weiter,
+// wird aber ab "moderate" (3-4) als Anpassungshinweis in der UI markiert (siehe SetLogger).
+function hasSeverePain(exposure) {
+  return exposure.sets.some((set) => set.pain === "severe");
 }
 
 // Per-set predicates behind the §28/§30 rules, exported so UI (e.g. SetLogger) can warn
@@ -12,8 +17,10 @@ export function setQualifiesForProgression(set, rules) {
   return isValidSet(set) && set.reps >= rules.upperReps && set.rir >= rules.targetRir;
 }
 
+// §30: reduce load if reps < lower target range OR RIR is below target (either alone is enough,
+// not both at once - e.g. reps just under the lower bound at target RIR still triggers this).
 export function setNeedsLoadReduction(set, rules) {
-  return set.reps < rules.lowerReps && set.rir < rules.targetRir;
+  return set.reps < rules.lowerReps || set.rir < rules.targetRir;
 }
 
 function qualifiesForProgression(exposure, rules) {
@@ -24,6 +31,15 @@ function needsLoadReduction(exposure, rules) {
   return exposure.sets.some((set) => setNeedsLoadReduction(set, rules));
 }
 
+// §30 third trigger ("Technik bricht wiederholt zusammen"): fires when 2 consecutive exposures
+// each contain at least one set with technique_score === "failed" (not just "moderate"). Must run
+// on raw exposure.sets, not an isValidSet-filtered subset - isValidSet already drops any
+// technique !== "good" set, which would make the sets that should trigger this never arrive.
+export function historyNeedsLoadReductionForTechnique(history) {
+  if (history.length < 2) return false;
+  return history.slice(-2).every((exposure) => exposure.sets.some((set) => set.technique === "failed"));
+}
+
 export function evaluateExercise(history, rules) {
   if (history.length === 0) {
     return { status: "TRAINING", progressionPending: false };
@@ -31,7 +47,7 @@ export function evaluateExercise(history, rules) {
 
   const latest = history[history.length - 1];
 
-  if (hasSignificantPain(latest)) {
+  if (hasSeverePain(latest)) {
     return { status: "PAUSED_PAIN", progressionPending: false };
   }
 
@@ -43,9 +59,30 @@ export function evaluateExercise(history, rules) {
     return { status: "READY_TO_PROGRESS", progressionPending: false };
   }
 
-  if (needsLoadReduction(latest, rules)) {
+  if (needsLoadReduction(latest, rules) || historyNeedsLoadReductionForTechnique(history)) {
     return { status: "LOAD_REDUCTION_RECOMMENDED", progressionPending: false };
   }
 
   return { status: "TRAINING", progressionPending: latestQualifies };
+}
+
+// §63/§78: bodyweight-ladder fallback for READY_TO_PROGRESS when no added-weight equipment is
+// available - picks the next-higher difficulty_rank variation. Returns null at the top rung (rank
+// 5) so the caller can surface a "increase volume instead" hint rather than silently no-op'ing.
+export function chooseNextDifficultyVariation(exercise, currentVariationId) {
+  const sorted = [...exercise.variations].sort((a, b) => a.difficulty_rank - b.difficulty_rank);
+  const index = sorted.findIndex((v) => v.id === currentVariationId);
+  if (index === -1 || index === sorted.length - 1) return null;
+  return sorted[index + 1];
+}
+
+// Mockup-Brief 2026-08-28, Batch 9: reiner UI-Wrapper für den "Nächste Laststeigerung"-
+// Fortschrittsbalken im Profil (MoreView) - keine neue Regel, nur eine Ableitung aus dem
+// evaluateExercise-Ergebnis (§28: zwei aufeinanderfolgende bestätigende Expositionen).
+// READY_TO_PROGRESS = beide Expositionen bestätigt (100%), progressionPending = die erste von
+// zwei bestätigt (50%), sonst kein Fortschritt Richtung nächster Laststeigerung (0%).
+export function progressionPercent(evaluation) {
+  if (evaluation.status === "READY_TO_PROGRESS") return 100;
+  if (evaluation.progressionPending) return 50;
+  return 0;
 }

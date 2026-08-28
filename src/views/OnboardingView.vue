@@ -3,6 +3,7 @@ import { ref, computed } from "vue";
 import { useRouter } from "vue-router";
 import { useProfileStore } from "../stores/profile.js";
 import { useEquipmentStore } from "../stores/equipment.js";
+import { useSettingsStore } from "../stores/settings.js";
 import ProfileStep from "../components/onboarding/ProfileStep.vue";
 import SafetyCheckStep from "../components/onboarding/SafetyCheckStep.vue";
 import EquipmentStep from "../components/onboarding/EquipmentStep.vue";
@@ -13,6 +14,7 @@ const STEPS = ["profile", "safety", "equipment"];
 const router = useRouter();
 const profileStore = useProfileStore();
 const equipmentStore = useEquipmentStore();
+const settingsStore = useSettingsStore();
 
 const step = ref("profile");
 const stepIndex = computed(() => STEPS.indexOf(step.value) + 1);
@@ -20,9 +22,13 @@ const profile = ref({});
 const safety = ref({});
 const equipment = ref({});
 
-async function finish() {
+// Mockup-Brief 2026-08-28, Batch 12 Punkt 3: ein Toggle ("Erinnerungen aktivieren") aus
+// EquipmentStep.vue, verdrahtet auf den bestehenden notificationsEnabled-Boolean im Settings-Store
+// - Store-Aufruf bleibt in der View (gleiches Muster wie profileStore/equipmentStore hier).
+async function finish({ notificationsEnabled }) {
   await profileStore.save({ ...profile.value, safety: safety.value });
   await equipmentStore.save(equipment.value);
+  await settingsStore.save({ ...settingsStore.data, notificationsEnabled });
   router.push("/");
 }
 </script>

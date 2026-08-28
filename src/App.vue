@@ -2,6 +2,7 @@
 import { onMounted, onUnmounted } from "vue";
 import { useI18n } from "vue-i18n";
 import BottomNav from "./components/BottomNav.vue";
+import SidebarNav from "./components/SidebarNav.vue";
 import { useEquipmentStore } from "./stores/equipment.js";
 import { useSettingsStore } from "./stores/settings.js";
 import { usePlanStore } from "./stores/plan.js";
@@ -46,6 +47,7 @@ onUnmounted(() => clearInterval(intervalId));
 </script>
 
 <template>
+  <SidebarNav />
   <main>
     <router-view />
   </main>

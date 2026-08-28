@@ -4,22 +4,30 @@ import { toLocalDateString } from "../../domain/date.js";
 
 const props = defineProps({
   points: { type: Array, required: true }, // [{ t: number, value: number }]
-  width: { type: Number, default: 320 },
-  height: { type: Number, default: 120 },
+  width: { type: Number, default: null },
+  height: { type: Number, default: null },
+  // Smaller, axis/label-free rendering for inline use (e.g. next to a delta chip in SetLogger)
+  // instead of ProgressView's full dashboard chart.
+  compact: { type: Boolean, default: false },
+  // Draws a filled dot on the last point - the "this is the value that just changed" marker.
+  highlightLast: { type: Boolean, default: false },
   formatValue: { type: Function, default: (v) => v.toFixed(1) },
 });
 
-const PADDING_TOP = 16;
-const PADDING_BOTTOM = 32; // room for the y-axis floor label + x-axis date labels
-const PADDING_X = 8;
-const GRID_LINES = 3; // subtle interior lines
+const width = computed(() => props.width ?? (props.compact ? 80 : 320));
+const height = computed(() => props.height ?? (props.compact ? 24 : 120));
+const PADDING_TOP = computed(() => (props.compact ? 2 : 16));
+const PADDING_BOTTOM = computed(() => (props.compact ? 2 : 32)); // room for floor label + date labels
+const PADDING_X = computed(() => (props.compact ? 2 : 8));
+const GRID_LINES = 3; // subtle interior lines, full mode only
 
 function formatDate(t) {
   return toLocalDateString(new Date(t)).slice(5); // MM-DD
 }
 
 const scaled = computed(() => {
-  if (props.points.length === 0) return { path: "", floorLabel: "", ceilLabel: "", startDate: "", endDate: "", gridY: [] };
+  const empty = { path: "", floorLabel: "", ceilLabel: "", startDate: "", endDate: "", gridY: [], lastPoint: null };
+  if (props.points.length === 0) return empty;
 
   const values = props.points.map((p) => p.value);
   const times = props.points.map((p) => p.t);
@@ -40,24 +48,27 @@ const scaled = computed(() => {
   const valueRange = axisMax - axisMin || 1;
   const timeRange = maxTime - minTime || 1;
 
-  const innerWidth = props.width - PADDING_X * 2;
-  const innerHeight = props.height - PADDING_TOP - PADDING_BOTTOM;
+  const innerWidth = width.value - PADDING_X.value * 2;
+  const innerHeight = height.value - PADDING_TOP.value - PADDING_BOTTOM.value;
 
-  const coords = props.points.map((p) => {
-    const x = PADDING_X + ((p.t - minTime) / timeRange) * innerWidth;
-    const y = PADDING_TOP + innerHeight - ((p.value - axisMin) / valueRange) * innerHeight;
-    return `${x},${y}`;
-  });
+  const points = props.points.map((p) => ({
+    x: PADDING_X.value + ((p.t - minTime) / timeRange) * innerWidth,
+    y: PADDING_TOP.value + innerHeight - ((p.value - axisMin) / valueRange) * innerHeight,
+  }));
 
-  const gridY = Array.from({ length: GRID_LINES }, (_, i) => PADDING_TOP + (innerHeight * (i + 1)) / (GRID_LINES + 1));
+  const gridY = Array.from(
+    { length: GRID_LINES },
+    (_, i) => PADDING_TOP.value + (innerHeight * (i + 1)) / (GRID_LINES + 1),
+  );
 
   return {
-    path: coords.join(" "),
+    path: points.map((p) => `${p.x},${p.y}`).join(" "),
     floorLabel: props.formatValue(axisMin),
     ceilLabel: props.formatValue(axisMax),
     startDate: formatDate(minTime),
     endDate: formatDate(maxTime),
     gridY,
+    lastPoint: points.at(-1) ?? null,
   };
 });
 </script>
@@ -65,22 +76,33 @@ const scaled = computed(() => {
 <template>
   <svg :width="width" :height="height" class="line-chart" role="img">
     <template v-if="points.length > 1">
-      <line
-        v-for="y in scaled.gridY"
-        :key="y"
-        :x1="PADDING_X"
-        :x2="width - PADDING_X"
-        :y1="y"
-        :y2="y"
-        class="line-chart__gridline"
-      />
+      <template v-if="!compact">
+        <line
+          v-for="y in scaled.gridY"
+          :key="y"
+          :x1="PADDING_X"
+          :x2="width - PADDING_X"
+          :y1="y"
+          :y2="y"
+          class="line-chart__gridline"
+        />
+      </template>
       <polyline :points="scaled.path" fill="none" stroke="var(--color-accent)" stroke-width="2" />
-      <text :x="PADDING_X" :y="12" class="line-chart__label">{{ scaled.ceilLabel }}</text>
-      <text :x="PADDING_X" :y="height - PADDING_BOTTOM + 12" class="line-chart__label">{{ scaled.floorLabel }}</text>
-      <text :x="PADDING_X" :y="height - 6" class="line-chart__label">{{ scaled.startDate }}</text>
-      <text :x="width - PADDING_X" :y="height - 6" text-anchor="end" class="line-chart__label">{{ scaled.endDate }}</text>
+      <circle
+        v-if="highlightLast && scaled.lastPoint"
+        :cx="scaled.lastPoint.x"
+        :cy="scaled.lastPoint.y"
+        r="4"
+        fill="var(--color-accent)"
+      />
+      <template v-if="!compact">
+        <text :x="PADDING_X" :y="12" class="line-chart__label">{{ scaled.ceilLabel }}</text>
+        <text :x="PADDING_X" :y="height - PADDING_BOTTOM + 12" class="line-chart__label">{{ scaled.floorLabel }}</text>
+        <text :x="PADDING_X" :y="height - 6" class="line-chart__label">{{ scaled.startDate }}</text>
+        <text :x="width - PADDING_X" :y="height - 6" text-anchor="end" class="line-chart__label">{{ scaled.endDate }}</text>
+      </template>
     </template>
-    <text v-else :x="width / 2" :y="height / 2" text-anchor="middle" class="line-chart__empty">
+    <text v-else-if="!compact" :x="width / 2" :y="height / 2" text-anchor="middle" class="line-chart__empty">
       {{ $t("progress.notEnoughData") }}
     </text>
   </svg>

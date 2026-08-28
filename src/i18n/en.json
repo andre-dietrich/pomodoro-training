@@ -1,10 +1,8 @@
 {
-  "common": {
-    "loading": "Loading…"
-  },
   "nav": {
     "today": "Today",
     "training": "Training",
+    "exercises": "Exercises",
     "calendar": "Calendar",
     "progress": "Progress",
     "more": "More"
@@ -18,10 +16,30 @@
     "targetRir": "RIR {rirMin}–{rirMax}",
     "lastTime": "Last time: {reps} / RIR {rir}",
     "noPreviousData": "No previous performance yet.",
-    "start": "Start training"
+    "start": "Start training",
+    "nextLabel": "Next session",
+    "streak": {
+      "days": "{count} days",
+      "deload": "Deload week",
+      "paused": "Paused"
+    },
+    "timeline": {
+      "title": "Today's micro-workouts ({count})"
+    },
+    "week": {
+      "title": "Week at a glance",
+      "goal": "{count} of {total} days"
+    },
+    "quickStats": {
+      "title": "Quick stats",
+      "reps": "{value} reps",
+      "weight": "{value} kg",
+      "delta": "{sign}{value} this week"
+    }
   },
   "training": {
     "noBlockDue": "No block due right now.",
+    "blockProgress": "Micro-workout {n} of {total}",
     "set": "Set {number}",
     "load": "Weight per dumbbell (kg)",
     "loadAdded": "Added weight (kg)",
@@ -37,10 +55,12 @@
     },
     "pain": "Pain",
     "painOptions": {
-      "none": "none",
-      "moderate": "noticeable",
-      "significant": "severe"
+      "none": "0",
+      "mild": "1–2",
+      "moderate": "3–4",
+      "severe": "≥5"
     },
+    "painAdjust": "Noticeable pain (3–4) — adjust the load or exercise, stay alert (§56).",
     "painStop": "Sharp joint pain, new severe pain, or neurological symptoms → stop the exercise immediately (§56).",
     "confirmReduction": "These values will automatically trigger a load reduction — please confirm they're correct.",
     "confirmProgress": "These values will automatically trigger progression — please confirm they're correct.",
@@ -48,6 +68,13 @@
     "rest": "Rest until the next set",
     "continue": "Continue",
     "estimatedLoadHint": "Estimate — adjust as needed.",
+    "maxDifficultyReached": "Maximum difficulty reached – increase volume instead of difficulty (more reps or sets).",
+    "lastSet": "Last time: {load} kg × {reps} (RIR {rir})",
+    "lastSetNoLoad": "Last time: {reps} reps (RIR {rir})",
+    "loadDeltaChange": "{sign}{value} kg",
+    "loadDeltaSame": "±0 kg",
+    "repsProgress": "{reps}/{target} reps — {remaining} more to a load increase",
+    "repsProgressReady": "{reps}/{target} reps — ready for a load increase",
     "rampup": {
       "label": "Ramp-up set {number}/{total}",
       "loadReps": "{load} kg × {reps} reps",
@@ -61,6 +88,9 @@
     },
     "done": {
       "title": "Block complete",
+      "comparison": "Last session: {previous} kg → Today: {current} kg ({sign}{delta} kg)",
+      "newRecord": "New record: {load} kg × {reps} reps",
+      "newRecordReps": "New record: {reps} reps",
       "nextLoad": "Next time: {load} kg",
       "TRAINING": "Keep going, stay in the target range.",
       "progressionPending": "Strong session! One more like this and the weight goes up.",
@@ -73,17 +103,51 @@
   "calendar": {
     "placeholder": "Your weekly overview appears here.",
     "crossDayNotSupported": "Blocks can currently only be moved within the same day.",
-    "adherenceTitle": "Adherence (last 4 weeks)"
+    "adherenceTitle": "Adherence (last 4 weeks)",
+    "weekType": {
+      "title": "Week type",
+      "restDay": "Rest day"
+    },
+    "hardSets": {
+      "title": "Weekly hard sets",
+      "noTargetNote": "* no README target defined (vertical push/calf)",
+      "patterns": {
+        "horizontal_push": "H-Push",
+        "vertical_pull": "V-Pull",
+        "horizontal_pull": "H-Pull",
+        "knee_dominant": "Knee",
+        "hip_hinge": "Hip",
+        "vertical_push": "V-Push",
+        "shoulder_accessory": "Shoulder",
+        "core": "Core",
+        "calf": "Calf"
+      }
+    },
+    "dayModal": {
+      "restDay": "Rest day / active recovery — no blocks planned.",
+      "timeLabel": "Time",
+      "save": "Save",
+      "cancel": "Cancel"
+    }
   },
   "progress": {
     "placeholder": "Your progress trends appear here.",
     "notEnoughData": "Not enough data yet.",
+    "range": {
+      "label": "Time range",
+      "7d": "7 days",
+      "4w": "4 weeks",
+      "3m": "3 months",
+      "12m": "12 months",
+      "all": "All"
+    },
     "adherence": {
       "title": "Adherence",
       "noData": "No training data since the baseline test yet."
     },
     "volume": {
-      "title": "Weekly volume (working sets)"
+      "title": "Weekly volume (working sets)",
+      "delta": "sets vs. last week"
     },
     "records": {
       "title": "Personal Records",
@@ -96,7 +160,9 @@
       "confidenceLow": "Confidence: low",
       "confidenceMedium": "Confidence: medium",
       "confidenceHigh": "Confidence: high",
-      "slope": "Trend: {sign}{value} kg per week"
+      "slope": "Trend: {sign}{value} kg per week",
+      "lowConfidenceBadge": "Not enough data",
+      "rawDeltaLabel": "since last entry"
     },
     "body": {
       "title": "Body Data",
@@ -141,9 +207,16 @@
       "csv": "Export CSV",
       "markdown": "Export Markdown",
       "json": "Export JSON backup"
+    },
+    "goals": {
+      "title": "Goals",
+      "statusTraining": "Keep training",
+      "statusPending": "1 of 2 confirmations",
+      "statusReady": "Ready to increase load!"
     }
   },
   "common": {
+    "loading": "Loading…",
     "next": "Next",
     "back": "Back",
     "finish": "Finish",
@@ -206,7 +279,8 @@
       "pullupBar": "Pull-up bar available",
       "resistanceBands": "Resistance bands available",
       "weightedVest": "Weighted vest available",
-      "backpackLoading": "Backpack usable as added weight"
+      "backpackLoading": "Backpack usable as added weight",
+      "notificationsEnabled": "Enable reminders"
     }
   },
   "benchmark": {
@@ -262,7 +336,8 @@
       "retry": "Log next set",
       "accepted": "Load accepted — this is your starting weight.",
       "reduce": "Too heavy. Reduce load by {min}–{max}%. Next suggestion: {next} kg.",
-      "increase": "Still room to grow. Increase load by {min}–{max}%. Next suggestion: {next} kg."
+      "increase": "Still room to grow. Increase load by {min}–{max}%. Next suggestion: {next} kg.",
+      "restLabel": "at least 3 minutes rest"
     },
     "done": {
       "title": "Baseline complete",
@@ -282,7 +357,62 @@
     }
   },
   "exerciseSteps": {
-    "summary": "Show instructions"
+    "summary": "Show instructions",
+    "startPosition": "Starting Position",
+    "execution": "Execution",
+    "commonErrors": "Common Errors"
+  },
+  "library": {
+    "title": "Exercise Library",
+    "searchPlaceholder": "Search exercises …",
+    "regions": {
+      "chest": "Chest",
+      "back": "Back",
+      "legs": "Legs",
+      "shoulders": "Shoulders",
+      "arms": "Arms",
+      "core": "Core"
+    },
+    "equipment": {
+      "none": "No equipment",
+      "dumbbells": "Dumbbells",
+      "bench": "Bench",
+      "pullup_bar": "Pull-up bar"
+    },
+    "difficulty": {
+      "beginner": "Beginner",
+      "intermediate": "Intermediate",
+      "advanced": "Advanced"
+    },
+    "unilateral": "Unilateral",
+    "noResults": "No exercises found.",
+    "resetFilters": "Reset filters",
+    "filterToggle": "Filter",
+    "categories": {
+      "push": "Push",
+      "pull": "Pull",
+      "legs": "Legs",
+      "hip": "Hip",
+      "core": "Core"
+    },
+    "movementPatterns": {
+      "horizontal_push": "Horizontal Push",
+      "vertical_push": "Vertical Push",
+      "horizontal_pull": "Horizontal Pull",
+      "vertical_pull": "Vertical Pull",
+      "knee_dominant": "Knee-Dominant",
+      "hip_hinge": "Hip Hinge",
+      "shoulder_accessory": "Shoulder Isolation",
+      "core": "Core",
+      "calf": "Calves"
+    }
+  },
+  "gamification": {
+    "pointsToday": "{count} points today",
+    "pointsToast": "Set logged! +{points} points, streak: {streak} days",
+    "streakMilestone": "{count}-day streak!",
+    "levelTitle": "Level & achievements",
+    "levelSummary": "Level {level} · {xp} points total"
   },
   "recovery": {
     "summary": "Recovery check-in (optional)",
@@ -293,6 +423,14 @@
     "motivation": "Motivation",
     "save": "Save",
     "hint": "Select all 5 values to save.",
-    "saved": "Saved."
+    "saved": "Saved.",
+    "pausedReason": "Mark as rest day",
+    "pausedReasons": {
+      "pain": "Pain",
+      "illness": "Illness",
+      "deload": "Deload",
+      "travel": "Travel"
+    },
+    "pausedReasonSaved": "Marked as rest day."
   }
 }

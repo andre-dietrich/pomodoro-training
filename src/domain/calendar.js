@@ -16,7 +16,10 @@ export function applyScheduleOverrides(blocks, overrides) {
   });
 }
 
-function planForDate(date, equipment, overrides) {
+// Exported (not just used internally by buildWeekEvents) so CalendarView's day-edit modal (Batch 11)
+// can list a single day's blocks without re-implementing the generateDayPlan/distributeBlocksAcrossWindow/
+// applyScheduleOverrides pipeline.
+export function planForDate(date, equipment, overrides) {
   const dayType = getDayType(date);
   if (!dayType) return [];
 

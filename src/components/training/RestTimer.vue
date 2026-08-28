@@ -2,6 +2,7 @@
 import { ref, onMounted, onUnmounted, computed } from "vue";
 import { formatSeconds } from "../../domain/timer.js";
 import { playChime } from "../../sound.js";
+import ProgressRing from "../ProgressRing.vue";
 
 const props = defineProps({
   seconds: { type: Number, default: 150 },
@@ -13,6 +14,8 @@ const running = ref(false);
 let intervalId = null;
 
 const display = computed(() => formatSeconds(remaining.value));
+// Mockup-Brief 2026-08-28, Designer-Vorschlag Batch 1 Abschnitt 3: Ring fällt mit ablaufender Pause.
+const percentRemaining = computed(() => (props.seconds > 0 ? remaining.value / props.seconds : 0));
 
 function tick() {
   remaining.value -= 1;
@@ -49,7 +52,9 @@ defineExpose({ start, stop, reset });
 
 <template>
   <div class="rest-timer card">
-    <span class="rest-timer__display">{{ display }}</span>
+    <ProgressRing :percent="percentRemaining" :size="88" :stroke-width="6" color="var(--color-accent)">
+      <span class="rest-timer__display">{{ display }}</span>
+    </ProgressRing>
     <div class="rest-timer__controls">
       <button type="button" @click="running ? stop() : start()">
         {{ running ? "⏸" : "▶" }}
@@ -68,9 +73,8 @@ defineExpose({ start, stop, reset });
 }
 
 .rest-timer__display {
-  font-size: 2rem;
+  font-size: 1.25rem;
   font-variant-numeric: tabular-nums;
-  min-width: 3.5ch;
 }
 
 .rest-timer__controls {

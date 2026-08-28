@@ -85,8 +85,27 @@ test("getRecommendedLoad: LOAD_REDUCTION_RECOMMENDED reduziert die Last um 5-10%
     equipment: EQUIPMENT,
   });
   assert.equal(result.status, "LOAD_REDUCTION_RECOMMENDED");
-  // 20 * 0.925 = 18.5 -> rundet auf 19 oder 18; roundToEquipmentStep(18.5)=19
-  assert.equal(result.loadKg, 19);
+  // 20 * 0.925 = 18.5 -> muss strikt unter 20 liegen (§29/§30 Bugfix), direction "down" rundet ab -> 18
+  assert.equal(result.loadKg, 18);
+});
+
+test("getRecommendedLoad: READY_TO_PROGRESS aendert die Last garantiert, auch wenn nearest-Rundung auf dem aktuellen Schritt landen wuerde (§29 Bugfix)", () => {
+  const equipment = { minimum_kg_each: 2, maximum_kg_each: 30, increment_kg: 2 };
+  const logs = [
+    ...exposure("s1", [[8, 2], [8, 2]]),
+    ...exposure("s2", [[8, 2], [8, 3]]),
+  ];
+  const result = getRecommendedLoad({
+    setLogs: logs,
+    currentLoadKg: 20,
+    movementPattern: "horizontal_push",
+    targetRules: STRENGTH_TARGET,
+    equipment,
+  });
+  assert.equal(result.status, "READY_TO_PROGRESS");
+  // 20 * 1.0375 = 20.75 -> Math.round(20.75/2)*2 = 20 (Bug), muss stattdessen > 20 sein
+  assert.equal(result.loadKg, 22);
+  assert.ok(result.loadKg > 20);
 });
 
 test("getRecommendedLoad: TRAINING behält die aktuelle Last bei", () => {

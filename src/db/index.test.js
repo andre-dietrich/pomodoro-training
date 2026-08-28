@@ -29,3 +29,13 @@ test("put() funktioniert auch, wenn eine reaktive verschachtelte Eigenschaft ers
 
   assert.deepEqual(stored, { id: "equipment", dumbbells: { available: true } });
 });
+
+// Mockup-Brief 2026-08-28, "Batch 3: Umsetzungsplan" Punkt 3: neuer xpEvents-Store (DB_VERSION 3).
+test("xpEvents-Store (DB_VERSION 3) ist nach dem Schema-Upgrade nutzbar", async () => {
+  const record = { id: "xp1", date: "2026-08-24", type: "ADHERENCE", xp: 40 };
+
+  await put("xpEvents", record);
+  const stored = await get("xpEvents", "xp1");
+
+  assert.deepEqual(stored, record);
+});

@@ -1,6 +1,13 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { evaluateExercise } from "./progression.js";
+import {
+  evaluateExercise,
+  progressionPercent,
+  setNeedsLoadReduction,
+  historyNeedsLoadReductionForTechnique,
+  isValidSet,
+  chooseNextDifficultyVariation,
+} from "./progression.js";
 
 const STRENGTH_RULES = { lowerReps: 5, upperReps: 8, targetRir: 2 };
 
@@ -65,13 +72,157 @@ test("schlechte Technik -> keine Progression (§98 Test 4)", () => {
   assert.equal(result.progressionPending, false);
 });
 
-test("Schmerz -> PAUSED_PAIN (§98 Test 5)", () => {
+test("Schmerz (Pain>=5) -> PAUSED_PAIN (§56/§98 Test 5)", () => {
   const history = [
     exposure([
-      [8, 2, "good", "significant"],
-      [8, 2, "good", "significant"],
+      [8, 2, "good", "severe"],
+      [8, 2, "good", "severe"],
     ]),
   ];
   const result = evaluateExercise(history, STRENGTH_RULES);
   assert.equal(result.status, "PAUSED_PAIN");
+});
+
+test("Pain=moderate (3-4) pausiert NICHT - nur Pain=severe (>=5) tut das (§56)", () => {
+  const history = [
+    exposure([
+      [8, 2, "good", "moderate"],
+      [8, 2, "good", "moderate"],
+    ]),
+  ];
+  const result = evaluateExercise(history, STRENGTH_RULES);
+  assert.notEqual(result.status, "PAUSED_PAIN");
+});
+
+test("isValidSet: nur Technique=good und Pain=none/mild zählen für Progressionsentscheidungen (§65)", () => {
+  const history = [
+    exposure([
+      [8, 2, "good", "mild"],
+      [8, 2, "good", "mild"],
+    ]),
+    exposure([
+      [8, 2, "good", "mild"],
+      [8, 3, "good", "mild"],
+    ]),
+  ];
+  const result = evaluateExercise(history, STRENGTH_RULES);
+  assert.equal(result.status, "READY_TO_PROGRESS");
+});
+
+test("isValidSet: Pain=moderate zählt NICHT für Progressionsentscheidungen (§65)", () => {
+  const history = [
+    exposure([
+      [8, 2, "good", "moderate"],
+      [8, 2, "good", "moderate"],
+    ]),
+    exposure([
+      [8, 2, "good", "moderate"],
+      [8, 3, "good", "moderate"],
+    ]),
+  ];
+  const result = evaluateExercise(history, STRENGTH_RULES);
+  assert.notEqual(result.status, "READY_TO_PROGRESS");
+});
+
+test("setNeedsLoadReduction: reps knapp unter der unteren Zielgrenze, aber RIR am Ziel -> Reduktion (ODER statt UND, §30 Bugfix)", () => {
+  const rules = { lowerReps: 5, upperReps: 8, targetRir: 2 };
+  assert.equal(setNeedsLoadReduction({ reps: 4, rir: 2 }, rules), true);
+});
+
+test("setNeedsLoadReduction: RIR unter Ziel, aber reps ueber der unteren Zielgrenze -> Reduktion (ODER statt UND, §30 Bugfix)", () => {
+  const rules = { lowerReps: 5, upperReps: 8, targetRir: 2 };
+  assert.equal(setNeedsLoadReduction({ reps: 6, rir: 0 }, rules), true);
+});
+
+test("setNeedsLoadReduction: beide Zielwerte erreicht -> keine Reduktion", () => {
+  const rules = { lowerReps: 5, upperReps: 8, targetRir: 2 };
+  assert.equal(setNeedsLoadReduction({ reps: 6, rir: 2 }, rules), false);
+});
+
+test("evaluateExercise: reps knapp unter lowerReps bei zielgerechtem RIR loest jetzt LOAD_REDUCTION_RECOMMENDED aus (§30 Bugfix)", () => {
+  const history = [exposure([[4, 2], [4, 2]])];
+  const result = evaluateExercise(history, STRENGTH_RULES);
+  assert.equal(result.status, "LOAD_REDUCTION_RECOMMENDED");
+});
+
+test("historyNeedsLoadReductionForTechnique: zwei aufeinanderfolgende Expositionen mit je >=1 failed-Satz -> true (§30, Trigger 'Technik bricht wiederholt zusammen')", () => {
+  const history = [
+    exposure([[8, 2, "failed"], [8, 2]]),
+    exposure([[8, 2, "failed"], [8, 2]]),
+  ];
+  assert.equal(historyNeedsLoadReductionForTechnique(history), true);
+});
+
+test("historyNeedsLoadReductionForTechnique: nur eine Exposition mit failed-Satz -> false", () => {
+  const history = [exposure([[8, 2, "failed"], [8, 2]])];
+  assert.equal(historyNeedsLoadReductionForTechnique(history), false);
+});
+
+test("historyNeedsLoadReductionForTechnique: moderate (statt failed) loest den Trigger NICHT aus (§30)", () => {
+  const history = [
+    exposure([[8, 2, "moderate"], [8, 2]]),
+    exposure([[8, 2, "moderate"], [8, 2]]),
+  ];
+  assert.equal(historyNeedsLoadReductionForTechnique(history), false);
+});
+
+test("historyNeedsLoadReductionForTechnique: laeuft auf rohen, ungefilterten sets - isValidSet wuerde failed-Saetze bereits rausfiltern (§30/§65)", () => {
+  const history = [
+    exposure([[8, 2, "failed"], [8, 2]]),
+    exposure([[8, 2, "failed"], [8, 2]]),
+  ];
+  assert.equal(history[0].sets.some((set) => !isValidSet(set)), true);
+  assert.equal(historyNeedsLoadReductionForTechnique(history), true);
+});
+
+test("evaluateExercise: zwei aufeinanderfolgende Expositionen mit je >=1 failed-Satz loesen LOAD_REDUCTION_RECOMMENDED aus, auch bei ansonsten zielgerechten reps/rir (§30)", () => {
+  const history = [
+    exposure([[8, 2, "failed"], [8, 2]]),
+    exposure([[8, 2, "failed"], [8, 2]]),
+  ];
+  const result = evaluateExercise(history, STRENGTH_RULES);
+  assert.equal(result.status, "LOAD_REDUCTION_RECOMMENDED");
+});
+
+function ladderExercise() {
+  return {
+    variations: [
+      { id: "regression", difficulty_rank: 1 },
+      { id: "base", difficulty_rank: 2 },
+      { id: "progression_1", difficulty_rank: 3 },
+      { id: "progression_2", difficulty_rank: 4 },
+      { id: "progression_3", difficulty_rank: 5 },
+    ],
+  };
+}
+
+test("chooseNextDifficultyVariation: steigt pro Rang eine Stufe auf (§63/§78)", () => {
+  const exercise = ladderExercise();
+  assert.equal(chooseNextDifficultyVariation(exercise, "regression").id, "base");
+  assert.equal(chooseNextDifficultyVariation(exercise, "base").id, "progression_1");
+  assert.equal(chooseNextDifficultyVariation(exercise, "progression_1").id, "progression_2");
+  assert.equal(chooseNextDifficultyVariation(exercise, "progression_2").id, "progression_3");
+});
+
+test("chooseNextDifficultyVariation: an der hoechsten Stufe (rank 5) -> null statt stillem No-Op (§63/§78)", () => {
+  const exercise = ladderExercise();
+  assert.equal(chooseNextDifficultyVariation(exercise, "progression_3"), null);
+});
+
+test("chooseNextDifficultyVariation: Ordering folgt difficulty_rank, nicht Array-Reihenfolge (§63/§78)", () => {
+  const exercise = {
+    variations: [
+      { id: "progression_3", difficulty_rank: 5 },
+      { id: "regression", difficulty_rank: 1 },
+      { id: "base", difficulty_rank: 2 },
+    ],
+  };
+  assert.equal(chooseNextDifficultyVariation(exercise, "regression").id, "base");
+});
+
+test("progressionPercent: READY_TO_PROGRESS -> 100%, progressionPending -> 50%, sonst 0% (§28, Batch 9)", () => {
+  assert.equal(progressionPercent({ status: "READY_TO_PROGRESS", progressionPending: false }), 100);
+  assert.equal(progressionPercent({ status: "TRAINING", progressionPending: true }), 50);
+  assert.equal(progressionPercent({ status: "TRAINING", progressionPending: false }), 0);
+  assert.equal(progressionPercent({ status: "LOAD_REDUCTION_RECOMMENDED", progressionPending: false }), 0);
 });

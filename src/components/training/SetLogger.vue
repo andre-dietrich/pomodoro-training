@@ -1,7 +1,9 @@
 <script setup>
 import { ref, computed, watch } from "vue";
+import { useI18n } from "vue-i18n";
 import RirHint from "../RirHint.vue";
 import SafetyBanner from "../SafetyBanner.vue";
+import LineChart from "../charts/LineChart.vue";
 import { setQualifiesForProgression, setNeedsLoadReduction } from "../../domain/progression.js";
 
 const props = defineProps({
@@ -10,13 +12,19 @@ const props = defineProps({
   loadLabelKey: { type: String, default: "training.load" },
   targetReps: { type: Array, required: true },
   targetRir: { type: Array, required: true },
+  // Last time this exercise was logged (TrainingView's existing `lastLog`) - purely cosmetic
+  // display (the "Letztes Mal"-line + delta chip), never a source of safety decisions.
+  previousSet: { type: Object, default: null }, // { load, reps, rir } | null
+  // Recent e1RM points (TrainingView's getE1RMTrendPoints), for the inline sparkline.
+  trendPoints: { type: Array, default: () => [] },
 });
 const emit = defineEmits(["save"]);
+const { t } = useI18n();
 
-// Enum values match what src/domain/progression.js checks: technique === "good"
-// and pain === "significant" (see README §56/§64/§98 Test 4/5).
+// Enum values match what src/domain/progression.js checks: technique === "good" and
+// pain === "none"/"mild" (valid for progression, §65) vs pain === "severe" (§56: abbrechen).
 const TECHNIQUE_OPTIONS = ["good", "moderate", "failed"];
-const PAIN_OPTIONS = ["none", "moderate", "significant"];
+const PAIN_OPTIONS = ["none", "mild", "moderate", "severe"];
 
 const load = ref(props.recommendedLoad);
 // Start at the lower/neutral edge of the range, not the value that alone already
@@ -28,7 +36,40 @@ const technique = ref("good");
 const pain = ref("none");
 const extraConfirmed = ref(false);
 
-const isPainSignificant = computed(() => pain.value === "significant");
+const isPainSevere = computed(() => pain.value === "severe");
+// §56: Pain 3-4 ("anpassen") is worth flagging but must not block saving like severe pain does.
+const isPainModerate = computed(() => pain.value === "moderate");
+
+const lastSetText = computed(() => {
+  if (!props.previousSet) return null;
+  const { load: prevLoad, reps: prevReps, rir: prevRir } = props.previousSet;
+  return prevLoad != null
+    ? t("training.lastSet", { load: prevLoad, reps: prevReps, rir: prevRir })
+    : t("training.lastSetNoLoad", { reps: prevReps, rir: prevRir });
+});
+
+// Rein kosmetischer Vergleich zum letzten Mal - löst nie selbst eine Warnung aus (das bleibt
+// exklusiv Aufgabe von wouldTriggerReduction/SafetyBanner unten).
+const loadDelta = computed(() => {
+  if (props.previousSet?.load == null || load.value == null) return null;
+  return load.value - props.previousSet.load;
+});
+
+const loadDeltaText = computed(() => {
+  if (loadDelta.value == null) return null;
+  return loadDelta.value === 0
+    ? t("training.loadDeltaSame")
+    : t("training.loadDeltaChange", { sign: loadDelta.value > 0 ? "+" : "", value: loadDelta.value.toFixed(1) });
+});
+
+// §27/§28: wo im Double-Progression-Wiederholungsbereich der aktuelle Satz steht.
+const repsProgressText = computed(() => {
+  const target = props.targetReps[1];
+  const remaining = target - reps.value;
+  return remaining > 0
+    ? t("training.repsProgress", { reps: reps.value, target, remaining })
+    : t("training.repsProgressReady", { reps: reps.value, target });
+});
 
 // Same §28/§30 rules TrainingView builds for evaluateExercise(), applied to the single
 // set currently on the stepper — lets us warn before an unreflected value accidentally
@@ -86,6 +127,26 @@ function save() {
   <div class="set-logger card">
     <p class="set-logger__label">{{ $t("training.set", { number: setNumber }) }}</p>
 
+    <div v-if="lastSetText" class="set-logger__comparison">
+      <p class="set-logger__last">{{ lastSetText }}</p>
+      <div class="set-logger__delta-group">
+        <LineChart
+          v-if="trendPoints.length > 1"
+          compact
+          highlight-last
+          :points="trendPoints"
+          class="set-logger__sparkline"
+        />
+        <span
+          v-if="loadDeltaText"
+          class="set-logger__delta-chip"
+          :class="{ 'set-logger__delta-chip--up': loadDelta > 0 }"
+        >
+          {{ loadDeltaText }}
+        </span>
+      </div>
+    </div>
+
     <div class="set-logger__row">
       <label v-if="recommendedLoad != null">
         {{ $t(loadLabelKey) }}
@@ -139,6 +200,8 @@ function save() {
       </div>
     </div>
 
+    <p class="set-logger__reps-progress">{{ repsProgressText }}</p>
+
     <RirHint :value="rir" />
 
     <div class="set-logger__pills">
@@ -185,7 +248,11 @@ function save() {
       </label>
     </SafetyBanner>
 
-    <SafetyBanner v-if="isPainSignificant" variant="critical">
+    <SafetyBanner v-if="isPainModerate" variant="caution">
+      {{ $t("training.painAdjust") }}
+    </SafetyBanner>
+
+    <SafetyBanner v-if="isPainSevere" variant="critical">
       {{ $t("training.painStop") }}
     </SafetyBanner>
 
@@ -203,6 +270,50 @@ function save() {
 
 .set-logger__label {
   font-weight: 600;
+}
+
+.set-logger__comparison {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.set-logger__last {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--color-text-muted);
+}
+
+.set-logger__delta-group {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-shrink: 0;
+}
+
+.set-logger__delta-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px var(--space-2);
+  border-radius: var(--radius-pill);
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  color: var(--color-text-muted);
+  background: var(--color-surface);
+}
+
+/* Purely cosmetic - never the channel for safety-relevant info, that stays on SafetyBanner above. */
+.set-logger__delta-chip--up {
+  color: var(--color-accent);
+  background: var(--color-accent-secondary);
+}
+
+.set-logger__reps-progress {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--color-text-muted);
 }
 
 .set-logger__row {
@@ -318,5 +429,18 @@ input {
 
 .set-logger__confirm:disabled {
   opacity: 0.4;
+}
+
+/* apple-design: respond on pointer-down, not release - instant press feedback, no spring needed
+   for a one-shot tap (the component unmounts right after, so nothing to animate post-click). */
+.set-logger__confirm:active:not(:disabled) {
+  transform: scale(0.97);
+  transition: transform 100ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .set-logger__confirm:active:not(:disabled) {
+    transform: none;
+  }
 }
 </style>

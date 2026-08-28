@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 240">
+  <!-- placeholder: single-arm dumbbell row, bracing on a bench -->
+  <rect x="30" y="150" width="90" height="14" rx="2" fill="#9aa0ab" />
+  <circle cx="150" cy="70" r="14" fill="none" stroke="#6b7280" stroke-width="5" />
+  <path d="M148 84 L110 150" fill="none" stroke="#6b7280" stroke-width="5" stroke-linecap="round" />
+  <path d="M120 100 L90 150" fill="none" stroke="#6b7280" stroke-width="5" stroke-linecap="round" opacity="0.5" />
+  <path d="M130 110 L165 175" fill="none" stroke="#6b7280" stroke-width="5" stroke-linecap="round" />
+  <circle cx="172" cy="182" r="9" fill="#2f6fed" />
+  <path d="M115 150 L100 210" fill="none" stroke="#6b7280" stroke-width="5" stroke-linecap="round" />
+  <path d="M115 150 L140 208" fill="none" stroke="#6b7280" stroke-width="5" stroke-linecap="round" />
+
+  <path d="M175 175 Q 190 130 160 105" fill="none" stroke="#2f6fed" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="1 7" marker-end="url(#arrow)" />
+  <defs>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="4" refY="4" orient="auto">
+      <path d="M0,0 L8,4 L0,8 Z" fill="#2f6fed" />
+    </marker>
+  </defs>
+</svg>

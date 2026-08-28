@@ -1,10 +1,26 @@
 import { openDB } from "idb";
 
 export const DB_NAME = "microstrength";
-export const DB_VERSION = 2;
+export const DB_VERSION = 3;
 
-export function openDatabase() {
-  return openDB(DB_NAME, DB_VERSION, {
+export async function openDatabase() {
+  // Ohne blocking/blocked-Handler hängt ein Versions-Upgrade lautlos für immer, wenn eine
+  // ältere Verbindung (z.B. ein anderer offener Tab von vor dem Upgrade) noch offen ist -
+  // kein Fehler, kein Timeout, nur ein Promise, das nie auflöst (siehe Redesign-Session
+  // 2026-08-28: genau dieses Symptom live beobachtet nach DB_VERSION 2->3). `db` wird per
+  // Closure referenziert, damit `blocking` (feuert auf dieser bereits offenen Verbindung,
+  // sobald ein anderer Tab eine neuere Version öffnen will) sie schließen kann.
+  let db;
+  db = await openDB(DB_NAME, DB_VERSION, {
+    blocking() {
+      db?.close();
+    },
+    blocked(currentVersion, blockedVersion) {
+      console.error(
+        `IndexedDB-Upgrade blockiert (aktuell v${currentVersion} -> v${blockedVersion}). ` +
+          "Bitte alle anderen Tabs dieser App schließen und neu laden.",
+      );
+    },
     upgrade(db, oldVersion) {
       if (oldVersion < 1) {
         db.createObjectStore("profile", { keyPath: "id" });
@@ -32,6 +48,15 @@ export function openDatabase() {
         const scheduleOverrides = db.createObjectStore("scheduleOverrides", { keyPath: "id" });
         scheduleOverrides.createIndex("by_date", "date");
       }
+
+      // Mockup-Brief 2026-08-28, "Batch 3: Umsetzungsplan" Punkt 3: XP-Events müssen historisch
+      // gezählt werden (nicht aus bestehenden Tabellen ableitbar) - Records: { id, date, type, xp,
+      // exercise_id? }.
+      if (oldVersion < 3) {
+        const xpEvents = db.createObjectStore("xpEvents", { keyPath: "id" });
+        xpEvents.createIndex("by_date", "date");
+      }
     },
   });
+  return db;
 }

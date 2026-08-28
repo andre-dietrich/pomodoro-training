@@ -96,3 +96,20 @@ test("nextCalibrationLoad: erhöht die Last um die Range-Mitte und rundet auf Ha
   const attempt = evaluateCalibrationAttempt({ reps: 8, rir: 6 }); // +15 bis 25 %, Mitte 20%
   assert.equal(nextCalibrationLoad(20, attempt, equipment), 24);
 });
+
+test("roundToEquipmentStep: direction 'up' rundet auf und garantiert eine Stufe ueber currentLoadKg, auch wenn nearest gleich bliebe (§29 Bugfix)", () => {
+  const equipment = { minimum_kg_each: 2, maximum_kg_each: 30, increment_kg: 2 };
+  // 20.75 -> Math.round(20.75/2)*2 = 20 (Bug); direction "up" muss > 20 liefern
+  assert.equal(roundToEquipmentStep(20.75, equipment, "up", 20), 22);
+});
+
+test("roundToEquipmentStep: direction 'down' rundet ab und garantiert eine Stufe unter currentLoadKg (§30 Bugfix)", () => {
+  const equipment = { minimum_kg_each: 2, maximum_kg_each: 30, increment_kg: 2 };
+  assert.equal(roundToEquipmentStep(19.5, equipment, "down", 20), 18);
+});
+
+test("roundToEquipmentStep: direction 'up' schlaegt eine weitere Stufe drauf, falls ceil trotzdem auf currentLoadKg landet", () => {
+  const equipment = { minimum_kg_each: 2, maximum_kg_each: 30, increment_kg: 2 };
+  // theoretischer Wert liegt bereits exakt auf einer Stufe gleich currentLoadKg -> ceil aendert nichts, Sicherheitsnetz greift
+  assert.equal(roundToEquipmentStep(20, equipment, "up", 20), 22);
+});

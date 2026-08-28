@@ -1,14 +1,20 @@
 import { estimatedOneRepMax, linearTrend } from "./metrics.js";
 import { getDayType, generateDayPlan } from "./planGenerator.js";
 import { detectDeloadNeeded, getDeloadReason, DELOAD_PARAMETERS } from "./benchmark.js";
+import { isValidSet } from "./progression.js";
+import { toLocalDateString } from "./date.js";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const WEEK_MS = 7 * DAY_MS;
 
+// §65/§66: PRs müssen denselben Datenqualitätsfilter wie Progressionsentscheidungen durchlaufen -
+// ein technisch unsauberer oder schmerzhafter Satz soll keinen (Erfolgs-)Rekord auslösen können.
 export function getPersonalRecords(setLogs) {
   const records = {};
 
   for (const log of setLogs) {
+    if (!isValidSet({ technique: log.technique_score, pain: log.pain_score })) continue;
+
     if (!records[log.exercise_id]) {
       records[log.exercise_id] = { maxLoadKg: null, maxReps: 0, maxE1RM: null };
     }
@@ -25,6 +31,43 @@ export function getPersonalRecords(setLogs) {
   }
 
   return records;
+}
+
+// Mockup-Brief 2026-08-28, "Batch 4: Umsetzungsplan" Punkt 2 ("Wochenübersicht"/Wochenziel): reine
+// Zähllogik, bewusst kein Adherence-%-Duplikat (§58 bleibt der Fortschritt-Seite vorbehalten, siehe
+// Trainer-Reibungspunkt 8 im Brief) - zählt Kalendertage innerhalb einer 7-Tage-Woche ab `weekStart`
+// mit mindestens einem gültigen (isValidSet) Satz-Log.
+export function getTrainedDaysInWeek(setLogs, weekStart) {
+  const validDays = new Set(
+    setLogs
+      .filter((log) => isValidSet({ technique: log.technique_score, pain: log.pain_score }))
+      .map((log) => toLocalDateString(new Date(log.timestamp))),
+  );
+
+  let count = 0;
+  const cursor = new Date(weekStart);
+  for (let i = 0; i < 7; i++) {
+    if (validDays.has(toLocalDateString(cursor))) count += 1;
+    cursor.setDate(cursor.getDate() + 1);
+  }
+  return count;
+}
+
+// Mockup-Brief 2026-08-28, "Batch 4: Umsetzungsplan" Punkt 3 ("Schnellübersicht"): gleicher
+// Datenqualitätsfilter wie getPersonalRecords (isValidSet) - höchste Wiederholungszahl einer Übung
+// innerhalb [fromDate, toDate), oder null ohne passende Logs in diesem Zeitraum.
+export function getBestRepsInRange(setLogs, exerciseId, fromDate, toDate) {
+  const from = fromDate.getTime();
+  const to = toDate.getTime();
+  let best = null;
+  for (const log of setLogs) {
+    if (log.exercise_id !== exerciseId) continue;
+    if (!isValidSet({ technique: log.technique_score, pain: log.pain_score })) continue;
+    const t = new Date(log.timestamp).getTime();
+    if (t < from || t >= to) continue;
+    best = best == null ? log.reps : Math.max(best, log.reps);
+  }
+  return best;
 }
 
 function isoWeekKey(date) {
@@ -47,6 +90,57 @@ export function getWeeklySetCounts(setLogs) {
   return Array.from(counts.entries())
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([week, sets]) => ({ week, sets }));
+}
+
+// §60: nur 7 der 9 echten `movement_pattern`-Werte aus data/exercises.js haben eine
+// README-Zieldefinition (Wochenzielmodell) - vertical_push/calf bleiben absichtlich ohne
+// Eintrag, dafür darf kein Wert erfunden werden (Mockup-Brief 2026-08-28, Batch 6).
+export const WEEKLY_SET_TARGETS = {
+  horizontal_push: 10,
+  vertical_pull: 10,
+  knee_dominant: 10,
+  horizontal_pull: 10,
+  hip_hinge: 10,
+  shoulder_accessory: 8,
+  core: 4,
+};
+
+// Alle 9 echten movement_pattern-Werte aus data/exercises.js, in fester Anzeige-Reihenfolge.
+const ALL_MOVEMENT_PATTERNS = [
+  "horizontal_push",
+  "vertical_pull",
+  "horizontal_pull",
+  "knee_dominant",
+  "hip_hinge",
+  "vertical_push",
+  "shoulder_accessory",
+  "core",
+  "calf",
+];
+
+// Mockup-Brief 2026-08-28, Batch 6 Punkt 1: Satz-Zählung je Bewegungsmuster für die aktuell
+// laufende Kalenderwoche (7 Tage ab weekStart, analog getTrainedDaysInWeek). Gleicher
+// Datenqualitätsfilter (isValidSet) wie die übrigen Zähler in dieser Datei. Liefert immer alle 9
+// echten Muster, auch die zwei ohne README-Zielwert (siehe WEEKLY_SET_TARGETS) - Bewertung
+// erreicht/nicht-erreicht ist Sache der aufrufenden UI.
+export function getWeeklySetCountsByPattern(setLogs, exercises, weekStart) {
+  const patternByExerciseId = new Map(exercises.map((e) => [e.id, e.movement_pattern]));
+  const weekEnd = new Date(weekStart);
+  weekEnd.setDate(weekEnd.getDate() + 7);
+
+  const counts = new Map(ALL_MOVEMENT_PATTERNS.map((pattern) => [pattern, 0]));
+
+  for (const log of setLogs) {
+    if (!isValidSet({ technique: log.technique_score, pain: log.pain_score })) continue;
+    const t = new Date(log.timestamp);
+    if (t < weekStart || t >= weekEnd) continue;
+
+    const pattern = patternByExerciseId.get(log.exercise_id);
+    if (!counts.has(pattern)) continue;
+    counts.set(pattern, counts.get(pattern) + 1);
+  }
+
+  return ALL_MOVEMENT_PATTERNS.map((pattern) => ({ pattern, sets: counts.get(pattern) }));
 }
 
 export function calculateAdherence(sessions, equipment, { fromDate, toDate }) {
@@ -139,4 +233,54 @@ export function getDeloadReasonForExercise({ setLogs, exerciseId, recoveryLogs, 
 export function excludeDeloadSessions(setLogs, sessions) {
   const deloadSessionIds = new Set(sessions.filter((s) => s.day_type === "deload").map((s) => s.id));
   return setLogs.filter((log) => !deloadSessionIds.has(log.session_id));
+}
+
+// Redesign-Plan Batch 3 / Mockup-Brief 2026-08-28 Batch 2 Punkt 2: reine Motivationsanzeige
+// (Streak-Badge), keine Trainingslogik. Zählt aufeinanderfolgende Kalendertage mit mindestens
+// einem Satz-Log, rückwärts ab `now`. Ein noch nicht geloggter heutiger Tag bricht die laufende
+// Serie für sich allein noch nicht (der Tag ist ja noch nicht vorbei) - erst ein vollständig
+// ausgelassener, ungeschützter Tag tut das.
+//
+// Optionaler dritter Parameter `recoveryLogs`: ein Tag ohne Satz-Log, aber mit einem
+// recoveryLogs-Eintrag für dieses Datum und gesetztem `paused_reason` (bewusst vom Nutzer als
+// Pausentag markiert, z.B. Schmerz/Krankheit/Deload/Reise), wird beim Rückwärtslauf übersprungen
+// statt den Streak zu brechen - zählt aber selbst nicht als +1. Bestehende Aufrufer ohne diesen
+// Parameter sehen unverändertes Verhalten (Tag ohne Log bricht die Serie wie bisher).
+export function getCurrentStreakDays(setLogs, now = new Date(), recoveryLogs = []) {
+  const loggedDays = new Set(setLogs.map((log) => toLocalDateString(new Date(log.timestamp))));
+  const protectedDays = new Set(
+    recoveryLogs.filter((log) => log.paused_reason).map((log) => log.date),
+  );
+
+  const cursor = new Date(now);
+  if (!loggedDays.has(toLocalDateString(cursor))) {
+    cursor.setDate(cursor.getDate() - 1);
+  }
+
+  let streak = 0;
+  let cursorDateStr = toLocalDateString(cursor);
+  while (loggedDays.has(cursorDateStr) || protectedDays.has(cursorDateStr)) {
+    if (loggedDays.has(cursorDateStr)) streak += 1;
+    cursor.setDate(cursor.getDate() - 1);
+    cursorDateStr = toLocalDateString(cursor);
+  }
+  return streak;
+}
+
+// Mockup-Brief 2026-08-28 Batch 2 Punkt 3: ehrliche Kommunikation statt Streak-Shaming bei einer
+// langen, durchgehend geschützten Pause (z.B. medizinisch begründet) - die Zahl aus
+// getCurrentStreakDays wird dabei NICHT auf 0 gerissen, die UI zeigt stattdessen einen eigenen
+// "pausiert"-Zustand, sobald die letzten `thresholdDays` Kalendertage (inkl. heute) durchgehend
+// als Pausentag markiert waren, ohne dass irgendwo dazwischen echtes Training stand.
+export function isStreakPaused(recoveryLogs, now = new Date(), thresholdDays = 14) {
+  const protectedDays = new Set(
+    recoveryLogs.filter((log) => log.paused_reason).map((log) => log.date),
+  );
+
+  const cursor = new Date(now);
+  for (let i = 0; i < thresholdDays; i++) {
+    if (!protectedDays.has(toLocalDateString(cursor))) return false;
+    cursor.setDate(cursor.getDate() - 1);
+  }
+  return true;
 }

@@ -13,6 +13,12 @@
       "8": "Control the bottom position.",
       "9": "Press the dumbbells up powerfully.",
       "10": "Keep the shoulder blades stable."
+    },
+    "startPosition": "Back flat on the bench, feet firmly on the floor, shoulder blades pulled slightly back/down, dumbbells at lower/mid-chest height, wrists neutral.",
+    "commonErrors": {
+      "1": "Elbows flared too far out (close to 90° from the torso) — increases the load on the shoulder joint instead of distributing it across chest/triceps (§9.1 gives 30–60° as the target range).",
+      "2": "Glutes lift off the bench / strong lower-back arch — the core loses stability, load shifts uncontrolled onto the lower back.",
+      "3": "Dumbbells are \"dropped\" uncontrolled at the bottom instead of being braked — shortens the eccentric phase and makes the RIR estimate (§16) unreliable."
     }
   },
   "pull_up": {
@@ -25,6 +31,19 @@
       "4": "Pull the body up.",
       "5": "Chin reaches/passes bar height.",
       "6": "Return to the hang under control."
+    },
+    "startPosition": "Full, controlled hang from the bar, core already stabilized, shoulder blades slightly engaged before the pull begins.",
+    "commonErrors": {
+      "1": "Swinging/kipping to generate momentum — per §9.2 this does not count as a regular rep, distorts both rep count and RIR estimate.",
+      "2": "The bottom turnaround point is not fully reached (hang stays \"pulled in\") — shortens the range of motion, makes sets harder to compare over time.",
+      "3": "Chin does not reach bar height — per §9.2 not a valid rep, should not be counted."
+    },
+    "variations": {
+      "regression": { "name": "Pull-up, strong band", "note": "With a strong resistance band under the knees/feet — strongest assistance." },
+      "base": { "name": "Pull-up, medium band", "note": "With a medium resistance band — moderate assistance." },
+      "progression_1": { "name": "Pull-up, light band", "note": "With a light resistance band — minimal assistance." },
+      "pronated": { "name": "Pull-up, bodyweight", "note": "Full bodyweight pull-up, pronated grip, no assistance." },
+      "progression_3": { "name": "Archer pull-up", "note": "Pull-up shifted onto one arm, the other arm stays mostly extended — hardest rung." }
     }
   },
   "bulgarian_split_squat": {
@@ -37,6 +56,12 @@
       "4": "Bend knee and hip under control.",
       "5": "Go as deep as technically controlled.",
       "6": "Press up through the whole front foot."
+    },
+    "startPosition": "Rear foot on a bench or stable elevation, front foot far enough forward that a stable stance with an upright torso is possible, dumbbells at the sides of the body.",
+    "commonErrors": {
+      "1": "Front foot too close to the bench — the knee pushes far past the toes on the way down, unnecessarily increases shear load on the knee joint.",
+      "2": "Knee caves inward on the way down (valgus) — loads the inner ligament and kneecap tracking instead of cleanly targeting the working muscles.",
+      "3": "Torso falls forward at the bottom — load shifts from leg/glutes onto the lower back."
     }
   },
   "dumbbell_row": {
@@ -50,6 +75,12 @@
       "5": "Retract the shoulder blade.",
       "6": "Hold briefly.",
       "7": "Lower the dumbbell slowly."
+    },
+    "startPosition": "One hand (or hand and knee) braced on the bench, spine neutral, dumbbell hanging freely down.",
+    "commonErrors": {
+      "1": "Torso rotates along with the pull — per §9.4 explicitly to be avoided, fakes more range of motion and takes load off the lats/rhomboids.",
+      "2": "Dumbbell is yanked up with momentum instead of pulled under control — shifts the work onto the traps/lower back, increases lumbar injury risk.",
+      "3": "Rounded back instead of a neutral spine throughout the set — increased disc load, especially critical as the weight increases."
     }
   },
   "dumbbell_romanian_deadlift": {
@@ -63,6 +94,12 @@
       "5": "Keep the spine neutral.",
       "6": "Lower until a clear stretch in the hamstrings.",
       "7": "Drive the hips forward again."
+    },
+    "startPosition": "Standing upright, knees slightly bent (not locked), dumbbells close in front of the thighs.",
+    "commonErrors": {
+      "1": "Movement is performed as a deep squat instead of a hip hinge — per §9.5 explicitly not a squat; this bypasses hamstrings/glutes as the target muscles.",
+      "2": "Rounded back on the way down (spine loses its neutral position) — significantly increased lumbar load, especially critical as load increases.",
+      "3": "Dumbbells drift far away from the body instead of staying close along the legs — increases the lever arm and back load without added training benefit."
     }
   },
   "dumbbell_shoulder_press": {
@@ -75,6 +112,12 @@
       "4": "Press the dumbbells overhead.",
       "5": "Avoid excessive lower-back arch.",
       "6": "Lower under control."
+    },
+    "startPosition": "Seated or standing, dumbbells at shoulder height, core braced before the first press.",
+    "commonErrors": {
+      "1": "Strong lower-back arch while pressing up — per §9.6 explicitly to be avoided, compensates for insufficient shoulder strength through the lumbar spine instead of training it.",
+      "2": "Elbows drift far forward instead of staying under the dumbbell to the side — increases shoulder impingement risk.",
+      "3": "Dumbbells drop uncontrolled at the top or bottom instead of being held briefly — makes the RIR estimate inaccurate and increases injury risk at higher loads."
     }
   },
   "push_up": {
@@ -87,6 +130,19 @@
       "4": "Lower the chest under control.",
       "5": "Elbows not flared out excessively.",
       "6": "Press up fully."
+    },
+    "startPosition": "Hands stable on the floor, body forms one continuous straight line from shoulders to heels, core and glutes already braced.",
+    "commonErrors": {
+      "1": "Hips sag during the movement (\"banana shape\") — the core stops doing the stabilizing work, load shifts onto the lower back.",
+      "2": "Elbows flare out extremely (close to 90° from the torso) — per §9.7 to be avoided, increases shoulder impingement risk.",
+      "3": "Chest does not come close to the floor (shortened range of motion) — reduced training stimulus, distorts the assessment of when the next variation is due per the Progressive Exercise Ladder (§63)."
+    },
+    "variations": {
+      "regression": { "name": "Push-up, hands elevated", "note": "Hands on a ~80 cm elevation (e.g. table edge) — reduces the load compared to the standard push-up." },
+      "standard": { "name": "Standard push-up", "note": "Standard execution, no elevation." },
+      "progression_1": { "name": "Push-up, feet elevated", "note": "Feet (not hands!) on a ~25 cm elevation — increases the load compared to the standard push-up." },
+      "progression_2": { "name": "Deficit push-up", "note": "Hands on a ~12 cm elevation (deficit) — greater range of motion than the standard push-up." },
+      "progression_3": { "name": "Archer push-up", "note": "Bodyweight shifted onto one arm, the other arm stays mostly extended to the side — hardest rung." }
     }
   },
   "goblet_squat": {
@@ -99,6 +155,12 @@
       "4": "Go as deep as controlled.",
       "5": "Keep the soles of the feet loaded.",
       "6": "Stand back up."
+    },
+    "startPosition": "Dumbbell held vertically in front of the chest, feet shoulder-width and stably positioned.",
+    "commonErrors": {
+      "1": "Heels lift off on the way down, weight shifts onto the forefoot — instability and unfavorable knee load.",
+      "2": "Knees cave inward (valgus) instead of tracking over the feet — increased load on the knee joint and inner ligament.",
+      "3": "Rounded back at the bottom instead of an upright, neutral spine — load shifts from the legs onto the lower back."
     }
   },
   "single_leg_romanian_deadlift": {
@@ -111,6 +173,12 @@
       "4": "Keep the pelvis controlled.",
       "5": "Clear stretch through the posterior chain.",
       "6": "Extend the hip back up."
+    },
+    "startPosition": "Standing leg slightly bent, body weight securely on this leg, free leg still on the floor before the hip hinge begins.",
+    "commonErrors": {
+      "1": "Pelvis tips sideways or rotates instead of staying controlled and level — per §9.9 explicitly to be avoided, usually a sign of too much speed or too much load for the current balance ability.",
+      "2": "Rounded back while hinging forward — increased lumbar load, as with the two-legged variation (§9.5).",
+      "3": "Free leg swings uncontrolled instead of being actively guided as a counterweight — loss of balance distorts both movement quality and RIR estimate."
     }
   },
   "hip_thrust": {
@@ -122,6 +190,12 @@
       "3": "Lower the hips.",
       "4": "Drive the hips up actively.",
       "5": "Avoid excessive lower-back hyperextension."
+    },
+    "startPosition": "Upper back/shoulder area braced on the bench, feet stable and hip-width, hips in the lowered starting position.",
+    "commonErrors": {
+      "1": "Excessive lumbar hyperextension at the top — per §9.10 explicitly to be avoided, shifts the load from the glutes onto the lower spine.",
+      "2": "Head/chin pressed back into the neck to gain \"more height\" — usually accompanies the hyperextension, unnecessary neck load.",
+      "3": "Feet positioned too far forward or too far back — shifts the work toward the quads or creates an unfavorable knee angle instead of targeted glute activation."
     }
   },
   "lateral_raise": {
@@ -133,6 +207,12 @@
       "3": "Up to roughly shoulder height.",
       "4": "Keep the movement controlled, avoid swinging.",
       "5": "Lower under control."
+    },
+    "startPosition": "Standing upright, dumbbells at the sides of the body, elbows slightly bent (not locked).",
+    "commonErrors": {
+      "1": "Using the torso to generate momentum (rocking) — per §9.11 explicitly to be avoided, the traps take over the main work instead of the side deltoid.",
+      "2": "Arms are raised well above shoulder height — increases shoulder impingement risk without added stimulus for the target muscle.",
+      "3": "Weight too heavy, using straight arms as a lever — shifts load onto the elbow/shoulder joint instead of controlled muscle work."
     }
   },
   "hanging_knee_raise": {
@@ -144,6 +224,19 @@
       "3": "Raise the knees under control.",
       "4": "Avoid strong swinging.",
       "5": "Return slowly."
+    },
+    "startPosition": "Hanging fully and calmly from the pull-up bar, core stabilized before raising the legs.",
+    "commonErrors": {
+      "1": "Strong swinging/pendulum motion of the body — per §9.12 explicitly to be avoided, replaces ab work with momentum.",
+      "2": "Arching into the lower back / extending the spine while raising — shifts load from the core onto the lower back.",
+      "3": "Knees are raised only minimally (barely past vertical) — reduced training stimulus for the abs."
+    },
+    "variations": {
+      "regression": { "name": "Hanging knee raise, reduced range", "note": "Knees are raised only to hip height — reduced range of motion." },
+      "standard": { "name": "Hanging knee raise, full flexion", "note": "Knees are raised to the chest (full flexion)." },
+      "progression_1": { "name": "Hanging leg raise, slightly bent knees", "note": "Legs stay slightly bent, raised to horizontal." },
+      "progression_2": { "name": "Hanging straight-leg raise", "note": "Legs stay straight, raised to horizontal." },
+      "progression_3": { "name": "Toes-to-bar", "note": "Straight legs raised all the way to the bar (toes-to-bar) — hardest rung." }
     }
   },
   "single_leg_calf_raise": {
@@ -155,6 +248,19 @@
       "3": "Use as full a range of motion as possible.",
       "4": "Press onto the forefoot.",
       "5": "Hold briefly at the top."
+    },
+    "startPosition": "Standing stably on one leg, light support at a wall/rail for balance if needed, heel starting in a raised or neutral position.",
+    "commonErrors": {
+      "1": "Heel is not fully lowered — per §9.13 as full a range of motion as possible is required, shortened reps reduce the training stimulus.",
+      "2": "Knee held unstably or the movement compensated through the hip instead of the ankle — less targeted load on the calf muscles.",
+      "3": "Fast, uncontrolled bouncing instead of controlled reps — increases Achilles tendon load and makes the RIR estimate unreliable."
+    },
+    "variations": {
+      "regression": { "name": "Single-leg calf raise, two-hand support", "note": "Two-hand support for balance — strongest assistance." },
+      "standard": { "name": "Single-leg calf raise, one-hand support", "note": "One-hand support for balance." },
+      "progression_1": { "name": "Single-leg calf raise on a step edge", "note": "On a ~8 cm step edge, one-hand support — greater range of motion." },
+      "progression_2": { "name": "Single-leg calf raise on a step edge, no support", "note": "Same as above on the step edge, but without support — requires independent balance." },
+      "progression_3": { "name": "Single-leg calf raise on a step edge, slow tempo", "note": "Same as above, plus a slowed tempo (3s eccentric, 2s pause at the bottom) — hardest rung." }
     }
   }
 }

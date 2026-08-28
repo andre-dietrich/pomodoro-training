@@ -51,12 +51,21 @@ export function getRecommendedLoad({ setLogs, currentLoadKg, movementPattern, ta
 
   if (evaluation.status === "READY_TO_PROGRESS") {
     const percent = midpoint(getLoadIncreasePercent(movementPattern));
-    return { status: evaluation.status, loadKg: roundToEquipmentStep(currentLoadKg * (1 + percent / 100), equipment) };
+    // §29: a confirmed progression must strictly increase the load - "up" guarantees that even
+    // when nearest-rounding would land back on the current step.
+    return {
+      status: evaluation.status,
+      loadKg: roundToEquipmentStep(currentLoadKg * (1 + percent / 100), equipment, "up", currentLoadKg),
+    };
   }
 
   if (evaluation.status === "LOAD_REDUCTION_RECOMMENDED") {
     const percent = midpoint(LOAD_REDUCTION_PERCENT);
-    return { status: evaluation.status, loadKg: roundToEquipmentStep(currentLoadKg * (1 - percent / 100), equipment) };
+    // §30: a confirmed reduction must strictly decrease the load - "down" mirrors the "up" guarantee.
+    return {
+      status: evaluation.status,
+      loadKg: roundToEquipmentStep(currentLoadKg * (1 - percent / 100), equipment, "down", currentLoadKg),
+    };
   }
 
   return { status: evaluation.status, loadKg: currentLoadKg };

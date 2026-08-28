@@ -43,9 +43,14 @@ test("detectPlateau: Adherence unter 80% -> kein Plateau-Urteil (§53)", () => {
   assert.equal(detectPlateau({ e1rmPoints, adherenceRatio: 0.5, now }), null);
 });
 
-function recoveryLog(daysAgo, { fatigue = 2, jointPain = 0 } = {}) {
+function recoveryLog(daysAgo, { fatigue = 2, jointPain = 0, muscleSoreness = 0 } = {}) {
   const d = new Date(now.getTime() - daysAgo * 86400000);
-  return { date: d.toISOString().slice(0, 10), general_fatigue_1_to_5: fatigue, joint_pain_0_to_10: jointPain };
+  return {
+    date: d.toISOString().slice(0, 10),
+    general_fatigue_1_to_5: fatigue,
+    joint_pain_0_to_10: jointPain,
+    muscle_soreness_0_to_10: muscleSoreness,
+  };
 }
 
 test("detectDeloadNeeded: fallende Leistung bei 2 Expositionen + anhaltende Müdigkeit -> DELOAD_RECOMMENDED (§55)", () => {
@@ -57,6 +62,12 @@ test("detectDeloadNeeded: fallende Leistung bei 2 Expositionen + anhaltende Müd
 test("detectDeloadNeeded: fallende Leistung + starke Gelenkschmerzen -> DELOAD_RECOMMENDED", () => {
   const e1rmPoints = [point(14, 52.0), point(7, 50.0), point(0, 48.0)];
   const recoveryLogs = [recoveryLog(0, { fatigue: 2, jointPain: 8 })];
+  assert.equal(detectDeloadNeeded({ e1rmPoints, recoveryLogs }), "DELOAD_RECOMMENDED");
+});
+
+test("detectDeloadNeeded: fallende Leistung + starke Muskelkater bei normalem Gelenkschmerz -> DELOAD_RECOMMENDED (§55 Bugfix)", () => {
+  const e1rmPoints = [point(14, 52.0), point(7, 50.0), point(0, 48.0)];
+  const recoveryLogs = [recoveryLog(0, { fatigue: 2, jointPain: 1, muscleSoreness: 8 })];
   assert.equal(detectDeloadNeeded({ e1rmPoints, recoveryLogs }), "DELOAD_RECOMMENDED");
 });
 
@@ -91,6 +102,12 @@ test("getDeloadReason: starke Gelenkschmerzen -> JOINT_PAIN, auch ohne hohe Müd
 test("getDeloadReason: beide Signale gleichzeitig -> JOINT_PAIN hat Vorrang", () => {
   const e1rmPoints = [point(14, 52.0), point(7, 50.0), point(0, 48.0)];
   const recoveryLogs = [recoveryLog(0, { fatigue: 5, jointPain: 8 })];
+  assert.equal(getDeloadReason({ e1rmPoints, recoveryLogs }), "JOINT_PAIN");
+});
+
+test("getDeloadReason: starker Muskelkater bei normalem Gelenkschmerz -> JOINT_PAIN, auch ohne hohe Müdigkeit (§55 Bugfix)", () => {
+  const e1rmPoints = [point(14, 52.0), point(7, 50.0), point(0, 48.0)];
+  const recoveryLogs = [recoveryLog(0, { fatigue: 2, jointPain: 1, muscleSoreness: 8 })];
   assert.equal(getDeloadReason({ e1rmPoints, recoveryLogs }), "JOINT_PAIN");
 });
 

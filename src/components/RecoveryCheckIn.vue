@@ -24,6 +24,14 @@ function scaleValues(field) {
   return values;
 }
 
+// Mockup-Brief 2026-08-28, Batch 2 Punkt 1: Pausentag-Grund ist unabhängig von den 5
+// Wellness-Pflichtfeldern speicherbar (eigene kleine Aktion, kein eigener canSave-Zweig nötig -
+// jeder Wert inkl. Abwahl/null ist gültig). Bewusste Nutzeraktion (Chip-Klick), keine
+// Auto-Erkennung - siehe Trainer-Vorschlag Abschnitt 2.
+const PAUSED_REASONS = ["pain", "illness", "deload", "travel"];
+const pausedReason = ref(props.initialRecord?.paused_reason ?? null);
+const pausedReasonSaved = ref(false);
+
 // No pill pre-selected and no default value gets written unless the user actually taps
 // it (analogous to the reps/RIR touch-gate in SetLogger.vue, §3 of the design proposal):
 // an untouched field would otherwise silently save as "3"/"0", which sits below both
@@ -41,8 +49,17 @@ function selectValue(field, value) {
 
 function save() {
   if (!canSave.value) return;
-  emit("save", { date: props.date, ...form });
+  emit("save", { date: props.date, ...form, paused_reason: pausedReason.value });
   saved.value = true;
+}
+
+// Eigener, von canSave unabhängiger Speicherpfad: merged in den zuletzt persistierten Datensatz
+// (nicht das aktuell offene, evtl. noch unvollständige Formular), damit bereits gespeicherte
+// Wellness-Werte nicht durch eine reine Pausentag-Markierung überschrieben/gelöscht werden.
+function selectPausedReason(reason) {
+  pausedReason.value = pausedReason.value === reason ? null : reason;
+  emit("save", { ...props.initialRecord, date: props.date, paused_reason: pausedReason.value });
+  pausedReasonSaved.value = true;
 }
 </script>
 
@@ -78,6 +95,25 @@ function save() {
     </button>
     <p v-if="!canSave" class="recovery-checkin__hint">{{ $t("recovery.hint") }}</p>
     <p v-if="saved" class="recovery-checkin__saved">{{ $t("recovery.saved") }}</p>
+
+    <div class="recovery-checkin__field recovery-checkin__field--paused">
+      <span class="recovery-checkin__label">{{ $t("recovery.pausedReason") }}</span>
+      <div class="recovery-checkin__pill-row" role="radiogroup" :aria-label="$t('recovery.pausedReason')">
+        <button
+          v-for="reason in PAUSED_REASONS"
+          :key="reason"
+          type="button"
+          class="recovery-checkin__pill recovery-checkin__pill--reason"
+          :class="{ 'recovery-checkin__pill--active': pausedReason === reason }"
+          role="radio"
+          :aria-checked="pausedReason === reason"
+          @click="selectPausedReason(reason)"
+        >
+          {{ $t(`recovery.pausedReasons.${reason}`) }}
+        </button>
+      </div>
+      <p v-if="pausedReasonSaved" class="recovery-checkin__saved">{{ $t("recovery.pausedReasonSaved") }}</p>
+    </div>
   </details>
 </template>
 
@@ -129,6 +165,17 @@ summary {
   background: var(--color-accent);
   border-color: var(--color-accent);
   color: var(--color-accent-contrast);
+}
+
+.recovery-checkin__field--paused {
+  border-top: 1px solid var(--color-border);
+  padding-top: var(--space-3);
+}
+
+.recovery-checkin__pill--reason {
+  flex: 0 0 auto;
+  min-width: auto;
+  padding: var(--space-1) var(--space-2);
 }
 
 /* 0–10 scales (11 targets/row) get a smaller, denser pill than the 1–5 rows. */

@@ -4,6 +4,7 @@ import { getAll } from "../db/index.js";
 const routes = [
   { path: "/", name: "today", component: () => import("../views/TodayView.vue") },
   { path: "/training", name: "training", component: () => import("../views/TrainingView.vue") },
+  { path: "/exercises", name: "exercises", component: () => import("../views/ExerciseLibraryView.vue") },
   { path: "/calendar", name: "calendar", component: () => import("../views/CalendarView.vue") },
   { path: "/progress", name: "progress", component: () => import("../views/ProgressView.vue") },
   { path: "/more", name: "more", component: () => import("../views/MoreView.vue") },
