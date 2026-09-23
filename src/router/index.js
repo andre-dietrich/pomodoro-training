@@ -96,7 +96,7 @@ function buildRoutes(overrides = {}) {
       path: "/training",
       name: "training",
       component: load("training", () => import("../views/TrainingView.vue")),
-      meta: { layout: "flow", requiresBaseline: true, confirmLeave: true },
+      meta: { layout: "flow", requiresBaseline: true },
     },
     {
       path: "/onboarding",

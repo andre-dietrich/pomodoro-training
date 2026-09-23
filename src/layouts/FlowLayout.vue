@@ -18,8 +18,8 @@ const router = useRouter();
 const instance = getCurrentInstance();
 
 // Task 20 fix round 1: a caller that listens for `close` takes over entirely - it decides whether/
-// when to navigate itself (e.g. a route with meta.confirmLeave, like /training, will want to show a
-// confirm dialog first - wired in Task 23). Only navigate here by default, when nobody's listening.
+// when to navigate itself. Only navigate here by default, when nobody's listening. (A route that wants
+// a leave-confirm guards it itself - /training does so via onBeforeRouteLeave in TrainingView.vue.)
 // `instance.vnode.props` (not useAttrs()/$attrs) is used because a declared emit's `onClose`
 // listener is stripped from attrs by Vue precisely because it's a component event, not a
 // fallthrough attribute - $attrs would never show it even when a parent does listen.
