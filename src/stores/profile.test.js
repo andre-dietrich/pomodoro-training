@@ -70,6 +70,37 @@ test("Profil-Store: update(body_mass_kg) schreibt Profil, bodyMeasurement und pr
   assert.equal(historyRecords[0].changed_at, now.toISOString());
 });
 
+// Review-Fund Task 25 (§70/§103): saveBodyMeasurement() ersetzt den ganzen Record unter dem
+// keyPath `date` - update({body_mass_kg}) darf ein am selben Tag schon vorhandenes, volleres
+// Wiegen-Sheet-Ergebnis (Fett-%, Wasser-%, Umfänge) deshalb nicht stillschweigend überschreiben.
+test("Profil-Store: update(body_mass_kg) mergt mit einer bereits vorhandenen heutigen Messung, statt sie zu ersetzen (§70/§103)", async () => {
+  setActivePinia(createPinia());
+  const store = useProfileStore();
+  const trainingLog = useTrainingLogStore();
+  await trainingLog.load();
+
+  await store.save({
+    age: 30,
+    body_mass_kg: 78,
+    height_cm: 180,
+    training_experience: "beginner",
+    primary_goal: "mixed",
+    available_days_per_week: 5,
+    preferred_micro_sessions_per_day: 6,
+  });
+
+  const now = new Date("2026-09-23T10:00:00.000Z");
+  const today = toLocalDateString(now);
+  await trainingLog.saveBodyMeasurement({ date: today, body_mass_kg: 78, body_fat_percent: 20 });
+
+  await store.update({ body_mass_kg: 81 }, now);
+
+  const measurement = trainingLog.bodyMeasurements.find((m) => m.date === today);
+  assert.ok(measurement, "bodyMeasurement für heute fehlt");
+  assert.equal(measurement.body_mass_kg, 81);
+  assert.equal(measurement.body_fat_percent, 20, "vorhandenes Fett-% darf nicht verloren gehen");
+});
+
 // README §6 Nutzerprofil: Alter ist Pflichtangabe; §103 (noch nicht geschrieben, Zitat gemäß
 // Plan) verlangt, dass jede Altersänderung mit dem Erhebungsdatum (age_recorded_at) protokolliert
 // wird, damit spätere Auswertungen wissen, wie aktuell der Wert ist.

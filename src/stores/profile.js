@@ -71,9 +71,18 @@ export const useProfileStore = defineStore("profile", {
       this.data = updated;
 
       if ("body_mass_kg" in diff) {
+        // Review-Fund Task 25 (§70/§103): saveBodyMeasurement() ersetzt den kompletten Record unter
+        // dem keyPath `date` (siehe trainingLog.js#replaceByKey) - ein blindes `{date, body_mass_kg}`
+        // würde ein an diesem Tag bereits über das Wiegen-Sheet erfasstes Fett-%/Wasser-%/Umfänge
+        // stillschweigend löschen. Erst laden (memoisiert, kein zusätzlicher DB-Zugriff nach dem
+        // ersten Aufruf) und mit einem eventuell vorhandenen Tages-Record mergen.
         const trainingLog = useTrainingLogStore();
+        await trainingLog.load();
+        const today = toLocalDateString(now);
+        const existingMeasurement = trainingLog.bodyMeasurements.find((m) => m.date === today) ?? {};
         await trainingLog.saveBodyMeasurement({
-          date: toLocalDateString(now),
+          ...existingMeasurement,
+          date: today,
           body_mass_kg: diff.body_mass_kg.to,
         });
       }

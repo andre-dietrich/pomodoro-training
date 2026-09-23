@@ -79,7 +79,7 @@ async function save() {
     <SheetContent side="bottom" class="max-h-[90dvh] overflow-y-auto">
       <SheetHeader class="text-left">
         <SheetTitle>{{ $t("athlete.edit.title") }}</SheetTitle>
-        <SheetDescription class="sr-only">{{ $t("athlete.edit.title") }}</SheetDescription>
+        <SheetDescription class="sr-only">{{ $t("athlete.edit.description") }}</SheetDescription>
       </SheetHeader>
 
       <div class="flex flex-col gap-4">

@@ -733,6 +733,7 @@
     },
     "edit": {
       "title": "Profil bearbeiten",
+      "description": "Alter, Größe, Gewicht, Ziel, Erfahrung und Geschlecht für Referenzwerte ändern.",
       "save": "Speichern"
     }
   },

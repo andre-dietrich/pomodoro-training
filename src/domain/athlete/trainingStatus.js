@@ -7,8 +7,10 @@ const ADHERENCE_WINDOW_DAYS = 28;
 const RECENT_SESSIONS_WINDOW_DAYS = 7;
 
 // §35.3: "reguläre" Trainingssessions, im Gegensatz zu calibration/benchmark (die eine Exposition
-// erzeugen, aber kein Trainingsalter/keine Adhärenz im engeren Sinn sind).
-const TRAINING_DAY_TYPES = ["A", "B", "deload"];
+// erzeugen, aber kein Trainingsalter/keine Adhärenz im engeren Sinn sind). Exportiert, damit Views
+// (z. B. YouTab.vue für die "Einheiten insgesamt"-Kachel) dieselbe Liste importieren statt sie zu
+// duplizieren (Review-Fund Task 25).
+export const TRAINING_DAY_TYPES = ["A", "B", "deload"];
 
 function daysBetween(fromDateStr, toDateStr) {
   return Math.round((new Date(toDateStr).getTime() - new Date(fromDateStr).getTime()) / DAY_MS);

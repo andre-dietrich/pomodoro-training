@@ -33,7 +33,6 @@ const { toast } = useToast();
 const trainingLog = useTrainingLogStore();
 const profileStore = useProfileStore();
 
-const DAY_MS = 24 * 60 * 60 * 1000;
 const DATE_OPTION_COUNT = 14;
 
 function todayStr() {
@@ -41,12 +40,15 @@ function todayStr() {
 }
 
 // §3.1: "Datum via Select der letzten 14 Tage" statt eines nativen Date-Inputs (Invariante: keine
-// input type=date in src/**/*.vue).
+// input type=date in src/**/*.vue). Review-Fund Task 25: Kalenderfeld-Arithmetik
+// (Jahr/Monat/Tag - i) statt now - i·Tag_in_ms - letzteres überspringt/dupliziert bei einem
+// DST-Wechsel innerhalb der 14 Tage einen lokalen Kalendertag, weil ein Tag dort nicht immer genau
+// 24h Wanduhrzeit hat; `new Date(y, m, d - i)` lässt JS selbst über Monatsgrenzen/DST normalisieren.
 const dateOptions = computed(() => {
   const now = new Date();
   const options = [];
   for (let i = 0; i < DATE_OPTION_COUNT; i++) {
-    const date = new Date(now.getTime() - i * DAY_MS);
+    const date = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i);
     options.push({
       value: toLocalDateString(date),
       label: i === 0 ? t("common.today") : formatDate(date, locale.value, { style: "weekday" }),

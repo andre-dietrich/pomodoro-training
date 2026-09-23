@@ -5,10 +5,11 @@
 // (die editierbare Baseline, bewusst getrennt von der gemessenen/getrackten Körpermasse oben).
 import { computed, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
-import { Scale, Sun, BatteryLow, ChevronRight } from "@lucide/vue";
+import { Scale, Sun, BatteryLow, CircleHelp, ChevronRight } from "@lucide/vue";
 import { useAthleteStore } from "../../stores/athlete.js";
 import { useProfileStore } from "../../stores/profile.js";
 import { useTrainingLogStore } from "../../stores/trainingLog.js";
+import { TRAINING_DAY_TYPES } from "../../domain/athlete/trainingStatus.js";
 import { toLocalDateString } from "../../domain/date.js";
 import { formatKg, formatDelta, formatDate, formatDecimal } from "@/lib/format.js";
 import KpiValue from "../../components/KpiValue.vue";
@@ -35,8 +36,6 @@ const PATTERN_ORDER = [
   "knee_dominant",
   "hip_hinge",
 ];
-// §35.3: reguläre Trainingssessions (wie trainingStatus.js) zählen als "Einheit".
-const TRAINING_DAY_TYPES = ["A", "B", "deload"];
 
 const { t, locale } = useI18n();
 const athleteStore = useAthleteStore();
@@ -116,7 +115,9 @@ const sessionsLast7dText = computed(() =>
 
 // ---- 4. Tagesform heute -------------------------------------------------------------------------
 
-const readinessIcon = computed(() => ({ NORMAL: Sun, LOW: BatteryLow, UNKNOWN: null })[athlete.value.readiness.score]);
+const readinessIcon = computed(
+  () => ({ NORMAL: Sun, LOW: BatteryLow, UNKNOWN: CircleHelp })[athlete.value.readiness.score],
+);
 const readinessText = computed(() => t(`athlete.readiness.${athlete.value.readiness.score.toLowerCase()}`));
 const todayDateStr = toLocalDateString(new Date());
 const todayRecoveryLog = computed(() => trainingLog.todayRecoveryLog(todayDateStr));

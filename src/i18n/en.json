@@ -733,6 +733,7 @@
     },
     "edit": {
       "title": "Edit profile",
+      "description": "Change age, height, weight, goal, experience and sex for reference values.",
       "save": "Save"
     }
   },
