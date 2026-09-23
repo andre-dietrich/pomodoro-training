@@ -2,12 +2,21 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { getBodyState } from "./bodyState.js";
 import { getRollingAverage } from "../bodyData.js";
+import { linearTrend } from "../metrics.js";
 import { toLocalDateString } from "../date.js";
+
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 const now = new Date("2026-09-23T08:00:00");
 
 function measurement(date, body_mass_kg) {
   return { date, body_mass_kg };
+}
+
+// N Kalendertage vor `now`, als "YYYY-MM-DD" - über toLocalDateString abgeleitet statt hartkodiert,
+// damit Fixtures unabhängig von der Zeitzone des Test-Runners konsistent zu `now` bleiben.
+function daysAgoStr(reference, daysAgo) {
+  return toLocalDateString(new Date(reference.getTime() - daysAgo * DAY_MS));
 }
 
 test("getBodyState: Messung schlägt Benchmark und Profil (Quellen-Vorrang §103)", () => {
@@ -122,36 +131,61 @@ test("getBodyState: BMI aus aufgelöstem Gewicht und Profilgröße", () => {
   assert.ok(Math.abs(state.bmi - 22.857142857142858) < 1e-9);
 });
 
-test("getBodyState: mass7dAvgKg nutzt den lokalen Kalendertag von `now`, nicht dessen Uhrzeit (Regression: TZ-Grenzfall)", () => {
-  // 00:30 Uhr lokal, z.B. Europe/Berlin: das UTC-Äquivalent liegt noch vor UTC-Mitternacht des
-  // lokalen Kalendertags - ein Fenster auf Basis von `now.getTime()` direkt würde die heutige
-  // Messung (als "YYYY-MM-DD" bei UTC-Mitternacht geparst) fälschlich aus dem 7-Tage-Fenster werfen.
-  const earlyMorningNow = new Date("2026-09-23T00:30:00");
-  const measurements = [
-    measurement("2026-09-21", 82.0),
-    measurement("2026-09-22", 81.8),
-    measurement(toLocalDateString(earlyMorningNow), 81.6),
-  ];
-  const state = getBodyState({ profile: null, bodyMeasurements: measurements, benchmarks: [], now: earlyMorningNow });
-  const expected = getRollingAverage(measurements, toLocalDateString(earlyMorningNow), 7);
-  assert.equal(state.mass7dAvgKg, expected);
-  assert.ok(Math.abs(state.mass7dAvgKg - (82.0 + 81.8 + 81.6) / 3) < 0.001, `got ${state.mass7dAvgKg}`);
-});
+// Regression (TZ-Grenzfall): `now` mit explizitem Zeitzonen-Offset statt eines Literals ohne
+// Offset. Ein Literal ohne Offset (z.B. "2026-09-23T00:30:00") würde vom Test-Runner in dessen
+// EIGENER lokaler Zeitzone interpretiert - je nachdem, wo der Test ausgeführt wird, wäre das ein
+// anderer absoluter Zeitpunkt, und der Test würde den beabsichtigten Grenzfall (früher lokaler
+// Morgen in einer UTC-vorauseilenden Zone wie Europe/Berlin) nicht zuverlässig abbilden. Mit einem
+// festen "+02:00"-Offset (z.B. Europe/Berlin im Sommer) ist der absolute Zeitpunkt unabhängig vom
+// Runner fix; `toLocalDateString(now)` liest dessen Kalendertag dann in der Zeitzone des Runners.
+//
+// Beide folgenden Tests prüfen den Vertrag "die Messung von toLocalDateString(now) fließt ein"
+// direkt (Erwartungswert über dieselbe datums-string-basierte Fensterlogik berechnet, nie über
+// now.getTime()) und bleiben deshalb korrekt, unabhängig davon, ob der Bug auf dem jeweiligen
+// Runner überhaupt reproduzierbar ist. Der eigentliche Fehler (Messung des heutigen Tages fällt
+// aus dem Fenster) tritt nur auf, wenn die lokale Kalendertagsgrenze des Runners der des UTC-
+// Zeitpunkts voraus ist - unter TZ=UTC fallen lokale und UTC-Tagesgrenze zusammen, der Bug kann
+// dort also grundsätzlich nicht reproduziert werden (ein Lauf unter TZ=UTC bleibt auf gebuggtem
+// wie korrigiertem Code gleichermaßen grün). Zum Reproduzieren: `TZ=Europe/Berlin node --test ...`.
+const earlyMorningNow = new Date("2026-09-23T00:30:00+02:00");
 
-test("getBodyState: eine Messung von heute zählt für den Trend, auch bei nicht-mitternächtlichem `now` (Regression: TZ-Grenzfall, §50)", () => {
-  const earlyMorningNow = new Date("2026-09-23T00:30:00");
+test("getBodyState: mass7dAvgKg entspricht getRollingAverage(..., toLocalDateString(now), 7) (Regression: TZ-Grenzfall)", () => {
   const todayStr = toLocalDateString(earlyMorningNow);
   const measurements = [
-    measurement("2026-09-02", 84.0),
-    measurement("2026-09-09", 83.3),
-    measurement("2026-09-16", 82.6),
-    measurement(todayStr, 81.9), // "heute" - müsste im 28-Tage-Fenster liegen
+    measurement(daysAgoStr(earlyMorningNow, 2), 82.0),
+    measurement(daysAgoStr(earlyMorningNow, 1), 81.8),
+    measurement(todayStr, 81.6),
   ];
   const state = getBodyState({ profile: null, bodyMeasurements: measurements, benchmarks: [], now: earlyMorningNow });
-  // Nur 4 Punkte insgesamt - würde die heutige Messung fälschlich aus dem Fenster fallen, blieben
-  // nur 3 Punkte übrig und trendKgPerWeek wäre null (§50: mind. 4 Punkte).
-  assert.notEqual(state.trendKgPerWeek, null);
-  assert.ok(Math.abs(state.trendKgPerWeek - -0.7) < 0.01, `got ${state.trendKgPerWeek}`);
+  const expected = getRollingAverage(measurements, todayStr, 7);
+  assert.equal(state.mass7dAvgKg, expected);
+});
+
+test("getBodyState: trendKgPerWeek berücksichtigt eine Messung vom Kalendertag toLocalDateString(now) (Regression: TZ-Grenzfall, §50)", () => {
+  const todayStr = toLocalDateString(earlyMorningNow);
+  const measurements = [
+    measurement(daysAgoStr(earlyMorningNow, 21), 84.0),
+    measurement(daysAgoStr(earlyMorningNow, 14), 83.3),
+    measurement(daysAgoStr(earlyMorningNow, 7), 82.6),
+    measurement(todayStr, 81.9),
+  ];
+  const state = getBodyState({ profile: null, bodyMeasurements: measurements, benchmarks: [], now: earlyMorningNow });
+
+  // Erwartungswert unabhängig über dieselbe datums-string-basierte 28-Tage-Fensterlogik gebaut
+  // (Vertrag: "alle Messungen bis einschließlich dem Kalendertag von `now`", nicht "bis zu dessen
+  // Uhrzeit") - keine Wiederverwendung von bodyState-internem Code, nur derselbe Vertrag.
+  const todayMs = new Date(todayStr).getTime();
+  const windowStart = todayMs - 28 * DAY_MS;
+  const expectedPoints = measurements
+    .map((m) => ({ t: new Date(m.date).getTime(), value: m.body_mass_kg }))
+    .filter((p) => p.t >= windowStart && p.t <= todayMs)
+    .sort((a, b) => a.t - b.t);
+  const expectedSlopePerWeek = linearTrend(expectedPoints).slope * 7 * DAY_MS;
+
+  assert.ok(
+    Math.abs(state.trendKgPerWeek - expectedSlopePerWeek) < 1e-9,
+    `got ${state.trendKgPerWeek}, expected ${expectedSlopePerWeek}`,
+  );
 });
 
 test("getBodyState: null-Profil ohne jegliche Daten -> alles null, massSource null", () => {
