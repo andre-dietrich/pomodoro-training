@@ -45,6 +45,10 @@ export const useProfileStore = defineStore("profile", {
       const current = this.data ?? {};
       const diff = {};
       for (const [field, to] of Object.entries(changes)) {
+        // `id` is the singleton's IndexedDB key, not a profile field - never let a caller
+        // divert it through the diff (that would both write the record under a different key
+        // and pollute profileHistory with a meaningless "id changed" entry).
+        if (field === "id") continue;
         const from = current[field];
         if (from !== to) {
           diff[field] = { from, to };
@@ -57,6 +61,7 @@ export const useProfileStore = defineStore("profile", {
       for (const [field, { to }] of Object.entries(diff)) {
         updated[field] = to;
       }
+      updated.id = RECORD_ID;
 
       if ("age" in diff) {
         updated.age_recorded_at = toLocalDateString(now);
