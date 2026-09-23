@@ -119,7 +119,6 @@
     "painStop": "Stechender Gelenkschmerz, neuer starker Schmerz oder neurologische Symptome → Übung sofort abbrechen (§56).",
     "confirmReduction": "Diese Werte lösen automatisch eine Lastreduktion aus — bitte bestätigen, dass sie stimmen.",
     "confirmProgress": "Diese Werte lösen automatisch eine Progression aus — bitte bestätigen, dass sie stimmen.",
-    "continue": "Weiter",
     "pause": "Pausieren",
     "resume": "Fortsetzen",
     "estimatedLoadHint": "Schätzwert – bei Bedarf direkt anpassen.",
@@ -466,7 +465,6 @@
       "estimateHint": "Schätze ein Gewicht, mit dem du ungefähr 8 technisch saubere Wiederholungen bei RIR 2–3 schaffst. Das ist dein Startwert für den Test.",
       "load": "Gewicht je Hantel (kg)",
       "reps": "Wiederholungen",
-      "rir": "RIR (Reps in Reserve)",
       "evaluate": "Satz auswerten",
       "accept": "Übernehmen",
       "retry": "Nächsten Satz eintragen",
@@ -480,7 +478,7 @@
       "text": "Deine Startwerte sind gespeichert. Dein Trainingsplan kann jetzt losgehen."
     }
   },
-  "rirHint": {
+  "rirPicker": {
     "summary": "Was ist RIR?",
     "explanation": "RIR (Reps in Reserve) beschreibt, wie viele technisch saubere Wiederholungen du nach dem Satz vermutlich noch geschafft hättest. Es ist eine Schätzung, kein exakter Messwert. Trainiere bis zu diesem Punkt – nicht bis zu einer festen Wiederholungszahl. Brich also nicht früh ab, wenn bei deiner Ziel-RIR eigentlich noch mehr drin wäre: Sonst schätzt die App deine Leistung zu niedrig ein und steigert die Last seltener, als es dein Fortschritt zulässt.",
     "scale": {
@@ -604,7 +602,6 @@
     }
   },
   "gamification": {
-    "pointsToast": "Satz erfolgreich! +{points} Punkte, Streak: {streak} Tage",
     "streakMilestone": "{count} Tage in Folge!",
     "levelTitle": "Level & Erfolge",
     "levelSummary": "Level {level} · {xp} Punkte gesamt"

@@ -2,7 +2,7 @@
 import { ref } from "vue";
 import { evaluateCalibrationAttempt, nextCalibrationLoad } from "../../domain/baseline.js";
 import ExerciseSteps from "../ExerciseSteps.vue";
-import RirHint from "../RirHint.vue";
+import RirPicker from "../RirPicker.vue";
 import RestTimer from "../training/RestTimer.vue";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -72,22 +72,17 @@ function accept() {
       {{ $t("baseline.calibration.reps") }}
       <Input v-model.number="reps" name="calibration_reps" type="number" min="0" max="50" required />
     </label>
-    <label>
-      {{ $t("baseline.calibration.rir") }}
-      <Input v-model.number="rir" name="calibration_rir" type="number" min="0" max="10" required />
-    </label>
-    <RirHint :value="rir" />
+    <RirPicker v-model="rir" />
 
     <Card v-if="feedback" class="feedback">{{ $t(feedback.key, feedback.params) }}</Card>
 
-    <Button type="submit">{{ $t("baseline.calibration.evaluate") }}</Button>
+    <Button type="submit" :disabled="rir == null">{{ $t("baseline.calibration.evaluate") }}</Button>
   </form>
 
   <template v-else-if="resting">
     <Card class="feedback">{{ $t(feedback.key, feedback.params) }}</Card>
     <p class="hint">{{ $t("baseline.calibration.restLabel") }}</p>
     <RestTimer :seconds="REST_SECONDS" @done="endRest" />
-    <Button type="button" class="mt-4" @click="endRest">{{ $t("training.continue") }}</Button>
   </template>
 
   <template v-else>

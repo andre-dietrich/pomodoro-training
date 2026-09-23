@@ -31,14 +31,14 @@ function color(v) {
       <span class="text-sm font-medium">{{ $t("training.rirQuestion") }}</span>
       <span class="metric-label">{{ $t("training.rir") }}</span>
       <Popover>
-        <PopoverTrigger as="button" type="button" class="text-muted-foreground" :aria-label="$t('rirHint.summary')">
+        <PopoverTrigger as="button" type="button" class="text-muted-foreground" :aria-label="$t('rirPicker.summary')">
           <CircleHelp class="h-4 w-4" aria-hidden="true" />
         </PopoverTrigger>
         <PopoverContent class="w-80 text-sm">
-          <p>{{ $t("rirHint.explanation") }}</p>
+          <p>{{ $t("rirPicker.explanation") }}</p>
           <ul class="mt-2 flex flex-col gap-1 pl-4 list-disc">
             <li v-for="v in SCALE" :key="v">
-              <strong>{{ v }}</strong> — {{ $t(`rirHint.scale.${v}`) }}
+              <strong>{{ v }}</strong> — {{ $t(`rirPicker.scale.${v}`) }}
             </li>
           </ul>
         </PopoverContent>
@@ -63,7 +63,7 @@ function color(v) {
           )
         "
         :style="{ background: color(v), color: '#fff' }"
-        :aria-label="`${v} — ${$t(`rirHint.scale.${v}`)}`"
+        :aria-label="`${v} — ${$t(`rirPicker.scale.${v}`)}`"
       >
         {{ v }}
       </ToggleGroupItem>

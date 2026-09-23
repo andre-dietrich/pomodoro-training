@@ -119,7 +119,6 @@
     "painStop": "Sharp joint pain, new severe pain, or neurological symptoms → stop the exercise immediately (§56).",
     "confirmReduction": "These values will automatically trigger a load reduction — please confirm they're correct.",
     "confirmProgress": "These values will automatically trigger progression — please confirm they're correct.",
-    "continue": "Continue",
     "pause": "Pause",
     "resume": "Resume",
     "estimatedLoadHint": "Estimate — adjust as needed.",
@@ -466,7 +465,6 @@
       "estimateHint": "Estimate a weight you think you can lift for about 8 technically clean reps at RIR 2–3. That's your starting point for the test.",
       "load": "Weight per dumbbell (kg)",
       "reps": "Repetitions",
-      "rir": "RIR (reps in reserve)",
       "evaluate": "Evaluate set",
       "accept": "Accept",
       "retry": "Log next set",
@@ -480,7 +478,7 @@
       "text": "Your starting values are saved. Your training plan can now begin."
     }
   },
-  "rirHint": {
+  "rirPicker": {
     "summary": "What is RIR?",
     "explanation": "RIR (reps in reserve) describes how many more technically clean reps you could probably have done after the set. It's an estimate, not an exact measurement. Train to that point — not to a fixed rep count. Don't stop early if more reps were actually possible at your target RIR: otherwise the app underestimates your performance and increases the load less often than your progress would allow.",
     "scale": {
@@ -604,7 +602,6 @@
     }
   },
   "gamification": {
-    "pointsToast": "Set logged! +{points} points, streak: {streak} days",
     "streakMilestone": "{count}-day streak!",
     "levelTitle": "Level & achievements",
     "levelSummary": "Level {level} · {xp} points total"

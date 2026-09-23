@@ -1,7 +1,7 @@
 <script setup>
 import { ref } from "vue";
 import ExerciseSteps from "../ExerciseSteps.vue";
-import RirHint from "../RirHint.vue";
+import RirPicker from "../RirPicker.vue";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
@@ -40,13 +40,9 @@ function next() {
       {{ $t("baseline.calibration.reps") }}
       <Input v-model.number="reps" name="topset_reps" type="number" min="1" max="20" required />
     </label>
-    <label>
-      {{ $t("baseline.calibration.rir") }}
-      <Input v-model.number="rir" name="topset_rir" type="number" min="0" max="10" required />
-    </label>
-    <RirHint :value="rir" />
+    <RirPicker v-model="rir" />
 
-    <Button type="submit">{{ $t("common.next") }}</Button>
+    <Button type="submit" :disabled="rir == null">{{ $t("common.next") }}</Button>
   </form>
 </template>
 
