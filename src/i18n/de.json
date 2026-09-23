@@ -377,7 +377,8 @@
     "stepOf": "Schritt {current} von {total}",
     "comingSoon": "Bald verfügbar",
     "close": "Schließen",
-    "today": "Heute"
+    "today": "Heute",
+    "saved": "Gespeichert."
   },
   "chart": {
     "forecast": "Prognose",
@@ -669,6 +670,70 @@
       "soreness": "Starker Muskelkater",
       "jointPain": "Gelenkschmerz",
       "fatigueTrend": "Anhaltend erschöpft"
+    }
+  },
+  "athlete": {
+    "body": {
+      "weighInButton": "Wiegen",
+      "bmiLabel": "BMI {value}",
+      "staleAsOf": "Stand {date}",
+      "emptyCta": "Erstes Gewicht eintragen"
+    },
+    "level": {
+      "untrained": "Einsteiger",
+      "novice": "Anfänger",
+      "intermediate": "Fortgeschritten",
+      "advanced": "Sehr fortgeschritten",
+      "caveat": "Grobe Einordnung nach Referenzwerten, kein Test."
+    },
+    "strength": {
+      "title": "Kraftniveau",
+      "empty": "Nach den ersten Einheiten erscheint hier dein Kraftniveau.",
+      "relativeValue": "{value} × Körpergewicht",
+      "repsValue": "{value} Wdh",
+      "nextLevelRelative": "Nächste Stufe {level} ab {value} × Körpergewicht",
+      "nextLevelReps": "Nächste Stufe {level} ab {value} Wdh",
+      "atTop": "Höchste Stufe erreicht."
+    },
+    "trainingAge": {
+      "title": "Trainingsalter",
+      "weeks": "{n} Woche | {n} Wochen",
+      "months": "{n} Monat | {n} Monate",
+      "sessionsLabel": "Einheiten insgesamt",
+      "sessionsThisWeek": "{n} diese Woche"
+    },
+    "readiness": {
+      "title": "Tagesform heute",
+      "normal": "Gut erholt",
+      "low": "Erholung nötig",
+      "unknown": "Kein Check-in"
+    },
+    "profile": {
+      "title": "Profil",
+      "age": "Alter",
+      "height": "Größe",
+      "weight": "Gewicht",
+      "goal": "Ziel",
+      "experience": "Erfahrung",
+      "years": "{n} Jahr | {n} Jahre"
+    },
+    "weighIn": {
+      "title": "Wiegen",
+      "description": "Erfasse dein Gewicht für einen Tag der letzten zwei Wochen.",
+      "date": "Datum",
+      "weight": "Gewicht (kg)",
+      "bodyFat": "Körperfett (%)",
+      "water": "Wasseranteil (%)",
+      "moreMeasurements": "Weitere Maße",
+      "waist": "Taille (cm)",
+      "chest": "Brust (cm)",
+      "upperArm": "Oberarm (cm)",
+      "thigh": "Oberschenkel (cm)",
+      "save": "Speichern"
+    },
+    "edit": {
+      "title": "Profil bearbeiten",
+      "save": "Speichern"
     }
   },
   "prescription": {

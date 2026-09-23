@@ -377,7 +377,8 @@
     "stepOf": "Step {current} of {total}",
     "comingSoon": "Coming soon",
     "close": "Close",
-    "today": "Today"
+    "today": "Today",
+    "saved": "Saved."
   },
   "chart": {
     "forecast": "Forecast",
@@ -669,6 +670,70 @@
       "soreness": "High muscle soreness",
       "jointPain": "Joint pain",
       "fatigueTrend": "Persistently fatigued"
+    }
+  },
+  "athlete": {
+    "body": {
+      "weighInButton": "Weigh in",
+      "bmiLabel": "BMI {value}",
+      "staleAsOf": "As of {date}",
+      "emptyCta": "Log your first weight"
+    },
+    "level": {
+      "untrained": "Untrained",
+      "novice": "Novice",
+      "intermediate": "Intermediate",
+      "advanced": "Advanced",
+      "caveat": "Rough estimate from reference values, not a test."
+    },
+    "strength": {
+      "title": "Strength level",
+      "empty": "Your strength level appears here after your first sessions.",
+      "relativeValue": "{value} × bodyweight",
+      "repsValue": "{value} reps",
+      "nextLevelRelative": "Next level {level} from {value} × bodyweight",
+      "nextLevelReps": "Next level {level} from {value} reps",
+      "atTop": "Highest level reached."
+    },
+    "trainingAge": {
+      "title": "Training age",
+      "weeks": "{n} week | {n} weeks",
+      "months": "{n} month | {n} months",
+      "sessionsLabel": "Total sessions",
+      "sessionsThisWeek": "{n} this week"
+    },
+    "readiness": {
+      "title": "Today's readiness",
+      "normal": "Well recovered",
+      "low": "Recovery needed",
+      "unknown": "No check-in"
+    },
+    "profile": {
+      "title": "Profile",
+      "age": "Age",
+      "height": "Height",
+      "weight": "Weight",
+      "goal": "Goal",
+      "experience": "Experience",
+      "years": "{n} year | {n} years"
+    },
+    "weighIn": {
+      "title": "Weigh in",
+      "description": "Log your weight for a day in the last two weeks.",
+      "date": "Date",
+      "weight": "Weight (kg)",
+      "bodyFat": "Body fat (%)",
+      "water": "Water (%)",
+      "moreMeasurements": "More measurements",
+      "waist": "Waist (cm)",
+      "chest": "Chest (cm)",
+      "upperArm": "Upper arm (cm)",
+      "thigh": "Thigh (cm)",
+      "save": "Save"
+    },
+    "edit": {
+      "title": "Edit profile",
+      "save": "Save"
     }
   },
   "prescription": {
