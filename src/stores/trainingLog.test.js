@@ -89,14 +89,36 @@ test("TrainingLog-Store: load liefert nach einem Reload aus einer neuen Store-In
   );
 });
 
-test("TrainingLog-Store: load() ist memoisiert - parallele Aufrufe teilen sich dasselbe Promise und setzen loaded", async () => {
+test("TrainingLog-Store: load() ist memoisiert - das gespeicherte Promise bleibt bei mehrfachem Aufruf dasselbe Objekt", async () => {
   setActivePinia(createPinia());
   const trainingLog = useTrainingLogStore();
 
   assert.equal(trainingLog.loaded, false);
-  const [a, b] = await Promise.all([trainingLog.load(), trainingLog.load()]);
-  assert.equal(a, b);
+
+  // Pinia wrapt jede Promise-zurueckgebende Action zusaetzlich in ein eigenes .then(), daher waeren
+  // die *Rueckgabewerte* zweier load()-Aufrufe immer unterschiedliche Promise-Objekte, selbst bei
+  // korrekter Memoisierung - ein Vergleich der Rueckgabewerte waere also kein Beweis. Der eigentliche
+  // Speicher ist state.loadPromise: der muss bei zwei Aufrufen identisch bleiben, sonst wuerde ein
+  // zweites Mal Promise.all(...) (und damit 5x getAll) angestossen.
+  const pending = trainingLog.load();
+  const promiseAfterFirstCall = trainingLog.loadPromise;
+
+  trainingLog.load();
+  const promiseAfterSecondCall = trainingLog.loadPromise;
+
+  assert.equal(
+    promiseAfterFirstCall,
+    promiseAfterSecondCall,
+    "zwei Aufrufe muessen dasselbe gespeicherte Promise nutzen statt ein neues Promise.all() anzustossen",
+  );
+
+  await pending;
   assert.equal(trainingLog.loaded, true);
+
+  // Auch nach dem Aufloesen bleibt das gespeicherte Promise unveraendert - kein erneuter DB-Zugriff
+  // bei einem spaeteren Aufruf.
+  trainingLog.load();
+  assert.equal(trainingLog.loadPromise, promiseAfterFirstCall);
 });
 
 test("TrainingLog-Store: saveBodyMeasurement überschreibt einen bestehenden Eintrag am selben Datum (keyPath date)", async () => {
