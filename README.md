@@ -1724,11 +1724,28 @@ Aktueller 28-Tage-Trend:
 +0,7 % e1RM pro Woche
 ```
 
-Optional:
+Standardhorizont einer Prognose sind **12 Wochen**. Die App verwendet dafür keine lineare
+Fortschreibung, sondern eine sättigende Projektion, die den beobachteten Wochentrend mit zunehmendem
+Horizont abflachen lässt:
+
+\[
+Prognose(h) = y_0 + \frac{b}{\lambda} \cdot (1 - e^{-\lambda h})
+\]
 
 ```text
-4-Wochen-Projektion:
-ca. 54–56 kg
+h = Wochen in der Zukunft
+y0 = Regressionswert heute (§50)
+b = beobachteter Wochentrend, physiologisch begrenzt (Obergrenze je Kraftniveau, §107)
+λ = ln(2) / Halbwertszeit (Halbwertszeit hängt vom Kraftniveau ab, §107)
+```
+
+Jede Prognose wird immer als **Bereich** (Konfidenzband) dargestellt, nie als einzelner Zahlenwert.
+
+Beispiel (Fortsetzung des 28-Tage-Trends oben, Details in §92):
+
+```text
+4-Wochen-Projektion:  ca. 52–55 kg
+12-Wochen-Projektion: ca. 53–59 kg
 ```
 
 Die App soll ausdrücklich **keine langfristige lineare Fortschreibung** darstellen.
@@ -1738,23 +1755,40 @@ Kraftentwicklung flacht typischerweise mit zunehmendem Trainingsniveau ab.
 Darstellung:
 
 ```text
-Prognose = kurzfristige Trendprojektion
+Prognose = kurzfristige, abflachende Trendprojektion
 nicht garantierter zukünftiger Wert
 ```
+
+Optional kann zusätzlich ein **6-Monats-Szenario** („Wenn du so weitermachst") gezeigt werden — immer
+ausschließlich als Bereich je Zeitblock und klar als **Szenario** (keine Vorhersage) gekennzeichnet. Es
+entfällt bei Konfidenz LOW (§52) oder bei einer Adherence < 60 % (§58).
 
 ---
 
 # 52. Konfidenz der Prognose
 
+Ein Datenpunkt ist ein Trainingstag mit mindestens einem geeigneten Satz (Technik sauber, Schmerz
+höchstens leicht, 3–10 Wiederholungen, RIR ≤ 3) innerhalb der letzten 42 Tage. Mehrere geeignete Sätze
+desselben Tages zählen zusammen als **ein** Datenpunkt.
+
 ```text
 LOW:
-<4 Datenpunkte
+<4 Datenpunkte ODER Zeitspanne <14 Tage
 
 MEDIUM:
-4–7 Datenpunkte
+4–7 Datenpunkte ODER >=8 Datenpunkte mit hoher Streuung
 
 HIGH:
->=8 Datenpunkte und geringe Streuung
+>=8 Datenpunkte UND geringe Streuung
+```
+
+Streuung ist die Residuen-Standardabweichung der Regression (§50) relativ zum aktuellen Trendwert
+(\(s / y_0\)); „gering" bedeutet höchstens 4 %.
+
+Bei Konfidenz LOW zeigt die App ausdrücklich keine Prognose, sondern zum Beispiel:
+
+```text
+"Noch 2 Trainingstage für eine Prognose."
 ```
 
 Zusätzlich kann \(R^2\) der Regression angezeigt werden.
@@ -2692,10 +2726,34 @@ Konfidenz:
 mittel
 ```
 
+Sättigende 12-Wochen-Prognose (Kraftniveau intermediate, Halbwertszeit 8 Wochen, §107):
+
+```text
+Trendwert heute (y0):  50,9 kg
+Wochentrend (b):       +0,72 kg/Woche
+λ = ln(2) / 8 Wochen =  0,087
+
+Woche 4:  50,9 + 8,3 × (1 − e^-0,35) ≈ 53,3 kg   (Bereich ca. 52–55 kg)
+Woche 12: 50,9 + 8,3 × (1 − e^-1,04) ≈ 56,3 kg   (Bereich ca. 53–59 kg)
+
+lineare Fortschreibung: 50,9 + 0,72 × 12 = 59,6 kg  -> wird NICHT angezeigt
+```
+
+6-Monats-Szenario „Wenn du so weitermachst" (nur bei Konfidenz ≥ MEDIUM und Adherence ≥ 60 %, §51):
+
+```text
+Woche 26: ca. 55–62 kg
+
+Meilenstein: erstes e1RM über 55 kg voraussichtlich Woche 9–14
+
+Kennzeichnung: Szenario, keine Vorhersage
+```
+
 Nicht anzeigen:
 
 ```text
 "In einem Jahr wirst du 87,3 kg schaffen."
+"In 26 Wochen: 58,7 kg."   (Einzelwert jenseits von 12 Wochen)
 ```
 
 ---
@@ -3013,6 +3071,134 @@ Erwartet:
 ```text
 Standard-Deload (§55): Arbeitssätze -50 %, RIR ca. 4
 Rampen-Tabelle wird NICHT angewendet
+```
+
+## Test 10 – Prognose sättigt (§51/§107 Test)
+
+Input:
+
+```text
+Kraftniveau intermediate (Halbwertszeit 8 Wochen)
+e1RM Woche 0–4: 48,0 / 48,8 / 49,5 / 50,2 / 50,9 (§92-Reihe)
+```
+
+Erwartet:
+
+```text
+Woche-12-Wert liegt unter der linearen Fortschreibung (59,6 kg) und im Bereich [55, 58] kg
+Band bei Woche 12 ist breiter als Band bei Woche 4
+```
+
+## Test 11 – zu wenig Daten (§52 Test)
+
+Input:
+
+```text
+nur 3 geeignete Trainingstage innerhalb der letzten 42 Tage
+```
+
+Erwartet:
+
+```text
+NOT_ENOUGH_DATA
+fehlend: 1 Datenpunkt
+```
+
+## Test 12 – Obergrenze (§107 Test)
+
+Input:
+
+```text
+Kraftniveau advanced
+beobachteter Wochentrend: +5 % e1RM/Woche
+```
+
+Erwartet:
+
+```text
+verwendete (begrenzte) Rate: 0,4 % e1RM/Woche
+```
+
+## Test 13 – Körpergewicht auf Kurs (§106 Test)
+
+Input:
+
+```text
+7-Tage-Mittel-Trend: −0,4 kg/Woche über 4 Wochen
+Ziel: −3 kg in 10 Wochen
+```
+
+Erwartet:
+
+```text
+ON_TRACK
+```
+
+## Test 14 – Körpergewicht nicht auf Kurs (§106 Test)
+
+Input:
+
+```text
+7-Tage-Mittel-Trend: konstant (~0 kg/Woche)
+Ziel: −3 kg in 8 Wochen
+```
+
+Erwartet:
+
+```text
+BEHIND
+benötigte Rate: 0,375 kg/Woche
+aktuelle Rate: ≈ 0 kg/Woche
+```
+
+## Test 15 – unrealistisches Ziel (§106 Test)
+
+Input:
+
+```text
+Kraftniveau intermediate
+Ziel: e1RM 50 -> 70 kg in 4 Wochen
+```
+
+Erwartet:
+
+```text
+IMPLAUSIBLE
+frühestmögliches plausibles Datum liegt nach dem target_date
+```
+
+## Test 16 – Szenario unterdrückt (§107 Test)
+
+Input:
+
+```text
+Fall A: Konfidenz LOW
+Fall B: Adherence_28d = 50 %
+```
+
+Erwartet:
+
+```text
+SUPPRESSED
+keine Werte jenseits Woche 12
+```
+
+## Test 17 – Ziel automatisch erreicht (§106 Test)
+
+Input:
+
+```text
+Ziel: 10 Klimmzüge (pronated, Zielvariante)
+geloggter Satz: 10 Wdh in der Zielvariante, gültig (Technik sauber, Schmerz ≤ leicht)
+
+zusätzlich: Körpergewichtsziel, Einzelwiegung liegt unter dem Zielgewicht
+```
+
+Erwartet:
+
+```text
+Klimmzug-Ziel: achieved_at wird gesetzt
+Körpergewichtsziel: bleibt NICHT erreicht (nur der 7-Tage-Mittelwert zählt, §70)
 ```
 
 ---
@@ -3356,3 +3542,164 @@ Pause:         +30 s (Cap 180 s)
    bleiben in jedem Fall die Basisregeln des Trainingsplans. Rampe und Tagesform verändern ausschließlich
    die **Anzeige-Vorgabe** — sonst würde z. B. „RIR +1“ eine normale RIR-2-Leistung fälschlich als
    `LOAD_REDUCTION_RECOMMENDED` bewerten.
+
+---
+
+# 106. Zielmodell
+
+Nutzer können sich eigene Trainingsziele setzen. Ein Ziel bezieht sich immer auf eine der bestehenden
+Kennzahlen (Körpergewicht, e1RM, Wiederholungen einer Körpergewichtsübung, relative Kraft) und wird
+gegen die 12-Wochen-Prognose (§107) bewertet.
+
+```yaml
+Goal:
+  id:
+  type: body_mass | exercise_e1rm | exercise_reps | relative_strength
+  target_value:
+  target_date:      # optional
+  exercise_id:      # nur exercise_e1rm, exercise_reps, relative_strength
+  variation_id:     # nur exercise_reps; Standard: unassistierte Basisvariante
+  start_value:
+  start_date:
+  created_at:
+  achieved_at:      # gesetzt, sobald das Ziel automatisch als erreicht erkannt wird
+```
+
+Beispiele:
+
+```text
+Körpergewicht: 82,0 kg bis 2026-12-31
+10 Klimmzüge (pronated)
+KH-Bankdrücken: e1RM = 1,0 × Körpergewicht
+KH-Bankdrücken: e1RM 60 kg
+```
+
+## Bewertung
+
+```text
+Fortschritt (%) = (aktuell − start) / (ziel − start) × 100
+benötigte Rate  = (ziel − aktuell) / verbleibende Wochen
+aktuelle Rate   = begrenzter Wochentrend aus der Prognose (§107)
+Zieldatum       = erster Wochenpunkt der Prognose, der das Ziel erreicht, als Bereich
+                  (frühestens/spätestens, aus dem Konfidenzband)
+```
+
+## Status
+
+| Status | Bedingung |
+|---|---|
+| ACHIEVED | Zielwert erreicht (Körpergewicht ausschließlich über den 7-Tage-Mittelwert, §70) |
+| AHEAD | Prognose erreicht das Ziel mindestens 14 Tage vor dem `target_date` |
+| ON_TRACK | Prognose erreicht das Ziel bis zum `target_date`; ohne `target_date`: innerhalb der nächsten 26 Wochen |
+| BEHIND | sonst — auch wenn kein Zieldatum ermittelt werden kann oder der Trend in die falsche Richtung zeigt |
+| UNKNOWN | Konfidenz LOW (§52) oder kein aktueller Wert vorhanden |
+
+## Plausibilität
+
+```text
+benötigte Rate > Obergrenze des Kraftniveaus (§107)
+  -> IMPLAUSIBLE, mit Vorschlag für ein realistischeres Datum
+
+benötigte Rate > 70 % der Obergrenze
+  -> AMBITIOUS
+
+Ziel-BMI < 18,5 ODER Abnahme > 1 %/Woche
+  -> nicht erlaubt (§5)
+```
+
+Ein Ziel wird automatisch als erreicht markiert, sobald ein gültiger Wert das Zielkriterium erfüllt —
+ohne dass der Nutzer es manuell bestätigen muss.
+
+## Vorschläge
+
+Die App darf von sich aus bis zu **drei** Ziele gleichzeitig vorschlagen, z. B.:
+
+```text
+nächste Kraftstufe einer trainierten Übung
+1,0 × Körpergewicht beim Bankdrücken
+10 Klimmzüge
+20 Liegestütze
+Körpergewicht bis BMI < 25
+```
+
+---
+
+# 107. 12-Wochen-Prognose und Szenario
+
+## Datenreihen
+
+```text
+e1RM (Lastübungen):     bestes geeignetes e1RM je Trainingstag, auf Gesamtlast-Basis (§37)
+Wiederholungen:         beste gültige Wiederholungszahl je Tag, innerhalb der aktuellen Variante (§31/§63)
+Körpergewicht:          7-Tage-Mittel je Messtag (§70)
+BMI:                    abgeleitet aus der Körpergewichtsprognose, nicht separat gefittet
+relative Kraft:         e1RM-Prognose ÷ Körpergewichtsprognose (§39)
+```
+
+## Modell
+
+Grundlage ist die Regression aus §50 über die letzten 42 Tage (Körpergewicht: 28 Tage); Mindestdaten
+sind 4 Punkte über eine Zeitspanne von mindestens 14 Tagen.
+
+```text
+y0      = Regressionswert heute
+b       = Wochentrend, begrenzt auf ± Obergrenze je Kraftniveau
+rate(h) = b × e^(−λh)                        abflachende Rate nach h Wochen
+λ       = ln(2) / Halbwertszeit
+Prognose(h) = y0 + (b/λ) × (1 − e^(−λh))     (§51)
+
+Band(h) = Prognose(h) ∓ (s × sqrt(1 + h/Wochen_im_Fenster) + 0,5 × |Zuwachs(h)|)
+s       = Residuen-Standardabweichung der Regression
+```
+
+Mindestbreite des Bandes: Körpergewicht 0,3 kg, e1RM 0,5 kg, Wiederholungen 0,5.
+
+## Priors nach Kraftniveau
+
+| Kraftniveau | Halbwertszeit | max. Rate |
+|---|---|---|
+| untrained | 16 Wochen | 3,0 %/Woche (e1RM) bzw. 2 Wdh/Woche |
+| novice | 12 Wochen | 2,0 %/Woche bzw. 2 Wdh/Woche |
+| intermediate | 8 Wochen | 1,0 %/Woche bzw. 1 Wdh/Woche |
+| advanced | 6 Wochen | 0,4 %/Woche bzw. 0,5 Wdh/Woche |
+| Körpergewicht | 10 Wochen | Abnahme min(1 kg, 1 %)/Woche, Zunahme 0,5 kg/Woche |
+
+Negative Steigungen werden symmetrisch gedämpft, nicht verstärkt (§94). Optional kann zusätzlich ein
+Deckel gesetzt werden: die nächste Kraftstufen-Schwelle (§103) × 1,15.
+
+## Nächste Variante (Körpergewichtsleiter)
+
+Für Körpergewichtsübungen zeigt die Prognose zusätzlich, wann voraussichtlich die obere
+Wiederholungsgrenze der aktuellen Variante (`rep_range_volume`, obere Grenze) erreicht wird, z. B.:
+
+```text
+nächste Variante in ca. 4–7 Wochen
+```
+
+Auf der obersten Sprosse der Leiter (§63) entfällt diese Angabe — dort gibt es keinen weiteren Wechsel.
+
+## Szenario „Wenn du so weitermachst"
+
+Horizont 26 Wochen, Werte ausschließlich als Bereich je 4-Wochen-Block — kein Einzelwert jenseits Woche
+12:
+
+```text
+Rate = b × min(1, Adherence_28d / 0,8)     (§58; wirkt nie leistungssteigernd)
+```
+
+Meilensteine (immer als Wochenbereich, maximal 6, früheste zuerst):
+
+```text
+offene Ziele (§106)
+nächste Kraftstufe
+0,5 / 0,75 / 1,0 / 1,25 × Körpergewicht (Lastübung)
+5 / 10 / 15 / 20 Wiederholungen + nächste Variante
+BMI 30 / 25 abwärts
+```
+
+Das Szenario entfällt bei Konfidenz LOW (§52), Adherence < 60 % (§58) oder PLATEAU_SUSPECTED (§53) und
+wird immer eindeutig gekennzeichnet:
+
+```text
+Szenario, keine Vorhersage – gilt nur bei gleichbleibendem Training
+```
