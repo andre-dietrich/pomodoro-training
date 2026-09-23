@@ -3,6 +3,7 @@ import { onMounted, onUnmounted } from "vue";
 import { useI18n } from "vue-i18n";
 import BottomNav from "./components/BottomNav.vue";
 import SidebarNav from "./components/SidebarNav.vue";
+import { Toaster } from "./components/ui/toast/index.js";
 import { useEquipmentStore } from "./stores/equipment.js";
 import { useSettingsStore } from "./stores/settings.js";
 import { usePlanStore } from "./stores/plan.js";
@@ -65,4 +66,5 @@ onUnmounted(() => clearInterval(intervalId));
     <router-view />
   </main>
   <BottomNav />
+  <Toaster />
 </template>
