@@ -1,5 +1,5 @@
 import { createRouter, createWebHistory } from "vue-router";
-import { getAll } from "../db/index.js";
+import { useTrainingLogStore } from "../stores/trainingLog.js";
 
 const routes = [
   { path: "/", name: "today", component: () => import("../views/TodayView.vue") },
@@ -22,10 +22,11 @@ export const router = createRouter({
 // so a live session started directly (e.g. via BottomNav → /training) would show 0 kg for every
 // load exercise. Both views must call this before proceeding, not duplicate the check.
 export async function loadBenchmarksOrRedirect(router) {
-  const benchmarks = await getAll("benchmarks");
-  if (benchmarks.length === 0) {
+  const trainingLog = useTrainingLogStore();
+  await trainingLog.load();
+  if (trainingLog.benchmarks.length === 0) {
     router.replace("/baseline");
     return null;
   }
-  return benchmarks;
+  return trainingLog.benchmarks;
 }
