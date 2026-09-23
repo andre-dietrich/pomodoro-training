@@ -120,11 +120,9 @@
     "painStop": "Stechender Gelenkschmerz, neuer starker Schmerz oder neurologische Symptome → Übung sofort abbrechen (§56).",
     "confirmReduction": "Diese Werte lösen automatisch eine Lastreduktion aus — bitte bestätigen, dass sie stimmen.",
     "confirmProgress": "Diese Werte lösen automatisch eine Progression aus — bitte bestätigen, dass sie stimmen.",
-    "rest": "Pause bis zum nächsten Satz",
     "continue": "Weiter",
     "pause": "Pausieren",
     "resume": "Fortsetzen",
-    "resetTimer": "Zurücksetzen",
     "estimatedLoadHint": "Schätzwert – bei Bedarf direkt anpassen.",
     "maxDifficultyReached": "Maximalstufe erreicht – Volumen statt Schwierigkeit steigern (mehr Wiederholungen oder Sätze).",
     "saveError": "Speichern fehlgeschlagen. Bitte erneut versuchen.",
@@ -187,6 +185,12 @@
       "mild": "1–2 von 10",
       "moderate": "3–4 von 10",
       "severe": "5 oder mehr von 10"
+    },
+    "rest": {
+      "title": "Pause",
+      "nextSet": "Nächster Satz · {target}",
+      "plus30": "+30 s",
+      "skip": "Überspringen"
     }
   },
   "calendar": {

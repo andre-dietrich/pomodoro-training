@@ -120,11 +120,9 @@
     "painStop": "Sharp joint pain, new severe pain, or neurological symptoms → stop the exercise immediately (§56).",
     "confirmReduction": "These values will automatically trigger a load reduction — please confirm they're correct.",
     "confirmProgress": "These values will automatically trigger progression — please confirm they're correct.",
-    "rest": "Rest until the next set",
     "continue": "Continue",
     "pause": "Pause",
     "resume": "Resume",
-    "resetTimer": "Reset",
     "estimatedLoadHint": "Estimate — adjust as needed.",
     "maxDifficultyReached": "Maximum difficulty reached – increase volume instead of difficulty (more reps or sets).",
     "saveError": "Saving failed. Please try again.",
@@ -187,6 +185,12 @@
       "mild": "1–2 of 10",
       "moderate": "3–4 of 10",
       "severe": "5 or more of 10"
+    },
+    "rest": {
+      "title": "Rest",
+      "nextSet": "Next set · {target}",
+      "plus30": "+30 s",
+      "skip": "Skip"
     }
   },
   "calendar": {
