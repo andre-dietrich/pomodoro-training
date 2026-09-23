@@ -80,6 +80,22 @@ test("getPersonalRecords: getrennte Rekorde je Übung", () => {
   assert.equal(records["dumbbell_row"].maxLoadKg, 16);
 });
 
+// Task 24 (Fortschritt › Übersicht, §66): die "Bestleistungen"-Liste sortiert nach dem Datum des
+// jeweils letzten Rekords - jedes der drei PR-Felder muss deshalb sein eigenes Datum tragen, auch
+// wenn Höchstgewicht/e1RM und meiste Wiederholungen an unterschiedlichen Tagen aufgestellt wurden.
+test("getPersonalRecords: trägt zu jedem Rekord das Datum, an dem er aufgestellt wurde (§66)", () => {
+  const logs = [
+    log({ exercise_id: "dumbbell_bench_press", load_each_kg: 18, reps: 8, timestamp: "2026-08-01T10:00:00Z" }),
+    log({ exercise_id: "dumbbell_bench_press", load_each_kg: 20, reps: 6, timestamp: "2026-08-10T10:00:00Z" }),
+    log({ exercise_id: "dumbbell_bench_press", load_each_kg: 15, reps: 12, timestamp: "2026-08-15T10:00:00Z" }),
+  ];
+  const bench = getPersonalRecords(logs)["dumbbell_bench_press"];
+  assert.equal(bench.maxLoadKg, 20);
+  assert.equal(bench.maxLoadDate, "2026-08-10");
+  assert.equal(bench.maxReps, 12);
+  assert.equal(bench.maxRepsDate, "2026-08-15");
+});
+
 test("getWeeklySetCounts: zählt Arbeitssätze pro Kalenderwoche", () => {
   const logs = [
     log({ exercise_id: "a", load_each_kg: 10, reps: 8, timestamp: "2026-08-03T10:00:00Z" }), // Woche 32

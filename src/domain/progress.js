@@ -9,6 +9,11 @@ const WEEK_MS = 7 * DAY_MS;
 
 // §65/§66: PRs müssen denselben Datenqualitätsfilter wie Progressionsentscheidungen durchlaufen -
 // ein technisch unsauberer oder schmerzhafter Satz soll keinen (Erfolgs-)Rekord auslösen können.
+//
+// Task 24 (Fortschritt › Übersicht): neben den drei PR-Werten selbst (§66) liefert jedes Feld auch
+// das Datum ("YYYY-MM-DD", lokal) des Logs, das den Rekord aufgestellt hat - die Übersicht sortiert
+// ihre Bestleistungen-Liste danach ("most recent PR date"). Rein additiv, bestehende Aufrufer, die
+// nur die drei Werte lesen, sind unverändert.
 export function getPersonalRecords(setLogs) {
   const records = {};
 
@@ -16,17 +21,35 @@ export function getPersonalRecords(setLogs) {
     if (!isValidSet({ technique: log.technique_score, pain: log.pain_score })) continue;
 
     if (!records[log.exercise_id]) {
-      records[log.exercise_id] = { maxLoadKg: null, maxReps: 0, maxE1RM: null };
+      records[log.exercise_id] = {
+        maxLoadKg: null,
+        maxLoadDate: null,
+        maxReps: 0,
+        maxRepsDate: null,
+        maxE1RM: null,
+        maxE1RMDate: null,
+      };
     }
     const record = records[log.exercise_id];
+    const dateStr = toLocalDateString(new Date(log.timestamp));
 
-    record.maxReps = Math.max(record.maxReps, log.reps);
+    if (log.reps >= record.maxReps) {
+      record.maxReps = log.reps;
+      record.maxRepsDate = dateStr;
+    }
 
     // Ein e1RM/Höchstgewicht ohne echte externe Last ist bedeutungslos (§40/§41) -
     // z.B. Klimmzüge/Liegestütze mit 0kg Zusatzgewicht bekommen kein Schein-e1RM.
     if (log.load_each_kg) {
-      record.maxLoadKg = Math.max(record.maxLoadKg ?? 0, log.load_each_kg);
-      record.maxE1RM = Math.max(record.maxE1RM ?? 0, estimatedOneRepMax(log.load_each_kg, log.reps));
+      if (record.maxLoadKg == null || log.load_each_kg >= record.maxLoadKg) {
+        record.maxLoadKg = log.load_each_kg;
+        record.maxLoadDate = dateStr;
+      }
+      const e1rm = estimatedOneRepMax(log.load_each_kg, log.reps);
+      if (record.maxE1RM == null || e1rm >= record.maxE1RM) {
+        record.maxE1RM = e1rm;
+        record.maxE1RMDate = dateStr;
+      }
     }
   }
 
