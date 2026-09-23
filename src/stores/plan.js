@@ -5,9 +5,11 @@ import {
   distributeBlocksAcrossWindow,
   getNextBlock,
 } from "../domain/planGenerator.js";
+import { applyScheduleOverrides } from "../domain/calendar.js";
 import { toLocalDateString } from "../domain/date.js";
 import { useExerciseAvailabilityStore } from "./exerciseAvailability.js";
 import { useTrainingLogStore } from "./trainingLog.js";
+import { useScheduleStore } from "./schedule.js";
 
 const DAY_WINDOW = { startTime: "08:00", endTime: "18:00" };
 
@@ -33,11 +35,20 @@ export const usePlanStore = defineStore("plan", {
       const excludedIds = [...availabilityStore.excluded.keys()];
 
       const plan = generateDayPlan({ dayType, equipment, excludedIds });
-      this.blocks = distributeBlocksAcrossWindow(plan.blocks, DAY_WINDOW);
+      const today = toLocalDateString(new Date());
+
+      // Task 22: manuelle Uhrzeit-Verschiebungen aus dem DaySheet (scheduleOverrides) gelten auch
+      // für den heutigen Plan - danach nach Uhrzeit sortiert, damit getNextBlock den zeitlich
+      // nächsten offenen Block liefert, nicht den ursprünglich ersten.
+      const scheduleStore = useScheduleStore();
+      await scheduleStore.load();
+      this.blocks = applyScheduleOverrides(
+        distributeBlocksAcrossWindow(plan.blocks, DAY_WINDOW),
+        scheduleStore.forDate(today),
+      ).sort((a, b) => a.scheduled_time.localeCompare(b.scheduled_time));
 
       const trainingLog = useTrainingLogStore();
       await trainingLog.load();
-      const today = toLocalDateString(new Date());
       const completedExerciseIds = trainingLog.completedExerciseIdsFor(today);
 
       this.nextBlock = getNextBlock(this.blocks, completedExerciseIds);
