@@ -22,7 +22,6 @@ const STUB_COMPONENTS = {
   more: STUB,
   "more-schedule": STUB,
   "more-equipment": STUB,
-  calendar: STUB,
   training: STUB,
   onboarding: STUB,
   assessment: STUB,
@@ -74,4 +73,15 @@ test("Router: /progress redirectet auf /progress/overview (§3.1)", async () => 
 
   await router.push("/progress");
   assert.equal(router.currentRoute.value.path, "/progress/overview");
+});
+
+test("Router: /calendar redirectet auf / (§3.1, Task 27: CalendarView entfernt)", async () => {
+  // Profil vorhanden, keine Benchmarks: derselbe Guard wie in Test 2 greift danach für "/" selbst -
+  // das beweist bereits, dass /calendar tatsächlich als "/" aufgelöst wurde (sonst bliebe "/calendar"
+  // selbst unverändert, da diese Route keinen eigenen requiresBaseline-Guard hat).
+  const router = freshRouter();
+  await saveCompleteProfile();
+
+  await router.push("/calendar");
+  assert.equal(router.currentRoute.value.path, "/assessment/baseline");
 });

@@ -11,10 +11,9 @@ import { useBootstrapStore } from "../stores/bootstrap.js";
 // /more/equipment are flat sibling routes instead (meta.parent: "more" is just informational, e.g.
 // for a future breadcrumb/back-target - they are NOT vue-router children of /more).
 //
-// /calendar: the design spec's route table lists it as a redirect to "/", but CalendarView is still
-// the only place the week grid lives until Task 27 deletes it - kept as a real (tab-less) route
-// instead of redirecting, so it stays reachable (e.g. a future "see full calendar" link) without
-// resurrecting the old CalendarView-as-Today-substitute flow. Noted for review.
+// /calendar: Task 27 deletes CalendarView.vue (FullCalendar week grid → Heute's WeekStrip/DaySheet +
+// Mehr › Zeitplan, spec §3.1) - the route itself stays as a plain redirect to "/" so an old bookmark/
+// link doesn't 404.
 //
 // `buildRoutes(overrides)` lets src/router/index.test.js swap the real `() => import(".vue")` loaders
 // for plain stub objects keyed by route name: vue-router resolves entering records' components
@@ -86,12 +85,7 @@ function buildRoutes(overrides = {}) {
       component: load("more-equipment", () => import("../views/more/EquipmentView.vue")),
       meta: { layout: "tabs", parent: "more" },
     },
-    {
-      path: "/calendar",
-      name: "calendar",
-      component: load("calendar", () => import("../views/CalendarView.vue")),
-      meta: { layout: "tabs" },
-    },
+    { path: "/calendar", redirect: "/" },
     {
       path: "/training",
       name: "training",

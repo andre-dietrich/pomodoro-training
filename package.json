@@ -23,11 +23,6 @@
     "ohash/utils": "./node_modules/ohash/dist/utils/index.mjs"
   },
   "dependencies": {
-    "@fullcalendar/core": "^6.1.15",
-    "@fullcalendar/daygrid": "^6.1.15",
-    "@fullcalendar/interaction": "^6.1.15",
-    "@fullcalendar/timegrid": "^6.1.15",
-    "@fullcalendar/vue3": "^6.1.15",
     "@vueuse/core": "^14.4.0",
     "idb": "^8.0.0",
     "pinia": "^2.2.6",
