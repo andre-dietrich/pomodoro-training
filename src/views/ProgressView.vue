@@ -34,7 +34,12 @@ function onTabChange(value) {
 
   <Tabs :model-value="activeTab" @update:model-value="onTabChange">
     <TabsList variant="segmented" class="mt-3" :aria-label="$t('nav.progress')">
-      <TabsTrigger v-for="tab in PROGRESS_TABS" :key="tab.value" :value="tab.value">
+      <TabsTrigger
+        v-for="tab in PROGRESS_TABS"
+        :key="tab.value"
+        :value="tab.value"
+        class="px-1 text-xs sm:text-sm"
+      >
         {{ $t(tab.labelKey) }}
       </TabsTrigger>
     </TabsList>

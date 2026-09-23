@@ -1,37 +1,43 @@
 <script setup>
+// Spec Phase 4 §4.3 "Verlauf" (Rewrite): Zeitraum-ToggleGroup statt Pills; EINE Karte je Übung
+// (ExerciseHistoryCard, Tabs Maximum/Wiederholungen/Bestwerte) statt der alten getrennten Rekord-
+// und Trend-Karten; Körper-Karte mit Tabs Gewicht/Körperfett/Wasser; "Wochensätze"-Balkendiagramm
+// mit Sheet "Nach Bewegungsmuster" (nur Muster mit §60-Zielwert). Die alte "Adherence"-Kachel und
+// die "* kein README-Zielwert"-Fußnote sind ersatzlos entfallen (§3.1/§4.8 - Adherence lebt jetzt
+// nur noch in Übersicht, Hard-Sets-Jargon ist getilgt).
 import { ref, onMounted, computed } from "vue";
+import { ChevronRight } from "@lucide/vue";
 import { useEquipmentStore } from "../../stores/equipment.js";
-import { useTrainingLogStore } from "../../stores/trainingLog.js";
-import { EXERCISES } from "../../data/exercises.js";
-import {
-  getPersonalRecords,
-  getWeeklySetCounts,
-  calculateAdherence,
-  getE1RMTrendPoints,
-  getExerciseTrendSlopePerWeek,
-} from "../../domain/progress.js";
-import { trendConfidence, bmi } from "../../domain/metrics.js";
-import { getRollingAverage, getBodyMeasurementTrendPoints } from "../../domain/bodyData.js";
-import { detectPlateau } from "../../domain/benchmark.js";
 import { useProfileStore } from "../../stores/profile.js";
+import { useTrainingLogStore } from "../../stores/trainingLog.js";
+import { useAthleteStore } from "../../stores/athlete.js";
+import { EXERCISES } from "../../data/exercises.js";
+import { getPersonalRecords, getWeeklySetCounts, WEEKLY_SET_TARGETS } from "../../domain/progress.js";
+import { bmi } from "../../domain/metrics.js";
+import { getRollingAverage, getBodyMeasurementTrendPoints } from "../../domain/bodyData.js";
+import ExerciseHistoryCard from "../../components/progress/ExerciseHistoryCard.vue";
+import EmptyState from "../../components/EmptyState.vue";
 import LineChart from "../../components/charts/LineChart.vue";
 import BarChart from "../../components/charts/BarChart.vue";
-import LoadingSpinner from "../../components/LoadingSpinner.vue";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import StatTile from "../../components/StatTile.vue";
+import { Card, CardContent } from "@/components/ui/card";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet";
+import { Button } from "@/components/ui/button";
+import { Progress } from "@/components/ui/progress";
+import { Skeleton } from "@/components/ui/skeleton";
 
 const equipmentStore = useEquipmentStore();
 const profileStore = useProfileStore();
 const trainingLog = useTrainingLogStore();
+const athleteStore = useAthleteStore();
 const loading = ref(true);
 
-// Rohdaten, einmal geladen - alle Zeitraum-Filterung passiert client-seitig in den computed
-// properties unten (Mockup-Brief 2026-08-28, Batch 8 Punkt 1).
 const rawSetLogs = ref([]);
 const rawMeasurements = ref([]);
-const sessions = ref([]);
-const benchmarks = ref([]);
 
-// Zeitraum-Tabs, jeweils relativ zu "jetzt". `days: null` (Alle) filtert nicht nach unten.
+// Zeitraum-Filter, jeweils relativ zu "jetzt". `days: null` (Alle) filtert nicht nach unten.
 const RANGES = [
   { key: "7d", days: 7 },
   { key: "4w", days: 28 },
@@ -48,13 +54,10 @@ const rangeBounds = computed(() => {
   return { fromDate, toDate };
 });
 
-// Batch 8 Punkt 1: getWeeklySetCounts/getE1RMTrendPoints/getBodyMeasurementTrendPoints nehmen
-// selbst keinen Zeitraum entgegen - hier werden stattdessen die Eingabe-Arrays vorher auf den
-// gewählten Zeitraum eingeschränkt, ohne die Domain-Funktionen anzufassen.
 function withinRange(dateValue) {
-  const t = new Date(dateValue).getTime();
+  const time = new Date(dateValue).getTime();
   const { fromDate, toDate } = rangeBounds.value;
-  return (fromDate == null || t >= fromDate.getTime()) && t <= toDate.getTime();
+  return (fromDate == null || time >= fromDate.getTime()) && time <= toDate.getTime();
 }
 
 const filteredSetLogs = computed(() => rawSetLogs.value.filter((log) => withinRange(log.timestamp)));
@@ -67,255 +70,152 @@ onMounted(async () => {
     await trainingLog.load();
 
     rawSetLogs.value = trainingLog.setLogs;
-    sessions.value = trainingLog.sessions;
-    benchmarks.value = trainingLog.benchmarks;
     rawMeasurements.value = trainingLog.bodyMeasurements;
   } finally {
     loading.value = false;
   }
 });
 
-// Batch 8 Punkt 4: "Persönliche Bestleistungen" bleiben inhaltlich wie bisher (ganze Historie,
-// nicht auf den gewählten Zeitraum eingeschränkt), nur optisch als Karten statt als Liste.
+// ---- Übungskarten (Batch 8 Punkt 4: eine Karte existiert, sobald irgendwann in der ganzen
+// Historie mindestens ein gültiger Satz dieser Übung geloggt wurde - unabhängig vom Zeitraum-Toggle,
+// der nur die Charts INNERHALB der Karte einschränkt) -----------------------------------------
+
 const personalRecords = computed(() => getPersonalRecords(rawSetLogs.value));
-const exercisesWithRecords = computed(() => EXERCISES.filter((e) => personalRecords.value[e.id]));
+const exercisesWithHistory = computed(() => EXERCISES.filter((e) => personalRecords.value[e.id]));
 
-const weeklySetCounts = computed(() => getWeeklySetCounts(filteredSetLogs.value));
-const weeklyVolume = computed(() => weeklySetCounts.value.map((w) => ({ label: w.week.slice(6), value: w.sets })));
-const weeklyVolumeDelta = computed(() =>
-  weeklySetCounts.value.length >= 2 ? weeklySetCounts.value.at(-1).sets - weeklySetCounts.value.at(-2).sets : null,
-);
+// ---- Körperdaten --------------------------------------------------------------------------------
 
-const firstBenchmarkDate = computed(() => benchmarks.value.map((b) => b.date).sort()[0] ?? null);
-
-// §58: Adherence bleibt seit dem Baseline-Test verankert - der gewählte Zeitraum darf den Start
-// nur nach vorn (näher an heute) verschieben, nie vor die Baseline zurück.
-const adherence = computed(() => {
-  if (!firstBenchmarkDate.value) return null;
-  const { fromDate, toDate } = rangeBounds.value;
-  const baselineFrom = new Date(firstBenchmarkDate.value);
-  const effectiveFrom = fromDate && fromDate > baselineFrom ? fromDate : baselineFrom;
-  return calculateAdherence(sessions.value, equipmentStore.data, { fromDate: effectiveFrom, toDate });
-});
-
-const adherencePercent = computed(() => (adherence.value != null ? Math.round(adherence.value * 100) : null));
-
-const exerciseTrends = computed(() => {
-  const now = new Date();
-  return EXERCISES.filter((e) => e.progression_type === "load")
-    .map((exercise) => {
-      const points = getE1RMTrendPoints(filteredSetLogs.value, exercise.id);
-      if (points.length === 0) return null;
-      return {
-        exercise,
-        points,
-        confidence: trendConfidence(points.length),
-        slope: getExerciseTrendSlopePerWeek(points),
-        plateau: detectPlateau({ e1rmPoints: points, adherenceRatio: adherence.value, now }),
-        // Batch 8 Punkt 3: roher Delta (letzter minus vorheriger Messpunkt) fuer die LOW-Konfidenz-Badge.
-        rawDelta: points.length >= 2 ? points.at(-1).value - points.at(-2).value : null,
-      };
-    })
-    .filter(Boolean);
-});
-
-// Batch 8 Punkt 3 (README §50/§52): bei "7 Tage" + LOW-Konfidenz ist eine Regressionslinie/Steigung
-// irrefuehrend - die Karte zeigt dann nur den rohen Delta-Wert + ein sichtbares Badge.
-function showLowConfidenceBadge(entry) {
-  return selectedRange.value === "7d" && entry.confidence === "LOW";
-}
+const hasWeightData = computed(() => rawMeasurements.value.some((m) => m.body_mass_kg != null));
+const hasFatData = computed(() => rawMeasurements.value.some((m) => m.body_fat_percent != null));
+const hasWaterData = computed(() => rawMeasurements.value.some((m) => m.water_percent != null));
+const hasAnyBodyData = computed(() => hasWeightData.value || hasFatData.value || hasWaterData.value);
+const bodyTab = ref("weight");
 
 const weightPoints = computed(() => getBodyMeasurementTrendPoints(filteredMeasurements.value, "body_mass_kg", 7));
 const bodyFatPoints = computed(() => getBodyMeasurementTrendPoints(filteredMeasurements.value, "body_fat_percent", 7));
 const waterPoints = computed(() => getBodyMeasurementTrendPoints(filteredMeasurements.value, "water_percent", 7));
-const weightDelta = computed(() =>
-  weightPoints.value.length >= 2 ? weightPoints.value.at(-1).value - weightPoints.value[0].value : null,
-);
 
 const latestMeasurement = computed(
   () => [...filteredMeasurements.value].sort((a, b) => b.date.localeCompare(a.date))[0] ?? null,
 );
 const currentBmi = computed(() =>
   latestMeasurement.value && profileStore.data?.height_cm
-    ? bmi(latestMeasurement.value.body_mass_kg, profileStore.data.height_cm).toFixed(1)
+    ? bmi(latestMeasurement.value.body_mass_kg, profileStore.data.height_cm)
     : null,
 );
 const currentRollingAverage = computed(() =>
   latestMeasurement.value
-    ? (getRollingAverage(filteredMeasurements.value, latestMeasurement.value.date, 7)?.toFixed(1) ?? null)
+    ? getRollingAverage(filteredMeasurements.value, latestMeasurement.value.date, 7)
     : null,
 );
 
-function confidenceKey(confidence) {
-  return `progress.trend.confidence${confidence.charAt(0)}${confidence.slice(1).toLowerCase()}`;
-}
+// ---- Wochensätze ----------------------------------------------------------------------------
+
+const weeklySetCounts = computed(() => getWeeklySetCounts(filteredSetLogs.value));
+const weeklySetBars = computed(() => weeklySetCounts.value.map((w) => ({ label: w.week.slice(6), value: w.sets })));
+
+const weeklySetsSheetOpen = ref(false);
+// Aktuelle Kalenderwoche nach Bewegungsmuster - dieselbe Quelle wie Übersicht/Athletenmodell
+// (athlete.trainingStatus.weeklySets), gefiltert auf die 7 Muster mit §60-Zielwert (WEEKLY_SET_TARGETS).
+const weeklySetsByPattern = computed(() =>
+  athleteStore.profile.trainingStatus.weeklySets.filter((entry) => WEEKLY_SET_TARGETS[entry.pattern] != null),
+);
 </script>
 
 <template>
-  <!-- Task 20 fix round 1: own <h1> removed - the /progress shell (ProgressView.vue) already
-       renders a PageHeader with this same title above the segmented tab bar. -->
-  <Tabs :model-value="selectedRange" @update:model-value="(v) => (selectedRange = v)">
-    <TabsList variant="pills" class="range-tabs h-auto" :aria-label="$t('progress.range.label')">
-      <TabsTrigger v-for="range in RANGES" :key="range.key" :value="range.key">
+  <div class="flex flex-col gap-5">
+    <ToggleGroup
+      type="single"
+      class="justify-start"
+      :aria-label="$t('progress.range.label')"
+      :model-value="selectedRange"
+      @update:model-value="(v) => v && (selectedRange = v)"
+    >
+      <ToggleGroupItem v-for="range in RANGES" :key="range.key" :value="range.key" variant="chip" size="sm">
         {{ $t(`progress.range.${range.key}`) }}
-      </TabsTrigger>
-    </TabsList>
-  </Tabs>
+      </ToggleGroupItem>
+    </ToggleGroup>
 
-  <LoadingSpinner v-if="loading" />
+    <template v-if="loading">
+      <Skeleton class="h-48 w-full rounded-xl" />
+      <Skeleton class="h-48 w-full rounded-xl" />
+      <span class="sr-only">{{ $t("common.loading") }}</span>
+    </template>
 
-  <div v-if="!loading" class="kpi-grid">
-    <article class="kpi-card rounded-xl border bg-card text-card-foreground shadow">
-      <h2>{{ $t("progress.adherence.title") }}</h2>
-      <p v-if="adherencePercent != null" class="metric-value kpi-card__value">{{ adherencePercent }}%</p>
-      <p v-else class="kpi-card__empty">{{ $t("progress.adherence.noData") }}</p>
-    </article>
+    <template v-else>
+      <ExerciseHistoryCard
+        v-for="exercise in exercisesWithHistory"
+        :key="exercise.id"
+        :exercise="exercise"
+        :set-logs="filteredSetLogs"
+        :all-set-logs="rawSetLogs"
+      />
 
-    <article class="kpi-card rounded-xl border bg-card text-card-foreground shadow">
-      <h2>{{ $t("progress.volume.title") }}</h2>
-      <BarChart :bars="weeklyVolume" />
-      <p v-if="weeklyVolumeDelta !== null" class="kpi-card__delta">
-        <span class="metric-value" :class="{ 'kpi-card__delta-value--up': weeklyVolumeDelta > 0 }">
-          {{ weeklyVolumeDelta >= 0 ? "+" : "" }}{{ weeklyVolumeDelta }}
-        </span>
-        {{ $t("progress.volume.delta") }}
-      </p>
-    </article>
+      <Card>
+        <CardContent class="flex flex-col gap-3 p-4">
+          <h3 class="text-base font-semibold">{{ $t("progress.body.title") }}</h3>
 
-    <article v-for="exercise in exercisesWithRecords" :key="`pr-${exercise.id}`" class="kpi-card rounded-xl border bg-card text-card-foreground shadow">
-      <h2>{{ $t(`exercises.${exercise.id}.name`) }}</h2>
-      <p class="kpi-card__label">{{ $t("progress.records.title") }}</p>
-      <ul>
-        <li v-if="personalRecords[exercise.id].maxLoadKg != null">
-          {{ $t("progress.records.maxLoad", { value: personalRecords[exercise.id].maxLoadKg }) }}
-        </li>
-        <li v-if="personalRecords[exercise.id].maxE1RM != null">
-          {{ $t("progress.records.maxE1rm", { value: personalRecords[exercise.id].maxE1RM.toFixed(1) }) }}
-        </li>
-        <li>{{ $t("progress.records.maxReps", { value: personalRecords[exercise.id].maxReps }) }}</li>
-      </ul>
-    </article>
+          <EmptyState v-if="!hasAnyBodyData" :title="$t('progress.body.noData')" />
+          <Tabs v-else :model-value="bodyTab" @update:model-value="(v) => (bodyTab = v)">
+            <TabsList variant="pills">
+              <TabsTrigger v-if="hasWeightData" value="weight">{{ $t("progress.history.body.tabs.weight") }}</TabsTrigger>
+              <TabsTrigger v-if="hasFatData" value="fat">{{ $t("progress.history.body.tabs.bodyFat") }}</TabsTrigger>
+              <TabsTrigger v-if="hasWaterData" value="water">{{ $t("progress.history.body.tabs.water") }}</TabsTrigger>
+            </TabsList>
 
-    <article v-if="weightPoints.length > 0" class="kpi-card rounded-xl border bg-card text-card-foreground shadow">
-      <h2>{{ $t("progress.body.weight") }}</h2>
-      <LineChart :points="weightPoints" :format-value="(v) => v.toFixed(1)" />
-      <p v-if="weightDelta !== null" class="kpi-card__delta">
-        <span class="metric-value">{{ weightDelta >= 0 ? "+" : "" }}{{ weightDelta.toFixed(1) }} kg</span>
-      </p>
-      <p v-if="currentBmi">{{ $t("progress.body.bmi", { value: currentBmi }) }}</p>
-      <p v-if="currentRollingAverage">{{ $t("progress.body.rollingAverage", { value: currentRollingAverage }) }}</p>
-    </article>
-    <article v-else class="kpi-card rounded-xl border bg-card text-card-foreground shadow">
-      <h2>{{ $t("progress.body.weight") }}</h2>
-      <p class="kpi-card__empty">{{ $t("progress.body.noData") }}</p>
-    </article>
+            <TabsContent v-if="hasWeightData" value="weight" class="flex flex-col gap-3">
+              <LineChart :points="weightPoints" :format-value="(v) => v.toFixed(1)" />
+              <div class="grid grid-cols-2 gap-2">
+                <StatTile :label="$t('progress.body.bmiLabel')" :value="currentBmi != null ? currentBmi.toFixed(1) : '—'" />
+                <StatTile
+                  :label="$t('progress.body.rollingAverageLabel')"
+                  :value="currentRollingAverage != null ? currentRollingAverage.toFixed(1) : '—'"
+                  unit="kg"
+                />
+              </div>
+            </TabsContent>
 
-    <article v-if="bodyFatPoints.length > 0" class="kpi-card rounded-xl border bg-card text-card-foreground shadow">
-      <h2>{{ $t("progress.body.bodyFat") }}</h2>
-      <LineChart :points="bodyFatPoints" :format-value="(v) => v.toFixed(1)" />
-    </article>
+            <TabsContent v-if="hasFatData" value="fat">
+              <LineChart :points="bodyFatPoints" :format-value="(v) => v.toFixed(1)" />
+            </TabsContent>
 
-    <article v-if="waterPoints.length > 0" class="kpi-card rounded-xl border bg-card text-card-foreground shadow">
-      <h2>{{ $t("progress.body.water") }}</h2>
-      <LineChart :points="waterPoints" :format-value="(v) => v.toFixed(1)" />
-    </article>
+            <TabsContent v-if="hasWaterData" value="water">
+              <LineChart :points="waterPoints" :format-value="(v) => v.toFixed(1)" />
+            </TabsContent>
+          </Tabs>
+        </CardContent>
+      </Card>
 
-    <article v-for="entry in exerciseTrends" :key="entry.exercise.id" class="kpi-card rounded-xl border bg-card text-card-foreground shadow">
-      <h2>{{ $t(`exercises.${entry.exercise.id}.name`) }}</h2>
-      <p class="kpi-card__label">{{ $t("progress.trend.title") }}</p>
+      <Card>
+        <CardContent class="flex flex-col gap-3 p-4">
+          <div class="flex items-center justify-between gap-2">
+            <h3 class="text-base font-semibold">{{ $t("progress.history.weeklySets.title") }}</h3>
+            <Button type="button" variant="ghost" size="sm" @click="weeklySetsSheetOpen = true">
+              {{ $t("progress.history.weeklySets.byPattern") }}
+              <ChevronRight class="h-4 w-4 shrink-0" aria-hidden="true" />
+            </Button>
+          </div>
+          <BarChart :bars="weeklySetBars" />
+        </CardContent>
+      </Card>
+    </template>
 
-      <template v-if="showLowConfidenceBadge(entry)">
-        <span class="kpi-card__badge">{{ $t("progress.trend.lowConfidenceBadge") }}</span>
-        <p v-if="entry.rawDelta != null" class="kpi-card__delta">
-          <span class="metric-value">{{ entry.rawDelta >= 0 ? "+" : "" }}{{ entry.rawDelta.toFixed(1) }} kg</span>
-          {{ $t("progress.trend.rawDeltaLabel") }}
-        </p>
-      </template>
-      <template v-else>
-        <LineChart :points="entry.points" :format-value="(v) => v.toFixed(1)" />
-        <p>{{ $t(confidenceKey(entry.confidence)) }}</p>
-        <p v-if="entry.slope != null">
-          {{ $t("progress.trend.slope", { sign: entry.slope >= 0 ? "+" : "", value: entry.slope.toFixed(2) }) }}
-        </p>
-      </template>
-
-      <div v-if="entry.plateau" class="advisory">
-        <strong>{{ $t("benchmark.plateau.title") }}</strong>
-        <p>{{ $t("benchmark.plateau.text") }}</p>
-      </div>
-    </article>
+    <Sheet v-model:open="weeklySetsSheetOpen">
+      <SheetContent side="bottom">
+        <SheetHeader class="text-left">
+          <SheetTitle>{{ $t("progress.history.weeklySets.sheetTitle") }}</SheetTitle>
+          <SheetDescription class="sr-only">{{ $t("progress.history.weeklySets.sheetDescription") }}</SheetDescription>
+        </SheetHeader>
+        <ul class="flex flex-col gap-4">
+          <li v-for="entry in weeklySetsByPattern" :key="entry.pattern" class="flex flex-col gap-1.5">
+            <div class="flex items-center justify-between gap-2 text-sm">
+              <span>{{ $t(`patterns.${entry.pattern}`) }}</span>
+              <span class="metric-value text-muted-foreground">{{ entry.sets }}/{{ entry.target }}</span>
+            </div>
+            <Progress :model-value="Math.min(100, Math.round((entry.sets / entry.target) * 100))" />
+          </li>
+        </ul>
+      </SheetContent>
+    </Sheet>
   </div>
 </template>
-
-<style scoped>
-.range-tabs {
-  display: flex;
-  gap: var(--space-2);
-  overflow-x: auto;
-  scroll-snap-type: x proximity;
-  padding-bottom: var(--space-2);
-  margin-bottom: var(--space-3);
-}
-
-.kpi-grid {
-  display: grid;
-  grid-template-columns: 1fr;
-  align-items: start;
-  gap: var(--space-4);
-}
-
-@media (min-width: 640px) {
-  .kpi-grid {
-    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-  }
-}
-
-.kpi-card {
-  padding: var(--space-4);
-}
-
-.kpi-card__value {
-  font-size: var(--font-size-2xl);
-}
-
-.kpi-card__label {
-  margin: 0 0 var(--space-2);
-  font-size: var(--font-size-xs);
-  color: var(--color-text-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
-}
-
-.kpi-card__empty {
-  color: var(--color-text-muted);
-}
-
-.kpi-card__delta {
-  margin: var(--space-2) 0 0;
-  font-size: 0.85rem;
-  color: var(--color-text-muted);
-}
-
-.kpi-card__delta-value--up {
-  color: var(--color-accent);
-}
-
-.kpi-card__badge {
-  display: inline-block;
-  padding: 2px var(--space-2);
-  border-radius: var(--radius-pill);
-  background: var(--color-warning-bg);
-  border: 1px solid var(--color-warning-border);
-  color: var(--color-warning);
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-semibold);
-}
-
-.advisory {
-  margin-top: var(--space-2);
-  padding: var(--space-3);
-  border-radius: var(--radius);
-  background: var(--color-surface);
-  border: 1px solid var(--color-accent);
-}
-</style>

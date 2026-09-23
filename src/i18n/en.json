@@ -251,43 +251,79 @@
     },
     "range": {
       "label": "Time range",
-      "7d": "7 days",
-      "4w": "4 weeks",
-      "3m": "3 months",
-      "12m": "12 months",
+      "7d": "7d",
+      "4w": "4w",
+      "3m": "3m",
+      "12m": "12m",
       "all": "All"
     },
-    "adherence": {
-      "title": "Adherence",
-      "noData": "No training data since the baseline test yet."
-    },
-    "volume": {
-      "title": "Weekly volume (working sets)",
-      "delta": "sets vs. last week"
+    "trend": {
+      "confidenceLow": "Estimate reliability: low",
+      "confidenceMedium": "Estimate reliability: medium",
+      "confidenceHigh": "Estimate reliability: high",
+      "slope": "Trend: {sign}{value} kg per week"
     },
     "records": {
       "title": "Personal Records",
-      "maxLoad": "Highest weight: {value} kg",
-      "maxE1rm": "Best e1RM: {value} kg",
-      "maxReps": "Most repetitions: {value}"
-    },
-    "trend": {
-      "title": "Strength trend (e1RM)",
-      "confidenceLow": "Confidence: low",
-      "confidenceMedium": "Confidence: medium",
-      "confidenceHigh": "Confidence: high",
-      "slope": "Trend: {sign}{value} kg per week",
-      "lowConfidenceBadge": "Not enough data",
-      "rawDeltaLabel": "since last entry"
+      "all": "All",
+      "empty": "No personal records yet.",
+      "reps": "{value} reps",
+      "sheetDescription": "All personal records, most recent first."
     },
     "body": {
       "title": "Body Data",
       "weight": "Body weight",
-      "bmi": "Current BMI: {value}",
-      "rollingAverage": "7-day average: {value} kg",
+      "bmiLabel": "BMI",
+      "rollingAverageLabel": "7-day average",
       "bodyFat": "Body fat",
       "water": "Body water",
       "noData": "No body data recorded yet."
+    },
+    "overview": {
+      "empty": "Your week will appear here after your first session.",
+      "thisWeek": {
+        "title": "This week",
+        "daysCaption": "Training days",
+        "weeklySets": "Weekly sets",
+        "consistency": "Consistency",
+        "last4Weeks": "Last 4 weeks"
+      },
+      "strongestImprovement": "Strongest improvement",
+      "activeSince": "Active since",
+      "activeSinceWeeks": "{n} week | {n} weeks",
+      "activeSinceMonths": "{n} month | {n} months",
+      "sessionsCount": "{n} session | {n} sessions",
+      "plateauText": "{exercise}: barely any change in 4 weeks"
+    },
+    "history": {
+      "tabs": {
+        "max": "Max",
+        "reps": "Reps",
+        "best": "Best values"
+      },
+      "maxTitle": "Estimated max (both dumbbells)",
+      "chartAria": {
+        "max": "{exercise}: estimated max {value}, estimate reliability {confidence}",
+        "reps": "{exercise}: repetition history"
+      },
+      "bestValues": {
+        "maxWeight": "Highest weight",
+        "maxEstimate": "Best estimated max",
+        "maxReps": "Most repetitions"
+      },
+      "body": {
+        "tabs": {
+          "weight": "Weight",
+          "bodyFat": "Body fat",
+          "water": "Water"
+        }
+      },
+      "weeklySets": {
+        "title": "Weekly sets",
+        "byPattern": "By movement pattern",
+        "sheetTitle": "Weekly sets by movement pattern",
+        "sheetDescription": "This week's working sets per movement pattern, compared to the weekly target."
+      }
     }
   },
   "more": {
@@ -345,9 +381,9 @@
     "forecast": "Forecast",
     "points": "{n} data points",
     "confidence": {
-      "low": "Confidence: low",
-      "medium": "Confidence: medium",
-      "high": "Confidence: high"
+      "low": "Estimate reliability: low",
+      "medium": "Estimate reliability: medium",
+      "high": "Estimate reliability: high"
     },
     "confidenceWord": {
       "low": "low",
@@ -651,5 +687,16 @@
       "exercise_reps": "{value} × {exercise}",
       "relative_strength": "{exercise} {value} × body weight"
     }
+  },
+  "patterns": {
+    "horizontal_push": "Horizontal push",
+    "vertical_push": "Vertical push",
+    "horizontal_pull": "Horizontal pull",
+    "vertical_pull": "Vertical pull",
+    "knee_dominant": "Knee-dominant",
+    "hip_hinge": "Hip hinge",
+    "shoulder_accessory": "Shoulder",
+    "core": "Core",
+    "calf": "Calf"
   }
 }

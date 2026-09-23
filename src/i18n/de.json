@@ -251,43 +251,79 @@
     },
     "range": {
       "label": "Zeitraum",
-      "7d": "7 Tage",
-      "4w": "4 Wochen",
-      "3m": "3 Monate",
-      "12m": "12 Monate",
+      "7d": "7 T",
+      "4w": "4 W",
+      "3m": "3 M",
+      "12m": "12 M",
       "all": "Alle"
     },
-    "adherence": {
-      "title": "Adherence",
-      "noData": "Noch keine Trainingsdaten seit dem Baseline-Test."
-    },
-    "volume": {
-      "title": "Wochenvolumen (Arbeitssätze)",
-      "delta": "Sätze ggü. Vorwoche"
+    "trend": {
+      "confidenceLow": "Sicherheit der Schätzung: niedrig",
+      "confidenceMedium": "Sicherheit der Schätzung: mittel",
+      "confidenceHigh": "Sicherheit der Schätzung: hoch",
+      "slope": "Trend: {sign}{value} kg pro Woche"
     },
     "records": {
-      "title": "Persönliche Rekorde",
-      "maxLoad": "Höchstes Gewicht: {value} kg",
-      "maxE1rm": "Bestes e1RM: {value} kg",
-      "maxReps": "Meiste Wiederholungen: {value}"
-    },
-    "trend": {
-      "title": "Kraftverlauf (e1RM)",
-      "confidenceLow": "Konfidenz: niedrig",
-      "confidenceMedium": "Konfidenz: mittel",
-      "confidenceHigh": "Konfidenz: hoch",
-      "slope": "Trend: {sign}{value} kg pro Woche",
-      "lowConfidenceBadge": "Zu wenig Daten",
-      "rawDeltaLabel": "seit letztem Eintrag"
+      "title": "Bestleistungen",
+      "all": "Alle",
+      "empty": "Noch keine Bestleistungen.",
+      "reps": "{value} Wdh.",
+      "sheetDescription": "Alle persönlichen Bestleistungen, neueste zuerst."
     },
     "body": {
       "title": "Körperdaten",
       "weight": "Körpergewicht",
-      "bmi": "Aktueller BMI: {value}",
-      "rollingAverage": "7-Tage-Mittel: {value} kg",
+      "bmiLabel": "BMI",
+      "rollingAverageLabel": "7-Tage-Mittel",
       "bodyFat": "Körperfett",
       "water": "Körperwasser",
       "noData": "Noch keine Körperdaten erfasst."
+    },
+    "overview": {
+      "empty": "Nach deiner ersten Einheit erscheint hier deine Woche.",
+      "thisWeek": {
+        "title": "Diese Woche",
+        "daysCaption": "Trainingstage",
+        "weeklySets": "Wochensätze",
+        "consistency": "Regelmäßigkeit",
+        "last4Weeks": "Letzte 4 Wochen"
+      },
+      "strongestImprovement": "Stärkste Verbesserung",
+      "activeSince": "Aktiv seit",
+      "activeSinceWeeks": "{n} Woche | {n} Wochen",
+      "activeSinceMonths": "{n} Monat | {n} Monate",
+      "sessionsCount": "{n} Einheit | {n} Einheiten",
+      "plateauText": "{exercise}: seit 4 Wochen kaum Veränderung"
+    },
+    "history": {
+      "tabs": {
+        "max": "Maximum",
+        "reps": "Wiederholungen",
+        "best": "Bestwerte"
+      },
+      "maxTitle": "Geschätztes Maximum (beide Hanteln)",
+      "chartAria": {
+        "max": "{exercise}: geschätztes Maximum {value}, Sicherheit der Schätzung {confidence}",
+        "reps": "{exercise}: Wiederholungsverlauf"
+      },
+      "bestValues": {
+        "maxWeight": "Höchstes Gewicht",
+        "maxEstimate": "Bestes geschätztes Maximum",
+        "maxReps": "Meiste Wiederholungen"
+      },
+      "body": {
+        "tabs": {
+          "weight": "Gewicht",
+          "bodyFat": "Körperfett",
+          "water": "Wasser"
+        }
+      },
+      "weeklySets": {
+        "title": "Wochensätze",
+        "byPattern": "Nach Bewegungsmuster",
+        "sheetTitle": "Wochensätze nach Bewegungsmuster",
+        "sheetDescription": "Arbeitssätze dieser Woche je Bewegungsmuster, verglichen mit dem Wochenziel."
+      }
     }
   },
   "more": {
@@ -651,5 +687,16 @@
       "exercise_reps": "{value}× {exercise}",
       "relative_strength": "{exercise} {value} × Körpergewicht"
     }
+  },
+  "patterns": {
+    "horizontal_push": "Drücken horizontal",
+    "vertical_push": "Drücken vertikal",
+    "horizontal_pull": "Ziehen horizontal",
+    "vertical_pull": "Ziehen vertikal",
+    "knee_dominant": "Kniedominant",
+    "hip_hinge": "Hüftbeugung",
+    "shoulder_accessory": "Schulter",
+    "core": "Rumpf",
+    "calf": "Wade"
   }
 }
