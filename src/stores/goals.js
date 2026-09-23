@@ -1,7 +1,6 @@
 import { defineStore } from "pinia";
 import { get, getAll, put } from "../db/index.js";
 import { checkGoalPlausibility } from "../domain/goals.js";
-import { priorsForLevel } from "../domain/forecast.js";
 import { toLocalDateString } from "../domain/date.js";
 
 // README §106 Zielmodell: einfacher CRUD-Store über den `goals`-Objectstore (Task 1/DB_VERSION 5).
@@ -17,12 +16,13 @@ export const useGoalsStore = defineStore("goals", {
     },
 
     // `current` ist der aktuelle Wert der Zielkennzahl (7-Tage-Mittel bei body_mass, §70) - wird
-    // sowohl als `start_value` übernommen als auch für die Plausibilitätsprüfung verwendet. Priors
-    // kommen entweder direkt (`priors`) oder werden aus einem Kraftniveau abgeleitet (`level`,
-    // priorsForLevel fällt ohne bekanntes Level selbst auf "novice" zurück, §107).
-    async add(input, { current, priors, heightCm = null, level = null } = {}) {
+    // sowohl als `start_value` übernommen als auch für die Plausibilitätsprüfung verwendet; ohne
+    // `current` (z. B. noch keine Messung/kein Log vorhanden) wird das Ziel trotzdem angelegt
+    // (`start_value: null`), `checkGoalPlausibility` liefert dafür `level: "UNKNOWN"`. `priors`/
+    // `level` werden unverändert durchgereicht - checkGoalPlausibility löst sie selbst auf
+    // (body_mass -> immer PRIORS.bodyMass, sonst `priors` bzw. `priorsForLevel(level)`, §107).
+    async add(input, { current = null, priors, heightCm = null, level = null } = {}) {
       const now = new Date();
-      const resolvedPriors = priors ?? priorsForLevel(level);
 
       const goal = {
         id: crypto.randomUUID(),
@@ -38,7 +38,7 @@ export const useGoalsStore = defineStore("goals", {
         archived_at: null,
       };
 
-      const plausibility = checkGoalPlausibility({ goal, current, priors: resolvedPriors, heightCm, now });
+      const plausibility = checkGoalPlausibility({ goal, current, priors, level, heightCm, now });
 
       await put("goals", goal);
       this.items.push(goal);

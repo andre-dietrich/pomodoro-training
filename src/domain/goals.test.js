@@ -3,13 +3,15 @@ import assert from "node:assert/strict";
 import {
   GOAL_TYPES,
   GOAL_STATUS,
+  GOAL_PLAUSIBILITY_LEVELS,
   evaluateGoal,
   checkGoalPlausibility,
   detectAchievedGoals,
   suggestGoals,
 } from "./goals.js";
-import { fitTrend, forecastBodyMass, PRIORS } from "./forecast.js";
+import { forecastBodyMass, forecastExercise, forecastRelativeStrength, PRIORS } from "./forecast.js";
 import { toLocalDateString } from "./date.js";
+import { EXERCISES } from "../data/exercises.js";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const WEEK_MS = 7 * DAY_MS;
@@ -56,9 +58,10 @@ function baseGoal(overrides) {
   };
 }
 
-test("GOAL_TYPES/GOAL_STATUS: die vier Zieltypen und fünf Status aus §106", () => {
+test("GOAL_TYPES/GOAL_STATUS/GOAL_PLAUSIBILITY_LEVELS: die vier Zieltypen, fünf Status und fünf Plausibilitätsstufen aus §106", () => {
   assert.deepEqual(GOAL_TYPES, ["body_mass", "exercise_e1rm", "exercise_reps", "relative_strength"]);
   assert.deepEqual(GOAL_STATUS, ["ACHIEVED", "AHEAD", "ON_TRACK", "BEHIND", "UNKNOWN"]);
+  assert.deepEqual(GOAL_PLAUSIBILITY_LEVELS, ["OK", "AMBITIOUS", "IMPLAUSIBLE", "UNSAFE", "UNKNOWN"]);
 });
 
 test("evaluateGoal: Körpergewicht auf Kurs, Zieldatum ≈ Woche 9, nicht AHEAD (§106/§98 Test 13)", () => {
@@ -131,6 +134,62 @@ test("evaluateGoal: AHEAD bei mindestens 14 Tagen Vorsprung (§106)", () => {
   assert.ok(marginDays >= 14, `Vorsprung war nur ${marginDays} Tage`);
 });
 
+test("evaluateGoal: BEHIND/LATE - Prognose erreicht das Ziel innerhalb 26 Wochen, aber erst nach target_date (§106)", () => {
+  const now = FIXED_NOW;
+  const measurements = buildFallingMassMeasurements(now, 0.45);
+  const forecast = forecastBodyMass({ measurements, heightCm: null, now });
+  assert.equal(forecast.status, "OK");
+
+  const current = forecast.fit.y0;
+  // Wie Test 13 (Prognose erreicht -3 kg erst in ~Woche 9) - ein sehr kurzes target_date (2 Wochen)
+  // liegt klar davor, die Prognose selbst erreicht das Ziel aber durchaus (innerhalb 26 Wochen).
+  const goal = baseGoal({
+    type: "body_mass",
+    target_value: current - 3,
+    target_date: addWeeksIso(now, 2),
+    start_value: current,
+  });
+
+  const result = evaluateGoal({ goal, current, forecast, priors: PRIORS.bodyMass, now });
+
+  assert.equal(result.status, "BEHIND");
+  assert.equal(result.reason, "LATE");
+  assert.ok(result.projectedDate != null, "die Prognose erreicht das Ziel durchaus - nur zu spät");
+});
+
+test("evaluateGoal: ohne target_date - ON_TRACK, wenn die Prognose innerhalb von 26 Wochen ankommt (§106)", () => {
+  const now = FIXED_NOW;
+  const measurements = buildFallingMassMeasurements(now, 0.45);
+  const forecast = forecastBodyMass({ measurements, heightCm: null, now });
+  assert.equal(forecast.status, "OK");
+
+  const current = forecast.fit.y0;
+  const goal = baseGoal({ type: "body_mass", target_value: current - 3, target_date: null, start_value: current });
+
+  const result = evaluateGoal({ goal, current, forecast, priors: PRIORS.bodyMass, now });
+
+  assert.equal(result.status, "ON_TRACK");
+  assert.ok(result.projectedDate != null);
+});
+
+test("evaluateGoal: ohne target_date - BEHIND/BEYOND_HORIZON, wenn das Ziel innerhalb 26 Wochen nie erreicht wird (§106)", () => {
+  const now = FIXED_NOW;
+  // Sehr flacher, aber korrekt gerichteter Trend: die Sättigungsasymptote (b_eff/λ) liegt unter den
+  // geforderten 3 kg - das Ziel wird nie erreicht, unabhängig vom Horizont.
+  const measurements = buildFallingMassMeasurements(now, 0.05);
+  const forecast = forecastBodyMass({ measurements, heightCm: null, now });
+  assert.equal(forecast.status, "OK");
+
+  const current = forecast.fit.y0;
+  const goal = baseGoal({ type: "body_mass", target_value: current - 3, target_date: null, start_value: current });
+
+  const result = evaluateGoal({ goal, current, forecast, priors: PRIORS.bodyMass, now });
+
+  assert.equal(result.status, "BEHIND");
+  assert.equal(result.reason, "BEYOND_HORIZON");
+  assert.equal(result.projectedDate, null);
+});
+
 test("evaluateGoal: ACHIEVED sobald der aktuelle Wert das Ziel richtungsbewusst erreicht (§106)", () => {
   const goal = baseGoal({ type: "exercise_e1rm", target_value: 100, start_value: 90 });
   const result = evaluateGoal({ goal, current: 105, forecast: null, priors: PRIORS.novice, now: FIXED_NOW });
@@ -165,24 +224,84 @@ test("evaluateGoal: exercise_reps unterhalb der Zielvariante -> UNKNOWN/VARIATIO
   assert.equal(result.progressPercent, 50);
 });
 
-test("evaluateGoal: relative_strength wird wie eine e1RM-Prognose ausgewertet, current = Gesamtlast-e1RM ÷ Körpergewicht (§37/§39)", () => {
+test("evaluateGoal: exercise_reps - eine zahlenmäßig ausreichende Wiederholungszahl in einer leichteren Variante zählt NICHT als ACHIEVED (§63/§106)", () => {
+  // Die Rangprüfung muss VOR der ACHIEVED-Prüfung laufen (Review-Ruling Runde 1, Punkt 4): 12 Wdh
+  // wären numerisch weit über dem Ziel von 10, wurden hier aber in einer leichteren Variante
+  // (Rang 2 von 4) erzielt und dürfen das Ziel deshalb nicht automatisch erreichen.
+  const goal = baseGoal({ type: "exercise_reps", exercise_id: "pull_up", variation_id: "pronated", target_value: 10, start_value: 0 });
+  const result = evaluateGoal({
+    goal,
+    current: 12,
+    forecast: null,
+    priors: PRIORS.novice,
+    now: FIXED_NOW,
+    currentVariationRank: 2,
+    goalVariationRank: 4,
+  });
+
+  assert.notEqual(result.status, "ACHIEVED");
+  assert.equal(result.status, "UNKNOWN");
+  assert.equal(result.reason, "VARIATION_NOT_REACHED");
+});
+
+test("evaluateGoal: relative_strength nutzt eine über forecastRelativeStrength kombinierte 26-Wochen-Serie, kein artifizielles e1RM-Mindestband auf der Ratio (§37/§39/§107, Review-Ruling Runde 1 Punkt 1)", () => {
   const now = FIXED_NOW;
-  // Simuliert eine relative-Kraft-Zeitreihe, wie sie in der Praxis aus
-  // strengthState.js (e1rmTotalKg / massKg, §37/§39) entstünde - hier direkt als Punktreihe, um
-  // evaluateGoal isoliert vom Athletenmodell zu testen.
-  const values = [0.8, 0.83, 0.86, 0.89, 0.92];
-  const points = values.map((value, weekIndex) => ({ t: now - (4 - weekIndex) * WEEK_MS, value }));
-  const fit = fitTrend(points, now);
-  assert.equal(fit.status, "OK");
+  const benchPress = EXERCISES.find((e) => e.id === "dumbbell_bench_press");
 
-  const forecast = { status: "OK", fit };
-  const current = fit.y0;
-  const goal = baseGoal({ type: "relative_strength", exercise_id: "dumbbell_bench_press", target_value: 1.0, start_value: 0.8 });
+  // KH-Bankdrücken steigt über 4 Wochen leicht an (5 Kalendertage, je ein gültiger Satz).
+  const setLogs = [20, 20.5, 21, 21.5, 22].map((loadEachKg, weekIndex) => ({
+    exercise_id: benchPress.id,
+    variation_id: "flat_bench",
+    load_each_kg: loadEachKg,
+    reps: 8,
+    rir: 2,
+    technique_score: "good",
+    pain_score: "none",
+    timestamp: new Date(now - (4 - weekIndex) * WEEK_MS).toISOString(),
+  }));
+  const exerciseForecast = forecastExercise({
+    setLogs,
+    exercise: benchPress,
+    currentVariationId: "flat_bench",
+    level: "novice",
+    now,
+    horizonWeeks: 26,
+  });
+  assert.equal(exerciseForecast.status, "OK");
 
-  const result = evaluateGoal({ goal, current, forecast, priors: PRIORS.novice, now });
+  // Konstantes Körpergewicht - so bleibt die Ratio-Bewegung allein vom e1RM getrieben, was die
+  // Prüfung auf ein realistisches (nicht e1RM-artig aufgeblähtes) Band einfacher macht.
+  const measurements = buildFallingMassMeasurements(now, 0, 80);
+  const bodyMassForecast = forecastBodyMass({ measurements, heightCm: null, now, horizonWeeks: 26 });
+  assert.equal(bodyMassForecast.status, "OK");
 
+  const series26 = forecastRelativeStrength({ exerciseForecast, bodyMassForecast, currentBodyMassKg: null });
+  assert.ok(series26.length >= 2, "kombinierte Serie muss mindestens 2 Wochenpunkte haben");
+
+  const current = series26[0].value;
+  const goal = baseGoal({
+    type: "relative_strength",
+    exercise_id: "dumbbell_bench_press",
+    target_value: current + 0.1,
+    start_value: current,
+  });
+
+  const result = evaluateGoal({ goal, current, forecast: null, priors: null, now, series26 });
+
+  assert.notEqual(result.status, "UNKNOWN");
   assert.equal(result.status, "ON_TRACK");
-  assert.ok(result.currentRatePerWeek > 0, "Rate muss in Zielrichtung (steigend) begrenzt sein");
+  assert.ok(result.currentRatePerWeek > 0, "Rate muss in Zielrichtung (steigend) liegen");
+  assert.ok(
+    Math.abs(result.currentRatePerWeek - (series26[1].value - series26[0].value)) < 1e-9,
+    "currentRatePerWeek muss exakt der erste Wochenschritt der Serie sein",
+  );
+
+  // Kein künstliches e1RM-Mindestband (0,5 kg, für kg-Werte gedacht) auf eine ~0,7 große Ratio
+  // angewendet - forecastRelativeStrength kombiniert zwei echte kg-Prognosen punktweise, das Band
+  // bleibt ratio-typisch schmal statt (wie bei einem direkten fitTrend auf der Ratio) riesig.
+  const week1 = series26.find((p) => p.weeksAhead === 1);
+  const bandWidth = week1.upper - week1.lower;
+  assert.ok(bandWidth < 0.2, `Band bei Woche 1 war ${bandWidth} - sollte deutlich unter der alten 0,5-Artefaktgröße liegen`);
 });
 
 test("checkGoalPlausibility: OK, benötigte Rate deutlich unter der Obergrenze (§106)", () => {
@@ -199,6 +318,39 @@ test("checkGoalPlausibility: AMBITIOUS zwischen 70% und 100% der Obergrenze (§1
   const result = checkGoalPlausibility({ goal, current: 50, priors: PRIORS.intermediate, now });
 
   assert.equal(result.level, "AMBITIOUS");
+});
+
+test("checkGoalPlausibility: ohne Zieldatum - OK mit erreichbarem earliestPlausibleDate (§106)", () => {
+  const goal = baseGoal({ type: "exercise_e1rm", target_value: 52, start_value: 50, target_date: null });
+  const result = checkGoalPlausibility({ goal, current: 50, priors: PRIORS.intermediate, now: FIXED_NOW });
+
+  assert.equal(result.level, "OK");
+  assert.ok(result.earliestPlausibleDate != null);
+});
+
+test("checkGoalPlausibility: ohne Zieldatum - IMPLAUSIBLE, wenn das Ziel jenseits der Sättigungsasymptote liegt (§106)", () => {
+  const goal = baseGoal({ type: "exercise_e1rm", target_value: 70, start_value: 50, target_date: null });
+  const result = checkGoalPlausibility({ goal, current: 50, priors: PRIORS.intermediate, now: FIXED_NOW });
+
+  assert.equal(result.level, "IMPLAUSIBLE");
+  assert.equal(result.earliestPlausibleDate, null);
+});
+
+test("checkGoalPlausibility: löst body_mass-Priors selbst auf (immer PRIORS.bodyMass), auch ohne priors/level (§107, Review-Ruling Runde 1 Punkt 2)", () => {
+  const now = FIXED_NOW;
+  const goal = baseGoal({ type: "body_mass", target_value: 77, start_value: 80, target_date: addWeeksIso(now, 8) });
+
+  const result = checkGoalPlausibility({ goal, current: 80, now });
+
+  assert.ok(Number.isFinite(result.maxPlausibleRatePerWeek), `maxPlausibleRatePerWeek war ${result.maxPlausibleRatePerWeek}`);
+  assert.equal(result.maxPlausibleRatePerWeek, Math.min(PRIORS.bodyMass.maxLossKg, (PRIORS.bodyMass.maxLossPct / 100) * 80));
+});
+
+test("checkGoalPlausibility: current == null -> UNKNOWN mit lauter null-Feldern, keine NaN (§106, Review-Ruling Runde 1 Punkt 3)", () => {
+  const goal = baseGoal({ type: "exercise_e1rm", target_value: 60, start_value: 50, target_date: addWeeksIso(FIXED_NOW, 8) });
+  const result = checkGoalPlausibility({ goal, current: null, priors: PRIORS.novice, now: FIXED_NOW });
+
+  assert.deepEqual(result, { level: "UNKNOWN", requiredRatePerWeek: null, maxPlausibleRatePerWeek: null, earliestPlausibleDate: null });
 });
 
 test("checkGoalPlausibility: IMPLAUSIBLE - e1RM 50 -> 70 kg in 4 Wochen, intermediate (§106/§98 Test 15)", () => {

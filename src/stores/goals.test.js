@@ -81,6 +81,22 @@ test("goals-Store: markAchieved() setzt achieved_at (mit explizitem Zeitstempel)
   assert.equal(stored.achieved_at, achievedAt);
 });
 
+test("goals-Store: add() ohne current legt das Ziel trotzdem an (start_value null, Plausibilität UNKNOWN) (Review-Ruling Runde 1 Punkt 3)", async () => {
+  setActivePinia(createPinia());
+  const goals = useGoalsStore();
+
+  const { goal, plausibility } = await goals.add(
+    { type: "exercise_e1rm", exercise_id: "dumbbell_bench_press", target_value: 60 },
+    { current: null, priors: PRIORS.novice },
+  );
+
+  assert.equal(goal.start_value, null);
+  assert.deepEqual(plausibility, { level: "UNKNOWN", requiredRatePerWeek: null, maxPlausibleRatePerWeek: null, earliestPlausibleDate: null });
+
+  const stored = await get("goals", goal.id);
+  assert.equal(stored.start_value, null);
+});
+
 test("goals-Store: update() mit einem reaktiven Vue-Objekt wirft keinen DataCloneError (put() entfernt Reaktivität)", async () => {
   setActivePinia(createPinia());
   const goals = useGoalsStore();

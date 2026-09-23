@@ -12,6 +12,9 @@ const WEEK_MS = 7 * DAY_MS;
 
 export const GOAL_TYPES = ["body_mass", "exercise_e1rm", "exercise_reps", "relative_strength"];
 export const GOAL_STATUS = ["ACHIEVED", "AHEAD", "ON_TRACK", "BEHIND", "UNKNOWN"];
+// checkGoalPlausibility's Rückgabe-`level` - "UNKNOWN" zusätzlich zu den vier README-§106-Stufen für
+// den Fall, dass kein aktueller Wert vorliegt (Review-Ruling Runde 1, Punkt 3).
+export const GOAL_PLAUSIBILITY_LEVELS = ["OK", "AMBITIOUS", "IMPLAUSIBLE", "UNSAFE", "UNKNOWN"];
 
 function toMs(value) {
   return value instanceof Date ? value.getTime() : value;
@@ -24,8 +27,17 @@ function localMidnight(dateStr) {
   return new Date(year, month - 1, day).getTime();
 }
 
+// Kalendertag-Arithmetik (nicht `+ days * DAY_MS`) - über Date-Feldkonstruktion (Jahr/Monat/Tag +
+// Offset), analog `setDate()`. Robuster als reine Millisekunden-Arithmetik bei DST-Übergängen
+// (Review-Ruling Runde 1, Punkt 5b). `days` darf fraktional sein (z. B. 1,25 Wochen), wird auf ganze
+// Tage gerundet.
+function addDays(value, days) {
+  const base = new Date(toMs(value));
+  return new Date(base.getFullYear(), base.getMonth(), base.getDate() + Math.round(days)).getTime();
+}
+
 function addWeeksIso(now, weeks) {
-  return toLocalDateString(new Date(toMs(now) + weeks * WEEK_MS));
+  return toLocalDateString(new Date(addDays(now, weeks * 7)));
 }
 
 function clamp(value, min, max) {
@@ -74,7 +86,25 @@ function computeEarliestWeeks({ delta, halfLifeWeeks, maxRate }) {
 // (Task 14/15) - `forecast.status === "OK"` und `forecast.fit` werden wiederverwendet, keine eigene
 // Regression. `currentVariationRank`/`goalVariationRank` (difficulty_rank, §63) werden vom Aufrufer
 // aus der Übungsdefinition aufgelöst (goals.js kennt src/data/exercises.js bewusst nicht).
-export function evaluateGoal({ goal, current, forecast, priors, now, currentVariationRank = null, goalVariationRank = null }) {
+//
+// `series26` (optional): eine bereits fertige 26-Wochen-Serie ([{t, weeksAhead, value, lower, upper}]).
+// Das ist der Pfad für relative_strength - es gibt dafür KEINEN eigenen Regressionsfit (eine Ratio hat
+// keine e1RM-Einheit, ein `fitTrend`/`projectSeries`-Durchlauf mit kind "e1rm" würde die 0,5-kg-
+// Mindestbandbreite aus §107 fälschlich auf eine ~1-große Ratio anwenden). Stattdessen baut der
+// Aufrufer zwei echte 26-Wochen-Prognosen (forecastExercise/forecastBodyMass mit `horizonWeeks: 26`)
+// und kombiniert sie über `forecastRelativeStrength` - das Ergebnis wird hier direkt verwendet
+// (Review-Ruling Runde 1, Punkt 1). Mit `series26` wird kein `forecast`/`priors`-Fit mehr benötigt;
+// `currentRatePerWeek` ist dann schlicht der erste beobachtete Wochenschritt der Serie.
+export function evaluateGoal({
+  goal,
+  current,
+  forecast,
+  priors,
+  now,
+  currentVariationRank = null,
+  goalVariationRank = null,
+  series26 = null,
+}) {
   const direction = goalDirection(goal);
   const weeksRemaining = goal.target_date != null ? (localMidnight(goal.target_date) - toMs(now)) / WEEK_MS : null;
   const requiredRatePerWeek =
@@ -88,6 +118,22 @@ export function evaluateGoal({ goal, current, forecast, priors, now, currentVari
     requiredRatePerWeek,
     weeksRemaining,
   };
+
+  // exercise_reps: aktuelle Variante unterhalb der Zielvariante -> Rang-Fortschritt statt Bewertung.
+  // Das gilt VOR der ACHIEVED-Prüfung - eine Wiederholungszahl, die zahlenmäßig reichen würde, aber
+  // in einer leichteren Variante erzielt wurde, zählt nicht als erreicht (§63/§106, Review-Ruling
+  // Runde 1, Punkt 4).
+  if (goal.type === "exercise_reps" && currentVariationRank != null && goalVariationRank != null && currentVariationRank < goalVariationRank) {
+    return {
+      ...base,
+      status: "UNKNOWN",
+      reason: "VARIATION_NOT_REACHED",
+      progressPercent: (currentVariationRank / goalVariationRank) * 100,
+      currentRatePerWeek: null,
+      projectedDate: null,
+      projectedDateRange: null,
+    };
+  }
 
   // ACHIEVED: direktionsbewusst, Körpergewicht ausschließlich über den (vom Aufrufer als `current`
   // übergebenen) 7-Tage-Mittelwert (§70/§98 Test 17).
@@ -103,20 +149,9 @@ export function evaluateGoal({ goal, current, forecast, priors, now, currentVari
     };
   }
 
-  // exercise_reps: aktuelle Variante unterhalb der Zielvariante -> Rang-Fortschritt statt Prognose (§63/§106).
-  if (goal.type === "exercise_reps" && currentVariationRank != null && goalVariationRank != null && currentVariationRank < goalVariationRank) {
-    return {
-      ...base,
-      status: "UNKNOWN",
-      reason: "VARIATION_NOT_REACHED",
-      progressPercent: (currentVariationRank / goalVariationRank) * 100,
-      currentRatePerWeek: null,
-      projectedDate: null,
-      projectedDateRange: null,
-    };
-  }
-
-  if (forecast?.status !== "OK" || current == null) {
+  const hasSeries26 = Array.isArray(series26) && series26.length >= 2;
+  const hasEnoughData = current != null && (hasSeries26 || forecast?.status === "OK");
+  if (!hasEnoughData) {
     return {
       ...base,
       status: "UNKNOWN",
@@ -128,31 +163,42 @@ export function evaluateGoal({ goal, current, forecast, priors, now, currentVari
     };
   }
 
-  const kind = goal.type === "body_mass" ? "bodyMass" : goal.type === "exercise_reps" ? "reps" : "e1rm";
-  const { bEff } = effectiveRate({ fit: forecast.fit, priors, kind });
-  const series26 = projectSeries({ fit: forecast.fit, horizonWeeks: SCENARIO_HORIZON_WEEKS, priors, kind, now });
-  const weeks = weeksUntil(series26, goal.target_value, direction);
+  let usedSeries26;
+  let currentRatePerWeek;
+  if (hasSeries26) {
+    usedSeries26 = series26;
+    currentRatePerWeek = series26[1].value - series26[0].value;
+  } else {
+    const kind = goal.type === "body_mass" ? "bodyMass" : goal.type === "exercise_reps" ? "reps" : "e1rm";
+    currentRatePerWeek = effectiveRate({ fit: forecast.fit, priors, kind }).bEff;
+    usedSeries26 = projectSeries({ fit: forecast.fit, horizonWeeks: SCENARIO_HORIZON_WEEKS, priors, kind, now });
+  }
 
+  const weeks = weeksUntil(usedSeries26, goal.target_value, direction);
   const projectedDate = weeks.center != null ? addWeeksIso(now, weeks.center) : null;
   const projectedDateRange = {
     earliest: weeks.earliest != null ? addWeeksIso(now, weeks.earliest) : null,
     latest: weeks.latest != null ? addWeeksIso(now, weeks.latest) : null,
   };
 
-  const wrongDirection = (direction === "up" && bEff <= 0) || (direction === "down" && bEff >= 0);
+  const wrongDirection = (direction === "up" && currentRatePerWeek <= 0) || (direction === "down" && currentRatePerWeek >= 0);
 
   let status;
   let reason;
   if (goal.target_date != null) {
     const targetMs = localMidnight(goal.target_date);
+    const aheadThresholdMs = addDays(targetMs, -14);
     const projectedMs = projectedDate != null ? localMidnight(projectedDate) : null;
-    if (projectedMs != null && projectedMs <= targetMs - 14 * DAY_MS) {
+    if (projectedMs != null && projectedMs <= aheadThresholdMs) {
       status = "AHEAD";
     } else if (projectedMs != null && projectedMs <= targetMs) {
       status = "ON_TRACK";
     } else {
       status = "BEHIND";
-      reason = wrongDirection ? "WRONG_DIRECTION" : "BEYOND_HORIZON";
+      // "LATE": die Prognose erreicht das Ziel durchaus (innerhalb der 26-Wochen-Serie), nur später
+      // als target_date - zu unterscheiden von BEYOND_HORIZON (erreicht es innerhalb 26 Wochen gar
+      // nicht) und WRONG_DIRECTION (Trend zeigt in die falsche Richtung), Review-Ruling Runde 1, Punkt 5a.
+      reason = projectedDate != null ? "LATE" : wrongDirection ? "WRONG_DIRECTION" : "BEYOND_HORIZON";
     }
   } else if (projectedDate != null) {
     status = "ON_TRACK";
@@ -166,23 +212,36 @@ export function evaluateGoal({ goal, current, forecast, priors, now, currentVari
     status,
     ...(reason ? { reason } : {}),
     progressPercent: computeProgressPercent(goal, current),
-    currentRatePerWeek: bEff,
+    currentRatePerWeek,
     projectedDate,
     projectedDateRange,
   };
 }
 
-// README §106 Plausibilität + §5 Sicherheitsgrenzen. Rein formelbasiert (kein Regressionsfit nötig) -
-// `priors` ist priorsForLevel(level) bzw. PRIORS.bodyMass, `current` der aktuelle Wert der Kennzahl.
-export function checkGoalPlausibility({ goal, current, priors, heightCm = null, now }) {
+// README §106 Plausibilität + §5 Sicherheitsgrenzen. Rein formelbasiert (kein Regressionsfit nötig).
+// Priors werden HIER aufgelöst, nicht vom Aufrufer: body_mass nutzt immer PRIORS.bodyMass (ein
+// Körpergewichtsziel hat kein Kraftniveau); alle anderen Typen nehmen ein explizites `priors`, sonst
+// `priorsForLevel(level)` (fällt ohne bekanntes Level selbst auf "novice" zurück, §107). Damit kann
+// der Store (bzw. jeder Aufrufer) einfach durchreichen, ohne selbst zu wissen, welcher Zieltyp welche
+// Priors braucht (Review-Ruling Runde 1, Punkt 2).
+//
+// `current == null` (noch kein Messwert bekannt) -> "UNKNOWN" mit lauter null-Feldern statt NaN
+// (Review-Ruling Runde 1, Punkt 3) - der Store legt das Ziel trotzdem an (`start_value: null`).
+export function checkGoalPlausibility({ goal, current, priors, level = null, heightCm = null, now }) {
+  if (current == null) {
+    return { level: "UNKNOWN", requiredRatePerWeek: null, maxPlausibleRatePerWeek: null, earliestPlausibleDate: null };
+  }
+
+  const resolvedPriors = goal.type === "body_mass" ? PRIORS.bodyMass : (priors ?? priorsForLevel(level));
+
   const direction = goalDirection(goal);
   const delta = goal.target_value - current;
-  const maxRate = maxRateForGoalType({ type: goal.type, direction, current, priors });
+  const maxRate = maxRateForGoalType({ type: goal.type, direction, current, priors: resolvedPriors });
 
   const weeksRemaining = goal.target_date != null ? (localMidnight(goal.target_date) - toMs(now)) / WEEK_MS : null;
   const requiredRatePerWeek = weeksRemaining != null ? delta / weeksRemaining : null;
 
-  const earliestWeeks = computeEarliestWeeks({ delta, halfLifeWeeks: priors.halfLifeWeeks, maxRate });
+  const earliestWeeks = computeEarliestWeeks({ delta, halfLifeWeeks: resolvedPriors.halfLifeWeeks, maxRate });
   const earliestPlausibleDate = earliestWeeks != null ? addWeeksIso(now, earliestWeeks) : null;
 
   // UNSAFE (§5) - zuerst geprüft, unabhängig vom Zieldatum.
@@ -195,20 +254,25 @@ export function checkGoalPlausibility({ goal, current, priors, heightCm = null, 
     }
   }
 
-  let level;
+  let plausibilityLevel;
   if (goal.target_date != null) {
     const ratio = requiredRatePerWeek != null && maxRate > 0 ? Math.abs(requiredRatePerWeek) / maxRate : Infinity;
-    level = ratio > 1 ? "IMPLAUSIBLE" : ratio > 0.7 ? "AMBITIOUS" : "OK";
+    plausibilityLevel = ratio > 1 ? "IMPLAUSIBLE" : ratio > 0.7 ? "AMBITIOUS" : "OK";
   } else {
-    level = earliestPlausibleDate == null ? "IMPLAUSIBLE" : "OK";
+    plausibilityLevel = earliestPlausibleDate == null ? "IMPLAUSIBLE" : "OK";
   }
 
-  return { level, requiredRatePerWeek, maxPlausibleRatePerWeek: maxRate, earliestPlausibleDate };
+  return { level: plausibilityLevel, requiredRatePerWeek, maxPlausibleRatePerWeek: maxRate, earliestPlausibleDate };
 }
 
 // README §106: "wird automatisch als erreicht markiert, sobald ein gültiger Wert das Zielkriterium
-// erfüllt". `currentValues[goal.id]` ist bereits die richtige Kennzahl (7-Tage-Mittel bei
-// body_mass, §98 Test 17 - eine Einzelwiegung unterhalb des Ziels darf hier NICHT ankommen).
+// erfüllt". `currentValues[goal.id]` ist bereits die richtige Kennzahl - Vertrag des Aufrufers, nicht
+// hier geprüft:
+//   - body_mass: der 7-Tage-Mittelwert (§70/§98 Test 17), NIEMALS eine Einzelwiegung.
+//   - exercise_reps: die beste Wiederholungszahl IN DER ZIELVARIANTE (oder einer noch schwereren
+//     Sprosse) - eine Wiederholungszahl aus einer leichteren Variante darf hier nicht als `current`
+//     ankommen, sonst würde ein Ziel fälschlich vorzeitig erreicht (analog zur Rangprüfung in
+//     evaluateGoal, §63/§106, Review-Ruling Runde 1, Punkt 4).
 export function detectAchievedGoals({ goals, currentValues, now }) {
   const achievedAt = new Date(toMs(now)).toISOString();
   const results = [];
@@ -237,6 +301,17 @@ function hasOpenGoal(existingGoals, type, exerciseId = null) {
 export function suggestGoals({ athlete, exercises, existingGoals, now, max = 3 }) {
   const suggestions = [];
 
+  // Defensiv: ein unvollständiges/leeres Athletenmodell (fehlende Teilobjekte) darf nicht werfen,
+  // sondern einfach keine Vorschläge für die betroffenen Regeln liefern (Review-Ruling Runde 1, Punkt 5c).
+  const byPattern = athlete.strength?.byPattern ?? {};
+  const byExercise = athlete.strength?.byExercise ?? {};
+  const sex = athlete.static?.sex;
+  const age = athlete.static?.age;
+  const heightCm = athlete.static?.heightCm ?? null;
+  // §70: der 7-Tage-Mittelwert ist die bevorzugte, tagesschwankungsärmere Körpermasse - fällt auf den
+  // rohen `massKg` zurück, falls kein Mittelwert vorliegt (Review-Ruling Runde 1, Punkt 5d).
+  const massKg = athlete.body?.mass7dAvgKg ?? athlete.body?.massKg ?? null;
+
   function push(candidate) {
     if (suggestions.length >= max) return;
     if (hasOpenGoal(existingGoals, candidate.type, candidate.exercise_id ?? null)) return;
@@ -244,25 +319,20 @@ export function suggestGoals({ athlete, exercises, existingGoals, now, max = 3 }
   }
 
   // (1) nächste Kraftstufe je Bewegungsmuster, für die jeweils beste Lastübung (§103 byPattern.sourceExerciseId).
-  for (const pattern of Object.keys(athlete.strength.byPattern)) {
+  for (const pattern of Object.keys(byPattern)) {
     if (suggestions.length >= max) break;
 
-    const patternStrength = athlete.strength.byPattern[pattern];
-    if (!patternStrength?.level || !patternStrength.sourceExerciseId || athlete.body.massKg == null) continue;
+    const patternStrength = byPattern[pattern];
+    if (!patternStrength?.level || !patternStrength.sourceExerciseId || massKg == null) continue;
 
-    const threshold = nextLevelThreshold({
-      pattern,
-      level: patternStrength.level,
-      sex: athlete.static.sex,
-      age: athlete.static.age,
-    });
+    const threshold = nextLevelThreshold({ pattern, level: patternStrength.level, sex, age });
     if (!threshold) continue;
 
     const exerciseId = patternStrength.sourceExerciseId;
-    const current = athlete.strength.byExercise[exerciseId]?.e1rmTotalKg;
+    const current = byExercise[exerciseId]?.e1rmTotalKg;
     if (current == null) continue;
 
-    const targetValue = threshold.relativeStrength * athlete.body.massKg;
+    const targetValue = threshold.relativeStrength * massKg;
     const priors = priorsForLevel(patternStrength.level);
     const earliestWeeks = computeEarliestWeeks({
       delta: targetValue - current,
@@ -283,7 +353,7 @@ export function suggestGoals({ athlete, exercises, existingGoals, now, max = 3 }
 
   // (2) 1,0x Körpergewicht beim KH-Bankdrücken, sobald in Reichweite (0,6 <= aktuell < 1,0).
   if (suggestions.length < max) {
-    const benchPress = athlete.strength.byExercise?.dumbbell_bench_press;
+    const benchPress = byExercise.dumbbell_bench_press;
     if (benchPress?.relativeStrength != null && benchPress.relativeStrength >= 0.6 && benchPress.relativeStrength < 1.0) {
       const priors = priorsForLevel(benchPress.level);
       const current = benchPress.relativeStrength;
@@ -306,7 +376,7 @@ export function suggestGoals({ athlete, exercises, existingGoals, now, max = 3 }
   // (3) 10 Klimmzüge (pronated) / 20 Liegestütze (standard) - nur wenn die aktuelle Variante bereits
   // die Zielvariante ist (sonst greift §63 Variantenwechsel zuerst, nicht ein Reps-Ziel).
   if (suggestions.length < max) {
-    const pullUp = athlete.strength.byExercise?.pull_up;
+    const pullUp = byExercise.pull_up;
     if (pullUp?.currentVariationId === "pronated" && pullUp.maxReps28d != null && pullUp.maxReps28d < 10) {
       const priors = priorsForLevel(pullUp.level);
       const earliestWeeks = computeEarliestWeeks({
@@ -326,7 +396,7 @@ export function suggestGoals({ athlete, exercises, existingGoals, now, max = 3 }
   }
 
   if (suggestions.length < max) {
-    const pushUp = athlete.strength.byExercise?.push_up;
+    const pushUp = byExercise.push_up;
     if (pushUp?.currentVariationId === "standard" && pushUp.maxReps28d != null && pushUp.maxReps28d < 20) {
       const priors = priorsForLevel(pushUp.level);
       const earliestWeeks = computeEarliestWeeks({
@@ -346,27 +416,23 @@ export function suggestGoals({ athlete, exercises, existingGoals, now, max = 3 }
   }
 
   // (4) Körpergewicht bis BMI < 25, konservatives Tempo 0,5 %/Woche (nicht die Obergrenze aus §107).
-  if (suggestions.length < max) {
-    const heightCm = athlete.static.heightCm;
-    const massKg = athlete.body.massKg;
-    if (heightCm != null && massKg != null) {
-      const currentBmi = bmi(massKg, heightCm);
-      if (currentBmi > 25) {
-        const targetMass = 25 * (heightCm / 100) ** 2;
-        const earliestWeeks = computeEarliestWeeks({
-          delta: targetMass - massKg,
-          halfLifeWeeks: PRIORS.bodyMass.halfLifeWeeks,
-          maxRate: 0.005 * massKg,
-        });
-        push({
-          type: "body_mass",
-          exercise_id: null,
-          variation_id: null,
-          target_value: targetMass,
-          suggested_target_date: addWeeksIso(now, earliestWeeks ?? SCENARIO_HORIZON_WEEKS),
-          rationaleKey: "goals.suggest.bmi25",
-        });
-      }
+  if (suggestions.length < max && heightCm != null && massKg != null) {
+    const currentBmi = bmi(massKg, heightCm);
+    if (currentBmi > 25) {
+      const targetMass = 25 * (heightCm / 100) ** 2;
+      const earliestWeeks = computeEarliestWeeks({
+        delta: targetMass - massKg,
+        halfLifeWeeks: PRIORS.bodyMass.halfLifeWeeks,
+        maxRate: 0.005 * massKg,
+      });
+      push({
+        type: "body_mass",
+        exercise_id: null,
+        variation_id: null,
+        target_value: targetMass,
+        suggested_target_date: addWeeksIso(now, earliestWeeks ?? SCENARIO_HORIZON_WEEKS),
+        rationaleKey: "goals.suggest.bmi25",
+      });
     }
   }
 

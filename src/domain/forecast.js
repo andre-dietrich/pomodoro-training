@@ -290,7 +290,15 @@ export function getBodyMassSeries(measurements, windowDays = 7) {
 // Körpergewichtsübungen (kind "reps") wird zusätzlich angezeigt, wann voraussichtlich die obere
 // Wiederholungsgrenze der aktuellen Variante erreicht wird ("nächste Variante", §63) - auf der
 // obersten Sprosse der Leiter entfällt diese Angabe (§63).
-export function forecastExercise({ setLogs, exercise, currentVariationId, level, ceiling = null, now = new Date() }) {
+export function forecastExercise({
+  setLogs,
+  exercise,
+  currentVariationId,
+  level,
+  ceiling = null,
+  now = new Date(),
+  horizonWeeks = FORECAST_HORIZON_WEEKS,
+}) {
   const kind = exercise.progression_type === "bodyweight_ladder" ? "reps" : "e1rm";
   const history =
     kind === "e1rm" ? getReliableE1rmSeries(setLogs, exercise) : getRepsSeries(setLogs, exercise, currentVariationId);
@@ -306,7 +314,10 @@ export function forecastExercise({ setLogs, exercise, currentVariationId, level,
     fit,
     confidence: status === "OK" ? projectionConfidence(fit.n, fit.residualStd / Math.abs(fit.y0)) : "LOW",
     history,
-    series: status === "OK" ? projectSeries({ fit, horizonWeeks: FORECAST_HORIZON_WEEKS, priors, kind, ceiling, now }) : [],
+    // `horizonWeeks` ist optional (Default FORECAST_HORIZON_WEEKS=12, unverändertes Verhalten für
+    // bestehende Aufrufer) - goals.js braucht für relative_strength-Ziele eine 26-Wochen-Serie, um sie
+    // mit forecastBodyMass({ horizonWeeks: 26 }) über forecastRelativeStrength zu kombinieren.
+    series: status === "OK" ? projectSeries({ fit, horizonWeeks, priors, kind, ceiling, now }) : [],
   };
   if (status !== "OK") result.missing = fit.missing;
 
@@ -330,13 +341,13 @@ export function forecastExercise({ setLogs, exercise, currentVariationId, level,
 // §70/§107: Prognose des Körpergewichts, plus daraus abgeleiteter BMI-Verlauf (nicht separat
 // gefittet - bmi() ist in weightKg streng monoton, daher bleibt die Ordnung lower <= value <= upper
 // beim Abbilden erhalten). Ohne heightCm kann kein BMI berechnet werden -> bmiSeries null.
-export function forecastBodyMass({ measurements, heightCm, now = new Date() }) {
+export function forecastBodyMass({ measurements, heightCm, now = new Date(), horizonWeeks = FORECAST_HORIZON_WEEKS }) {
   const history = getBodyMassSeries(measurements);
   const fit = fitTrend(history, now, { windowDays: 28, minPoints: 4, minSpanDays: 14 });
   const status = fit.status;
 
   const series =
-    status === "OK" ? projectSeries({ fit, horizonWeeks: FORECAST_HORIZON_WEEKS, priors: PRIORS.bodyMass, kind: "bodyMass", now }) : [];
+    status === "OK" ? projectSeries({ fit, horizonWeeks, priors: PRIORS.bodyMass, kind: "bodyMass", now }) : [];
 
   const result = {
     status,
