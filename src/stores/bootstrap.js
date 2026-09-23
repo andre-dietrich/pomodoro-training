@@ -7,8 +7,8 @@ import { useTrainingLogStore } from "./trainingLog.js";
 // trainingLog, for its `benchmarks`) - memoized via `profileLoaded` so repeated navigations don't
 // reload on every route change (profileStore.load()/trainingLog.load() are themselves cheap after
 // the first call, but `hasBaseline` must still be derived at least once). `markBaselineDone()` lets
-// BaselineAssistantView/BenchmarkView flip it the instant a benchmark is saved, without waiting for
-// a trainingLog reload - see their `finish()`.
+// AssessmentView.vue flip it the instant a benchmark is saved, without waiting for
+// a trainingLog reload - see its `finish()`.
 export const useBootstrapStore = defineStore("bootstrap", {
   state: () => ({
     profileLoaded: false,

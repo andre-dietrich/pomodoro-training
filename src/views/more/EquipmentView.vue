@@ -29,7 +29,7 @@ const equipment = ref({});
 // Review fix round 1: `{ ...equipmentStore.data }` is a shallow copy - the nested `dumbbells`
 // object (adjustable/min/max/increment) stayed the SAME reactive object, so editing it in
 // EquipmentStep mutated equipmentStore.data live, before Save. A JSON round-trip (same technique
-// db/index.js#put already uses to strip Vue reactivity before IndexedDB's structured clone) gives a
+// the db layer's put() already uses to strip Vue reactivity before IndexedDB's structured clone) gives a
 // real deep copy instead - equipment.value is now fully independent of the store until finish().
 onMounted(async () => {
   await equipmentStore.load();

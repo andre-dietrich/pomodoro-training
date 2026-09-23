@@ -9,7 +9,7 @@ import { TriangleAlert } from "@lucide/vue";
 // Spec §3.1 ("ExerciseSteps → ExerciseSheet mit Accordion") / design-proposal #10: the execution
 // guide for the Training flow, behind the "Ausführung" button in the top bar. TrainingView opens it
 // once automatically on the first exposure of a variation, afterwards only on demand. Same i18n data
-// as ExerciseSteps.vue (still used by the assessment steps): exercises.<id>.startPosition plus the
+// as the former ExerciseSteps.vue (also opened from the assessment steps): exercises.<id>.startPosition plus the
 // active variation's steps/commonErrors instructionKeys.
 const props = defineProps({
   open: { type: Boolean, default: false },

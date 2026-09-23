@@ -101,7 +101,7 @@ function buildRoutes(overrides = {}) {
     {
       path: "/assessment/:kind(baseline|benchmark)",
       name: "assessment",
-      component: load("assessment", () => import("../views/AssessmentRedirect.vue")),
+      component: load("assessment", () => import("../views/AssessmentView.vue")),
       meta: { layout: "flow", requiresProfile: true },
     },
     { path: "/baseline", redirect: "/assessment/baseline" },

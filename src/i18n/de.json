@@ -351,7 +351,6 @@
   },
   "common": {
     "loading": "Lädt …",
-    "next": "Weiter",
     "back": "Zurück",
     "finish": "Fertig",
     "stepOf": "Schritt {current} von {total}",
@@ -478,7 +477,6 @@
   },
   "baseline": {
     "intro": {
-      "title": "Baseline-Test",
       "text": "Bevor es losgeht, messen wir deine aktuelle Leistung — nicht schätzen. Das dauert nur ein paar Minuten und kann über mehrere Tage verteilt werden.",
       "start": "Baseline-Test starten"
     },
@@ -502,13 +500,11 @@
     "calibration": {
       "estimateHint": "Schätze ein Gewicht, mit dem du ungefähr 8 technisch saubere Wiederholungen bei RIR 2–3 schaffst. Das ist dein Startwert für den Test.",
       "load": "Gewicht je Hantel (kg)",
-      "reps": "Wiederholungen",
       "evaluate": "Satz auswerten",
       "accept": "Übernehmen",
-      "retry": "Nächsten Satz eintragen",
       "accepted": "Last akzeptiert — das ist dein Startgewicht.",
-      "reduce": "Zu schwer. Last um {min}–{max}% reduzieren. Nächster Vorschlag: {next} kg.",
-      "increase": "Noch Luft nach oben. Last um {min}–{max}% erhöhen. Nächster Vorschlag: {next} kg.",
+      "reduce": "Zu schwer. Last um {min}–{max}% reduzieren. Nächster Vorschlag: {next}.",
+      "increase": "Noch Luft nach oben. Last um {min}–{max}% erhöhen. Nächster Vorschlag: {next}.",
       "restLabel": "mind. 3 Minuten Pause"
     },
     "done": {
@@ -898,6 +894,38 @@
       "reps": "{reps} Wdh",
       "nextVariation": "Neue Variante",
       "bmi": "BMI {bmi}"
+    }
+  },
+  "assessment": {
+    "title": {
+      "baseline": "Baseline-Test",
+      "benchmark": "4-Wochen-Benchmark"
+    },
+    "benchmarkIntro": {
+      "text": "Vergleichstest · alle 4 Wochen · gleiche 7 Übungen"
+    },
+    "hub": {
+      "progress": "Fertig {done} von {total}",
+      "continue": "Fortsetzen",
+      "startedOn": "Begonnen am {date} · dein Zwischenstand ist gespeichert.",
+      "anyOrder": "Beliebige Reihenfolge — du kannst jederzeit unterbrechen.",
+      "finishBaseline": "Abschließen & Plan erstellen",
+      "finishBenchmark": "Abschließen"
+    },
+    "tile": {
+      "open": "Offen",
+      "resultReps": "{reps} Wdh",
+      "resultSet": "{load} × {reps} · RIR {rir}"
+    },
+    "step": {
+      "save": "Ergebnis speichern"
+    },
+    "done": {
+      "pushups": "Liegestütze",
+      "pullups": "Klimmzüge",
+      "bench": "KH-Bankdrücken",
+      "repsUnit": "Wdh",
+      "toToday": "Zu Heute"
     }
   }
 }

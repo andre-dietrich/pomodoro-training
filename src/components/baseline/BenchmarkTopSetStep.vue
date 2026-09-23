@@ -1,19 +1,22 @@
 <script setup>
 import { ref } from "vue";
-import ExerciseSteps from "../ExerciseSteps.vue";
-import RirPicker from "../RirPicker.vue";
+import AssessmentStepHeader from "../assessment/AssessmentStepHeader.vue";
+import SetInputFields from "../SetInputFields.vue";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 
+// Benchmark (README §19/§35.6): ein schwerer Top-Satz je Hantelübung, 6-10 Wdh bei ~RIR 1.
+// Vorbelegung: das im Entwurf gespeicherte Ergebnis, sonst die zuletzt geloggte Last je Hantel.
 const props = defineProps({
   exercise: { type: Object, required: true },
   suggestedLoad: { type: Number, default: null },
+  equipment: { type: Object, default: null },
+  initial: { type: Object, default: null },
 });
 const emit = defineEmits(["next"]);
 
-const load = ref(props.suggestedLoad);
-const reps = ref(8);
-const rir = ref(1);
+const load = ref(props.initial?.load_each_kg ?? props.suggestedLoad);
+const reps = ref(props.initial?.reps ?? 8);
+const rir = ref(props.initial?.rir ?? 1);
 
 function next() {
   emit("next", {
@@ -27,39 +30,25 @@ function next() {
 </script>
 
 <template>
-  <h1>{{ $t(`exercises.${exercise.id}.name`) }}</h1>
-  <ExerciseSteps :exercise="exercise" />
-  <p>{{ $t("benchmark.topSetInstructions") }}</p>
+  <div class="flex flex-col gap-6">
+    <AssessmentStepHeader
+      :title="$t(`exercises.${exercise.id}.name`)"
+      :description="$t('benchmark.topSetInstructions')"
+      :exercise="exercise"
+    />
 
-  <form class="form" @submit.prevent="next">
-    <label>
-      {{ $t("baseline.calibration.load") }}
-      <Input v-model.number="load" name="topset_load" type="number" step="0.5" min="0" required />
-    </label>
-    <label>
-      {{ $t("baseline.calibration.reps") }}
-      <Input v-model.number="reps" name="topset_reps" type="number" min="1" max="20" required />
-    </label>
-    <RirPicker v-model="rir" />
+    <SetInputFields
+      v-model:load="load"
+      v-model:reps="reps"
+      v-model:rir="rir"
+      :equipment="equipment"
+      load-label-key="baseline.calibration.load"
+      :target-rir="1"
+      :target-reps="[6, 10]"
+    />
 
-    <Button type="submit" :disabled="rir == null">{{ $t("common.next") }}</Button>
-  </form>
+    <Button type="button" size="lg" class="w-full" :disabled="load == null || rir == null" @click="next">
+      {{ $t("assessment.step.save") }}
+    </Button>
+  </div>
 </template>
-
-<style scoped>
-.form {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  margin-top: var(--space-4);
-}
-
-label {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  font-size: 0.9rem;
-  color: var(--color-text-muted);
-}
-
-</style>

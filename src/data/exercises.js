@@ -6,7 +6,7 @@ function steps(exerciseId, count) {
 }
 
 // Batch 10 (Mockup-Brief 2026-08-28, Trainer-Content): technique errors, same list-shape as
-// steps() so ExerciseSteps.vue can render them identically. startPosition is a single string per
+// steps() so training/ExerciseSheet.vue can render them identically. startPosition is a single string per
 // exercise (exercises.<id>.startPosition), read directly via exercise.id in the component - no
 // data-model field needed for it.
 function commonErrors(exerciseId, count) {

@@ -22,7 +22,7 @@ const instance = getCurrentInstance();
 // has its own multi-step "back" that isn't route navigation) has no way to reach this bar's button
 // through props. `flowLayoutStepBack` is provided here and injected by that child: while it holds a
 // function, the bar shows ChevronLeft and clicking it calls that function INSTEAD of the default
-// close/navigate behaviour; a child that never injects it (TrainingView, AssessmentRedirect) leaves
+// close/navigate behaviour; a child that never injects it (TrainingView) leaves
 // it null and sees the exact previous behaviour (X, `back` prop, `close` emit).
 const stepBack = ref(null);
 provide("flowLayoutStepBack", stepBack);

@@ -351,7 +351,6 @@
   },
   "common": {
     "loading": "Loading…",
-    "next": "Next",
     "back": "Back",
     "finish": "Finish",
     "stepOf": "Step {current} of {total}",
@@ -478,7 +477,6 @@
   },
   "baseline": {
     "intro": {
-      "title": "Baseline Test",
       "text": "Before we start, we measure your current performance — not estimate it. This takes only a few minutes and can be spread across several days.",
       "start": "Start baseline test"
     },
@@ -502,13 +500,11 @@
     "calibration": {
       "estimateHint": "Estimate a weight you think you can lift for about 8 technically clean reps at RIR 2–3. That's your starting point for the test.",
       "load": "Weight per dumbbell (kg)",
-      "reps": "Repetitions",
       "evaluate": "Evaluate set",
       "accept": "Accept",
-      "retry": "Log next set",
       "accepted": "Load accepted — this is your starting weight.",
-      "reduce": "Too heavy. Reduce load by {min}–{max}%. Next suggestion: {next} kg.",
-      "increase": "Still room to grow. Increase load by {min}–{max}%. Next suggestion: {next} kg.",
+      "reduce": "Too heavy. Reduce load by {min}–{max}%. Next suggestion: {next}.",
+      "increase": "Still room to grow. Increase load by {min}–{max}%. Next suggestion: {next}.",
       "restLabel": "at least 3 minutes rest"
     },
     "done": {
@@ -898,6 +894,38 @@
       "reps": "{reps} reps",
       "nextVariation": "New variation",
       "bmi": "BMI {bmi}"
+    }
+  },
+  "assessment": {
+    "title": {
+      "baseline": "Baseline test",
+      "benchmark": "4-week benchmark"
+    },
+    "benchmarkIntro": {
+      "text": "Comparison test · every 4 weeks · same 7 exercises"
+    },
+    "hub": {
+      "progress": "Done {done} of {total}",
+      "continue": "Continue",
+      "startedOn": "Started {date} · your progress is saved.",
+      "anyOrder": "Any order — you can stop at any time.",
+      "finishBaseline": "Finish & build plan",
+      "finishBenchmark": "Finish"
+    },
+    "tile": {
+      "open": "Open",
+      "resultReps": "{reps} reps",
+      "resultSet": "{load} × {reps} · RIR {rir}"
+    },
+    "step": {
+      "save": "Save result"
+    },
+    "done": {
+      "pushups": "Push-ups",
+      "pullups": "Pull-ups",
+      "bench": "DB bench press",
+      "repsUnit": "reps",
+      "toToday": "Go to Today"
     }
   }
 }

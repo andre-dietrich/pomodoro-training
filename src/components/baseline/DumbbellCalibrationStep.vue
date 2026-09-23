@@ -1,27 +1,36 @@
 <script setup>
 import { ref } from "vue";
+import { useI18n } from "vue-i18n";
+import { formatKg } from "../../lib/format.js";
 import { evaluateCalibrationAttempt, nextCalibrationLoad } from "../../domain/baseline.js";
-import ExerciseSteps from "../ExerciseSteps.vue";
-import RirPicker from "../RirPicker.vue";
+import { CALIBRATION_REST_SECONDS } from "../../domain/assessment.js";
+import AssessmentStepHeader from "../assessment/AssessmentStepHeader.vue";
+import SetInputFields from "../SetInputFields.vue";
 import RestTimer from "../training/RestTimer.vue";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Card } from "@/components/ui/card";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { CircleCheck, Info, TriangleAlert } from "@lucide/vue";
+
+// README §17.1 Startgewichtssuche: Probesatz mit Ziel 8 Wdh -> evaluateCalibrationAttempt entscheidet
+// ACCEPT / REDUCE / INCREASE; bei einer Anpassung folgt die nächste Last (auf Hantelschritte
+// gerundet) nach mindestens 3 Minuten Pause (RestTimer, kein Timer bei ACCEPT).
+const TARGET_REPS = 8;
 
 const props = defineProps({
   exercise: { type: Object, required: true },
   equipment: { type: Object, required: true },
+  initial: { type: Object, default: null },
 });
 const emit = defineEmits(["next"]);
 
-const candidateLoad = ref(null);
-const reps = ref(null);
+const { locale } = useI18n();
+
+const candidateLoad = ref(props.initial?.load_each_kg ?? null);
+const reps = ref(TARGET_REPS);
 const rir = ref(null);
 const feedback = ref(null);
 const accepted = ref(false);
-// README §17.1: mind. 3 Minuten Pause zwischen zwei Kalibrierungsversuchen, kein Timer bei ACCEPT.
 const resting = ref(false);
-const REST_SECONDS = 180;
 
 function evaluate() {
   const attempt = evaluateCalibrationAttempt({ reps: reps.value, rir: rir.value });
@@ -34,17 +43,14 @@ function evaluate() {
 
   const next = nextCalibrationLoad(candidateLoad.value, attempt, props.equipment);
   feedback.value = {
+    action: attempt.action,
     key: attempt.action === "REDUCE" ? "baseline.calibration.reduce" : "baseline.calibration.increase",
-    params: { min: attempt.percentRange[0], max: attempt.percentRange[1], next },
+    params: { min: attempt.percentRange[0], max: attempt.percentRange[1], next: formatKg(next, locale.value) },
   };
   candidateLoad.value = next;
-  reps.value = null;
+  reps.value = TARGET_REPS;
   rir.value = null;
   resting.value = true;
-}
-
-function endRest() {
-  resting.value = false;
 }
 
 function accept() {
@@ -59,66 +65,49 @@ function accept() {
 </script>
 
 <template>
-  <h1>{{ $t(`exercises.${exercise.id}.name`) }}</h1>
-  <ExerciseSteps :exercise="exercise" />
+  <div class="flex flex-col gap-6">
+    <AssessmentStepHeader :title="$t(`exercises.${exercise.id}.name`)" :exercise="exercise" />
 
-  <form v-if="!accepted && !resting" class="form" @submit.prevent="evaluate">
-    <p v-if="!feedback" class="hint">{{ $t("baseline.calibration.estimateHint") }}</p>
-    <label>
-      {{ $t("baseline.calibration.load") }}
-      <Input v-model.number="candidateLoad" name="calibration_load" type="number" step="0.5" min="0" required />
-    </label>
-    <label>
-      {{ $t("baseline.calibration.reps") }}
-      <Input v-model.number="reps" name="calibration_reps" type="number" min="0" max="50" required />
-    </label>
-    <RirPicker v-model="rir" />
+    <Alert v-if="feedback" :variant="feedback.action === 'REDUCE' ? 'warning' : 'info'">
+      <template #icon>
+        <TriangleAlert v-if="feedback.action === 'REDUCE'" />
+        <Info v-else />
+      </template>
+      <AlertDescription>{{ $t(feedback.key, feedback.params) }}</AlertDescription>
+    </Alert>
 
-    <Card v-if="feedback" class="feedback">{{ $t(feedback.key, feedback.params) }}</Card>
+    <template v-if="resting">
+      <p class="text-center text-sm text-muted-foreground">{{ $t("baseline.calibration.restLabel") }}</p>
+      <RestTimer :seconds="CALIBRATION_REST_SECONDS" @done="resting = false" />
+    </template>
 
-    <Button type="submit" :disabled="rir == null">{{ $t("baseline.calibration.evaluate") }}</Button>
-  </form>
+    <template v-else-if="accepted">
+      <Alert variant="success">
+        <template #icon><CircleCheck /></template>
+        <AlertDescription>{{ $t("baseline.calibration.accepted") }}</AlertDescription>
+      </Alert>
+      <Button type="button" size="lg" class="w-full" @click="accept">{{ $t("baseline.calibration.accept") }}</Button>
+    </template>
 
-  <template v-else-if="resting">
-    <Card class="feedback">{{ $t(feedback.key, feedback.params) }}</Card>
-    <p class="hint">{{ $t("baseline.calibration.restLabel") }}</p>
-    <RestTimer :seconds="REST_SECONDS" @done="endRest" />
-  </template>
+    <template v-else>
+      <Alert v-if="!feedback" variant="info">
+        <template #icon><Info /></template>
+        <AlertDescription>{{ $t("baseline.calibration.estimateHint") }}</AlertDescription>
+      </Alert>
 
-  <template v-else>
-    <Card class="feedback feedback--accepted">{{ $t("baseline.calibration.accepted") }}</Card>
-    <Button type="button" class="mt-4" @click="accept">{{ $t("baseline.calibration.accept") }}</Button>
-  </template>
+      <SetInputFields
+        v-model:load="candidateLoad"
+        v-model:reps="reps"
+        v-model:rir="rir"
+        :equipment="equipment"
+        load-label-key="baseline.calibration.load"
+        :target-rir="2"
+        :target-reps="[TARGET_REPS, TARGET_REPS]"
+      />
+
+      <Button type="button" size="lg" class="w-full" :disabled="candidateLoad == null || rir == null" @click="evaluate">
+        {{ $t("baseline.calibration.evaluate") }}
+      </Button>
+    </template>
+  </div>
 </template>
-
-<style scoped>
-.form {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  margin-top: var(--space-4);
-}
-
-label {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  font-size: 0.9rem;
-  color: var(--color-text-muted);
-}
-
-.hint {
-  font-size: 0.85rem;
-  color: var(--color-text-muted);
-}
-
-.feedback {
-  padding: var(--space-3);
-}
-
-.feedback--accepted {
-  border-color: var(--color-success);
-  color: var(--color-success);
-  margin-top: var(--space-4);
-}
-</style>

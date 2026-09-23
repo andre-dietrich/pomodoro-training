@@ -1,27 +1,31 @@
 <script setup>
 import { ref, computed } from "vue";
 import { interpretPullupBaseline } from "../../domain/baseline.js";
+import { EXERCISES } from "../../data/exercises.js";
+import AssessmentStepHeader from "../assessment/AssessmentStepHeader.vue";
+import Stepper from "../Stepper.vue";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Card } from "@/components/ui/card";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Info } from "@lucide/vue";
 
+// README §14 / §19 Punkt 3: Klimmzug-Maximum (Obergriff, ohne Zusatzlast/Assistenz).
+const props = defineProps({
+  initial: { type: Object, default: null },
+});
 const emit = defineEmits(["next"]);
 
-const reps = ref(null);
+const exercise = EXERCISES.find((e) => e.id === "pull_up");
+
+const reps = ref(props.initial?.repetitions ?? 0);
 const submitted = ref(false);
-const result = computed(() => (reps.value != null ? interpretPullupBaseline(reps.value) : null));
 
 const resultKey = computed(() => {
-  if (result.value === "ASSISTED_VARIANT") return "baseline.pullup.resultAssisted";
-  if (result.value === "BODYWEIGHT_LOW_REPS") return "baseline.pullup.resultLowReps";
-  if (result.value === "BODYWEIGHT") return "baseline.pullup.resultBodyweight";
-  if (result.value === "ADDITIONAL_LOAD") return "baseline.pullup.resultAdditionalLoad";
-  return null;
+  const result = interpretPullupBaseline(reps.value);
+  if (result === "ASSISTED_VARIANT") return "baseline.pullup.resultAssisted";
+  if (result === "BODYWEIGHT_LOW_REPS") return "baseline.pullup.resultLowReps";
+  if (result === "BODYWEIGHT") return "baseline.pullup.resultBodyweight";
+  return "baseline.pullup.resultAdditionalLoad";
 });
-
-function evaluate() {
-  submitted.value = true;
-}
 
 function next() {
   emit("next", { grip: "pronated", assistance: null, additional_load_kg: 0, repetitions: reps.value });
@@ -29,41 +33,24 @@ function next() {
 </script>
 
 <template>
-  <h1>{{ $t("baseline.pullup.title") }}</h1>
-  <p>{{ $t("baseline.pullup.instructions") }}</p>
+  <div class="flex flex-col gap-6">
+    <AssessmentStepHeader
+      :title="$t('baseline.pullup.title')"
+      :description="$t('baseline.pullup.instructions')"
+      :exercise="exercise"
+      variation-id="pronated"
+    />
 
-  <form class="form" @submit.prevent="evaluate">
-    <label>
-      {{ $t("baseline.pullup.reps") }}
-      <Input v-model.number="reps" name="pullup_reps" type="number" min="0" max="100" required />
-    </label>
-    <Button type="submit">{{ $t("baseline.calibration.evaluate") }}</Button>
-  </form>
+    <Stepper v-model="reps" :min="0" :max="100" :label="$t('baseline.pullup.reps')" />
 
-  <template v-if="submitted && resultKey">
-    <Card class="result">{{ $t(resultKey) }}</Card>
-    <Button type="button" class="mt-4" @click="next">{{ $t("common.next") }}</Button>
-  </template>
+    <Alert v-if="submitted" variant="info">
+      <template #icon><Info /></template>
+      <AlertDescription>{{ $t(resultKey) }}</AlertDescription>
+    </Alert>
+
+    <Button v-if="!submitted" type="button" size="lg" class="w-full" @click="submitted = true">
+      {{ $t("baseline.calibration.evaluate") }}
+    </Button>
+    <Button v-else type="button" size="lg" class="w-full" @click="next">{{ $t("assessment.step.save") }}</Button>
+  </div>
 </template>
-
-<style scoped>
-.form {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  margin-top: var(--space-4);
-}
-
-label {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  font-size: 0.9rem;
-  color: var(--color-text-muted);
-}
-
-.result {
-  margin-top: var(--space-4);
-  padding: var(--space-3);
-}
-</style>

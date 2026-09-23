@@ -1,6 +1,6 @@
 <script setup>
 // App-Composite (§3.4), restyled for Task 29 (Spec §4.6): dots instead of a progress bar, still
-// shared with BaselineAssistantView.vue/BenchmarkView.vue (unchanged current/total contract). The
+// used by OnboardingView.vue (unchanged current/total contract). The
 // optional `label` lets a caller supply its own translated "Schritt x von y" text (OnboardingView.vue
 // uses `onboarding.step`); every other caller keeps the previous default (`common.stepOf`).
 defineProps({

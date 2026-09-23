@@ -1,26 +1,31 @@
 <script setup>
 import { ref, computed } from "vue";
 import { interpretPushupBaseline } from "../../domain/baseline.js";
+import { EXERCISES } from "../../data/exercises.js";
+import AssessmentStepHeader from "../assessment/AssessmentStepHeader.vue";
+import Stepper from "../Stepper.vue";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Card } from "@/components/ui/card";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Info } from "@lucide/vue";
 
+// README §13 / §19 Punkt 2: Liegestütz-Maximum (Standardvariante bis zum technischen Versagen).
+// `initial` = bereits im Entwurf gespeichertes Ergebnis, wenn die Kachel erneut geöffnet wird.
+const props = defineProps({
+  initial: { type: Object, default: null },
+});
 const emit = defineEmits(["next"]);
 
-const reps = ref(null);
+const exercise = EXERCISES.find((e) => e.id === "push_up");
+
+const reps = ref(props.initial?.repetitions ?? 0);
 const submitted = ref(false);
-const result = computed(() => (reps.value != null ? interpretPushupBaseline(reps.value) : null));
 
 const resultKey = computed(() => {
-  if (result.value === "EASIER_VARIANT") return "baseline.pushup.resultEasier";
-  if (result.value === "SUITABLE") return "baseline.pushup.resultSuitable";
-  if (result.value === "HARDER_VARIANT_OR_LOAD") return "baseline.pushup.resultHarder";
-  return null;
+  const result = interpretPushupBaseline(reps.value);
+  if (result === "EASIER_VARIANT") return "baseline.pushup.resultEasier";
+  if (result === "SUITABLE") return "baseline.pushup.resultSuitable";
+  return "baseline.pushup.resultHarder";
 });
-
-function evaluate() {
-  submitted.value = true;
-}
 
 function next() {
   emit("next", { variant: "standard", repetitions: reps.value, technical_failure: true });
@@ -28,41 +33,24 @@ function next() {
 </script>
 
 <template>
-  <h1>{{ $t("baseline.pushup.title") }}</h1>
-  <p>{{ $t("baseline.pushup.instructions") }}</p>
+  <div class="flex flex-col gap-6">
+    <AssessmentStepHeader
+      :title="$t('baseline.pushup.title')"
+      :description="$t('baseline.pushup.instructions')"
+      :exercise="exercise"
+      variation-id="standard"
+    />
 
-  <form class="form" @submit.prevent="evaluate">
-    <label>
-      {{ $t("baseline.pushup.reps") }}
-      <Input v-model.number="reps" name="pushup_reps" type="number" min="0" max="200" required />
-    </label>
-    <Button type="submit">{{ $t("baseline.calibration.evaluate") }}</Button>
-  </form>
+    <Stepper v-model="reps" :min="0" :max="200" :label="$t('baseline.pushup.reps')" />
 
-  <template v-if="submitted && resultKey">
-    <Card class="result">{{ $t(resultKey) }}</Card>
-    <Button type="button" class="mt-4" @click="next">{{ $t("common.next") }}</Button>
-  </template>
+    <Alert v-if="submitted" variant="info">
+      <template #icon><Info /></template>
+      <AlertDescription>{{ $t(resultKey) }}</AlertDescription>
+    </Alert>
+
+    <Button v-if="!submitted" type="button" size="lg" class="w-full" @click="submitted = true">
+      {{ $t("baseline.calibration.evaluate") }}
+    </Button>
+    <Button v-else type="button" size="lg" class="w-full" @click="next">{{ $t("assessment.step.save") }}</Button>
+  </div>
 </template>
-
-<style scoped>
-.form {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  margin-top: var(--space-4);
-}
-
-label {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  font-size: 0.9rem;
-  color: var(--color-text-muted);
-}
-
-.result {
-  margin-top: var(--space-4);
-  padding: var(--space-3);
-}
-</style>
