@@ -4,7 +4,9 @@ import { cva } from "class-variance-authority";
 import { TabsList } from "reka-ui";
 import { cn } from "@/lib/utils";
 
-const tabsListVariants = cva("inline-flex items-center text-muted-foreground", {
+// "group" + "data-variant" let TabsTrigger style itself per-variant via group-data-[variant=...]
+// without callers having to repeat the variant on every trigger.
+const tabsListVariants = cva("group inline-flex items-center text-muted-foreground", {
   variants: {
     variant: {
       default: "justify-center rounded-lg bg-muted p-1",
@@ -35,6 +37,7 @@ const delegatedProps = reactiveOmit(props, "class", "variant");
 <template>
   <TabsList
     v-bind="delegatedProps"
+    :data-variant="variant"
     :class="cn(tabsListVariants({ variant }), props.class)"
   >
     <slot />

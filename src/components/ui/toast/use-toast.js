@@ -19,15 +19,17 @@ function remove(id) {
   if (index !== -1) state.toasts.splice(index, 1);
 }
 
-/** Marks a toast (or, with no id, all toasts) closed, then removes it once its exit transition
- * would have finished. */
+/** Marks a toast (or, with no id, all currently-queued toasts) closed, then removes exactly those
+ * toasts once their exit transition would have finished. Captures the target ids up front so a
+ * toast queued during the REMOVE_DELAY_MS window (e.g. from another dismiss(), or a fresh toast())
+ * is never swept up by this call's delayed removal. */
 function dismiss(id) {
+  const ids = id === undefined ? state.toasts.map((t) => t.id) : [id];
   state.toasts.forEach((t) => {
-    if (id === undefined || t.id === id) t.open = false;
+    if (ids.includes(t.id)) t.open = false;
   });
   setTimeout(() => {
-    if (id === undefined) state.toasts.splice(0, state.toasts.length);
-    else remove(id);
+    ids.forEach(remove);
   }, REMOVE_DELAY_MS);
 }
 
