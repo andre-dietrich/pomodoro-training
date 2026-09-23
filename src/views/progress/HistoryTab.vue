@@ -6,6 +6,7 @@
 // die "* kein README-Zielwert"-Fußnote sind ersatzlos entfallen (§3.1/§4.8 - Adherence lebt jetzt
 // nur noch in Übersicht, Hard-Sets-Jargon ist getilgt).
 import { ref, onMounted, computed } from "vue";
+import { useI18n } from "vue-i18n";
 import { ChevronRight } from "@lucide/vue";
 import { useEquipmentStore } from "../../stores/equipment.js";
 import { useProfileStore } from "../../stores/profile.js";
@@ -28,6 +29,7 @@ import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
 
+const { t } = useI18n();
 const equipmentStore = useEquipmentStore();
 const profileStore = useProfileStore();
 const trainingLog = useTrainingLogStore();
@@ -112,7 +114,12 @@ const currentRollingAverage = computed(() =>
 // ---- Wochensätze ----------------------------------------------------------------------------
 
 const weeklySetCounts = computed(() => getWeeklySetCounts(filteredSetLogs.value));
-const weeklySetBars = computed(() => weeklySetCounts.value.map((w) => ({ label: w.week.slice(6), value: w.sets })));
+const weeklySetBars = computed(() =>
+  weeklySetCounts.value.map((w) => ({
+    label: t("progress.history.weekLabel", { n: Number(w.week.slice(6)) }),
+    value: w.sets,
+  })),
+);
 
 const weeklySetsSheetOpen = ref(false);
 // Aktuelle Kalenderwoche nach Bewegungsmuster - dieselbe Quelle wie Übersicht/Athletenmodell

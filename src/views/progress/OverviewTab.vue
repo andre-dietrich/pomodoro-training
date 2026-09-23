@@ -171,10 +171,10 @@ const topRecords = computed(() => sortedRecords.value.slice(0, 3));
   <div class="flex flex-col gap-5">
     <template v-if="loading">
       <Skeleton class="h-52 w-full rounded-xl" />
-      <div class="grid grid-cols-3 gap-2">
+      <div class="grid grid-cols-2 gap-2 sm:grid-cols-3">
         <Skeleton class="h-20 rounded-xl" />
         <Skeleton class="h-20 rounded-xl" />
-        <Skeleton class="h-20 rounded-xl" />
+        <Skeleton class="col-span-2 h-20 rounded-xl sm:col-span-1" />
       </div>
       <Skeleton class="h-32 w-full rounded-xl" />
       <span class="sr-only">{{ $t("common.loading") }}</span>
@@ -223,7 +223,7 @@ const topRecords = computed(() => sortedRecords.value.slice(0, 3));
         </CardContent>
       </Card>
 
-      <div class="grid grid-cols-3 gap-2">
+      <div class="grid grid-cols-2 gap-2 sm:grid-cols-3">
         <StatTile
           v-if="strongestImprovement"
           :label="$t('progress.overview.strongestImprovement')"
@@ -238,6 +238,7 @@ const topRecords = computed(() => sortedRecords.value.slice(0, 3));
           :delta-text="bodyWeightTile.deltaText"
         />
         <StatTile
+          :class="strongestImprovement ? 'col-span-2 sm:col-span-1' : ''"
           :label="$t('progress.overview.activeSince')"
           :value="activeSinceTile.value"
           :delta-text="activeSinceTile.sublabel"

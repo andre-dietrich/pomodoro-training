@@ -98,6 +98,14 @@ const repsAriaLabel = computed(() =>
 // ---- Bestwerte (ganze Historie) -----------------------------------------------------------------
 
 const records = computed(() => getPersonalRecords(props.allSetLogs)[props.exercise.id] ?? null);
+// "Höchstes Gewicht" is the raw per-implement weight (unlike the doubled "Bestes geschätztes
+// Maximum" above it) - for external_each_hand exercises that's per dumbbell, not the total of
+// both, so the label says so explicitly instead of implying a total (fix round 1 finding 3).
+const maxWeightLabelKey = computed(() =>
+  props.exercise.load_mode === "external_each_hand"
+    ? "progress.history.bestValues.maxWeightPerHand"
+    : "progress.history.bestValues.maxWeight",
+);
 
 const defaultTab = computed(() => (isLoadExercise.value ? "max" : "reps"));
 </script>
@@ -108,7 +116,7 @@ const defaultTab = computed(() => (isLoadExercise.value ? "max" : "reps"));
       <h3 class="text-base font-semibold">{{ exerciseName }}</h3>
 
       <Tabs :default-value="defaultTab">
-        <TabsList variant="pills">
+        <TabsList variant="pills" class="flex-wrap gap-y-2">
           <TabsTrigger v-if="isLoadExercise" value="max">{{ $t("progress.history.tabs.max") }}</TabsTrigger>
           <TabsTrigger value="reps">{{ $t("progress.history.tabs.reps") }}</TabsTrigger>
           <TabsTrigger value="best">{{ $t("progress.history.tabs.best") }}</TabsTrigger>
@@ -135,7 +143,7 @@ const defaultTab = computed(() => (isLoadExercise.value ? "max" : "reps"));
         <TabsContent value="best" class="flex flex-col gap-1">
           <template v-if="records">
             <div v-if="records.maxLoadKg != null" class="flex items-center justify-between gap-2 py-1.5">
-              <span class="text-sm text-muted-foreground">{{ $t("progress.history.bestValues.maxWeight") }}</span>
+              <span class="text-sm text-muted-foreground">{{ $t(maxWeightLabelKey) }}</span>
               <span class="metric-value shrink-0 text-sm">
                 {{ formatKg(records.maxLoadKg, locale) }} ·
                 {{ formatDate(dateFromStr(records.maxLoadDate), locale, { style: "short" }) }}

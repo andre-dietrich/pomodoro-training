@@ -308,6 +308,7 @@
       },
       "bestValues": {
         "maxWeight": "Höchstes Gewicht",
+        "maxWeightPerHand": "Höchstes Gewicht (je Hantel)",
         "maxEstimate": "Bestes geschätztes Maximum",
         "maxReps": "Meiste Wiederholungen"
       },
@@ -318,6 +319,7 @@
           "water": "Wasser"
         }
       },
+      "weekLabel": "KW {n}",
       "weeklySets": {
         "title": "Wochensätze",
         "byPattern": "Nach Bewegungsmuster",

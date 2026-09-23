@@ -308,6 +308,7 @@
       },
       "bestValues": {
         "maxWeight": "Highest weight",
+        "maxWeightPerHand": "Highest weight (per dumbbell)",
         "maxEstimate": "Best estimated max",
         "maxReps": "Most repetitions"
       },
@@ -318,6 +319,7 @@
           "water": "Water"
         }
       },
+      "weekLabel": "W {n}",
       "weeklySets": {
         "title": "Weekly sets",
         "byPattern": "By movement pattern",
