@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   estimatedOneRepMax,
+  estimatedOneRepMaxRirAdjusted,
   relativeStrength,
   volumeLoad,
   bmi,
@@ -44,4 +45,30 @@ test("trendConfidence: <4 Punkte -> LOW, 4-7 -> MEDIUM, >=8 -> HIGH (§52)", () 
   assert.equal(trendConfidence(4), "MEDIUM");
   assert.equal(trendConfidence(7), "MEDIUM");
   assert.equal(trendConfidence(8), "HIGH");
+});
+
+test("estimatedOneRepMaxRirAdjusted: rir <= 3 nutzt die RIR-adjustierte Schätzung (§38)", () => {
+  const result = estimatedOneRepMaxRirAdjusted(40, 8, 2);
+  assert.ok(Math.abs(result - 40 * (1 + (8 + 2) / 30)) < 1e-9, `got ${result}`);
+});
+
+test("estimatedOneRepMaxRirAdjusted: rir > 3 fällt auf das normale e1RM zurück, RIR wird nicht in Wdh umgerechnet (§38)", () => {
+  const result = estimatedOneRepMaxRirAdjusted(40, 8, 4);
+  assert.equal(result, estimatedOneRepMax(40, 8));
+});
+
+test("trendConfidence mit scatterRatio: n>=8 und geringe Streuung (<=0,04) -> HIGH", () => {
+  assert.equal(trendConfidence(9, 0.02), "HIGH");
+});
+
+test("trendConfidence mit scatterRatio: viele Punkte aber hohe Streuung -> MEDIUM", () => {
+  assert.equal(trendConfidence(9, 0.1), "MEDIUM");
+});
+
+test("trendConfidence mit scatterRatio: zu wenige Punkte -> LOW unabhängig von der Streuung", () => {
+  assert.equal(trendConfidence(3, 0), "LOW");
+});
+
+test("trendConfidence ohne scatterRatio bleibt unverändert", () => {
+  assert.equal(trendConfidence(9), "HIGH");
 });
