@@ -7,10 +7,10 @@ import { useEquipmentStore } from "../stores/equipment.js";
 import { usePlanStore } from "../stores/plan.js";
 import { useTrainingLogStore } from "../stores/trainingLog.js";
 import { loadBenchmarksOrRedirect } from "../router/index.js";
-import { getDayType, getTargetForExercise, getSetsPerBlock } from "../domain/planGenerator.js";
+import { getDayType, getTargetForExercise, getSetsPerBlock, BASE_SETS_PER_BLOCK } from "../domain/planGenerator.js";
 import { getRecommendedLoad, groupSetLogsIntoExposures, resolveStartingLoadKg } from "../domain/loadRecommendation.js";
 import { getRampUpSets } from "../domain/warmup.js";
-import { evaluateExercise, isValidSet, chooseNextDifficultyVariation } from "../domain/progression.js";
+import { evaluateExercise, isValidSet, chooseNextDifficultyVariation, resolveCurrentVariation } from "../domain/progression.js";
 import {
   isDeloadActiveForExercise,
   getDeloadReasonForExercise,
@@ -31,8 +31,6 @@ import SafetyBanner from "../components/SafetyBanner.vue";
 import PointsToast from "../components/gamification/PointsToast.vue";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-
-const BASE_SETS_PER_BLOCK = 2;
 
 const { t } = useI18n();
 const route = useRoute();
@@ -115,20 +113,6 @@ let newLogs = [];
 // reused in finish() so the done-screen "next load" preview also covers the bodyweight_ladder +
 // added-weight path (which progresses added_load_kg exactly like a "load" exercise, see below).
 let hasAddedWeightEquipment = false;
-
-// §31: which variation was trained last (any session, any variation) - defaults to the "base" rung
-// (rank 2, not necessarily id "base" - some exercises kept their pre-ladder id like "standard"/
-// "pronated" for that rung, difficulty_rank is the only reliable ordering key, see exercises.js)
-// if this exercise has never been logged before. No-op for exercises with only one variation.
-function resolveCurrentVariation(ex, setLogs) {
-  if (ex.variations.length === 1) return ex.variations[0];
-  const last = [...setLogs].sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp))[0];
-  return (
-    ex.variations.find((v) => v.id === last?.variation_id) ??
-    ex.variations.find((v) => v.difficulty_rank === 2) ??
-    ex.variations[0]
-  );
-}
 
 const loadLabelKey = computed(() => {
   if (!exercise.value) return "training.load";

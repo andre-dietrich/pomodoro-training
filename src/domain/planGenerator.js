@@ -16,6 +16,10 @@ export function getDayType(date) {
   return DAY_TYPE_BY_WEEKDAY[date.getDay()] ?? null;
 }
 
+// Default working sets per micro-workout block before any §55 deload reduction - shared by
+// TodayView.vue (target-reps preview) and TrainingView.vue (actual set count).
+export const BASE_SETS_PER_BLOCK = 2;
+
 const DAY_A_EXERCISE_IDS = [
   "dumbbell_bench_press",
   "pull_up",

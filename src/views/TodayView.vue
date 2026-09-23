@@ -5,10 +5,10 @@ import { useRouter } from "vue-router";
 import { useProfileStore } from "../stores/profile.js";
 import { useEquipmentStore } from "../stores/equipment.js";
 import { usePlanStore } from "../stores/plan.js";
+import { useTrainingLogStore } from "../stores/trainingLog.js";
 import { loadBenchmarksOrRedirect } from "../router/index.js";
-import { getAll, put } from "../db/index.js";
 import { EXERCISES } from "../data/exercises.js";
-import { getDayType, getTargetForExercise, getSetsPerBlock } from "../domain/planGenerator.js";
+import { getDayType, getTargetForExercise, getSetsPerBlock, BASE_SETS_PER_BLOCK } from "../domain/planGenerator.js";
 import { isBenchmarkDue } from "../domain/benchmark.js";
 import {
   isDeloadActiveForExercise,
@@ -31,13 +31,12 @@ import StreakMilestoneBadge from "../components/gamification/StreakMilestoneBadg
 import ProgressRing from "../components/ProgressRing.vue";
 import { Button } from "@/components/ui/button";
 
-const BASE_SETS_PER_BLOCK = 2;
-
 const { t, locale } = useI18n();
 const router = useRouter();
 const profileStore = useProfileStore();
 const equipmentStore = useEquipmentStore();
 const planStore = usePlanStore();
+const trainingLog = useTrainingLogStore();
 
 const loading = ref(true);
 const lastPerformance = ref(null);
@@ -123,11 +122,13 @@ onMounted(async () => {
     await equipmentStore.load();
     await planStore.loadToday(equipmentStore.data);
 
-    const recoveryLogs = await getAll("recoveryLogs");
-    todayRecoveryLog.value = recoveryLogs.find((log) => log.date === todayDateStr) ?? null;
+    await trainingLog.load();
+    const recoveryLogs = trainingLog.recoveryLogs;
+    todayRecoveryLog.value = trainingLog.todayRecoveryLog(todayDateStr);
 
     // Unabhängig von nextBlock berechnet - die Streak soll auch an einem Ruhetag sichtbar bleiben.
-    const [setLogs, sessions] = await Promise.all([getAll("setLogs"), getAll("sessions")]);
+    const setLogs = trainingLog.setLogs;
+    const sessions = trainingLog.sessions;
     streakDays.value = getCurrentStreakDays(setLogs, new Date(), recoveryLogs);
     streakPaused.value = isStreakPaused(recoveryLogs, new Date());
     streakMilestone.value = getStreakMilestone(streakDays.value);
@@ -173,7 +174,7 @@ onMounted(async () => {
 
     // Batch-4-Umsetzungsplan Punkt 3: Schnellübersicht-Kacheln, Deltas aus bereits vorhandenen
     // Funktionen (getPersonalRecords, bodyMeasurements) - kein neues Domain-Konzept.
-    const measurements = await getAll("bodyMeasurements");
+    const measurements = trainingLog.bodyMeasurements;
     const personalRecords = getPersonalRecords(setLogs);
     const weekAgo = new Date(weekStart);
     weekAgo.setDate(weekAgo.getDate() - 7);
@@ -258,7 +259,7 @@ function startTraining() {
 }
 
 async function saveRecoveryLog(record) {
-  await put("recoveryLogs", record);
+  await trainingLog.saveRecoveryLog(record);
   todayRecoveryLog.value = record;
 }
 </script>

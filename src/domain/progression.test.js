@@ -7,6 +7,7 @@ import {
   historyNeedsLoadReductionForTechnique,
   isValidSet,
   chooseNextDifficultyVariation,
+  resolveCurrentVariation,
 } from "./progression.js";
 
 const STRENGTH_RULES = { lowerReps: 5, upperReps: 8, targetRir: 2 };
@@ -218,6 +219,30 @@ test("chooseNextDifficultyVariation: Ordering folgt difficulty_rank, nicht Array
     ],
   };
   assert.equal(chooseNextDifficultyVariation(exercise, "regression").id, "base");
+});
+
+function singleVariationExercise() {
+  return { variations: [{ id: "standard", difficulty_rank: 1 }] };
+}
+
+test("resolveCurrentVariation: nur eine Variante -> diese, unabhängig von Logs (§31)", () => {
+  const exercise = singleVariationExercise();
+  assert.equal(resolveCurrentVariation(exercise, []).id, "standard");
+});
+
+test("resolveCurrentVariation: keine Logs -> Rang 2 (Basis-Sprosse der Leiter) (§31)", () => {
+  const exercise = ladderExercise();
+  assert.equal(resolveCurrentVariation(exercise, []).id, "base");
+});
+
+test("resolveCurrentVariation: mit Logs -> die zuletzt trainierte Variante (§31)", () => {
+  const exercise = ladderExercise();
+  const setLogs = [
+    { variation_id: "regression", timestamp: "2026-01-01T00:00:00.000Z" },
+    { variation_id: "progression_1", timestamp: "2026-01-03T00:00:00.000Z" },
+    { variation_id: "base", timestamp: "2026-01-02T00:00:00.000Z" },
+  ];
+  assert.equal(resolveCurrentVariation(exercise, setLogs).id, "progression_1");
 });
 
 test("progressionPercent: READY_TO_PROGRESS -> 100%, progressionPending -> 50%, sonst 0% (§28, Batch 9)", () => {

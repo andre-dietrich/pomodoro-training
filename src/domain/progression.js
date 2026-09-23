@@ -86,3 +86,17 @@ export function progressionPercent(evaluation) {
   if (evaluation.progressionPending) return 50;
   return 0;
 }
+
+// §31: which variation was trained last (any session, any variation) - defaults to the "base" rung
+// (rank 2, not necessarily id "base" - some exercises kept their pre-ladder id like "standard"/
+// "pronated" for that rung, difficulty_rank is the only reliable ordering key, see exercises.js)
+// if this exercise has never been logged before. No-op for exercises with only one variation.
+export function resolveCurrentVariation(ex, setLogs) {
+  if (ex.variations.length === 1) return ex.variations[0];
+  const last = [...setLogs].sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp))[0];
+  return (
+    ex.variations.find((v) => v.id === last?.variation_id) ??
+    ex.variations.find((v) => v.difficulty_rank === 2) ??
+    ex.variations[0]
+  );
+}
