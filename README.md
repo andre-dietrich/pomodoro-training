@@ -3203,7 +3203,8 @@ Klimmzug-Wiederholungen in einer assistierten Variante (`variationRank ≤ 3`) s
 Körpergewichtsvariante vergleichbar und werden auf höchstens `novice` gedeckelt.
 
 `shoulder_accessory`, `core` und `calf` bekommen bewusst **kein** Kraftlevel (`null`) — für diese
-Muster gibt es keinen belastbaren Standard, analog zum Wochenzielmodell (§60).
+Muster gibt es keinen belastbaren Standard für eine Kraftklassifikation (unabhängig davon, ob ein
+Muster im Wochenzielmodell §60 einen Satzumfang-Zielwert hat).
 
 Das Gesamtlevel (`overallLevel`) ist der Median der klassifizierten Bewegungsmuster-Level; bei weniger
 als zwei klassifizierten Mustern bleibt es `null` (keine sinnvolle Gesamtaussage).
@@ -3297,7 +3298,8 @@ Technik-/Lastcheck); Accessory-Übungen bekommen auf keinem Tier ein Warm-up.
 
 ## Zeitbudget (§25)
 
-Jede Stufe bleibt innerhalb des in §25 vorgesehenen Warm-up-Fensters von 30–60 s:
+Jede Stufe bleibt bei ≤ 60 s (§25 nennt 30–60 s nur als Beispielanteil einer Mikroeinheit, keine
+Untergrenze je Tier — MINIMAL liegt mit ~16 s bewusst darunter):
 
 ```text
 geschätzte Sekunden = 2,5 s je Wiederholung + 8 s je Satzwechsel
@@ -3325,9 +3327,14 @@ Guardrail). Ob mehr möglich ist, zeigen weiterhin ausschließlich die normalen 
 | kein Recovery-Log heute | UNKNOWN |
 | Schlafqualität ≤ 2 UND allgemeine Müdigkeit ≥ 4 (heute) | LOW |
 | Muskelkater ≥ 7 (heute, gleiche Schwelle wie Deload §55) | LOW |
-| Gelenkschmerz ≥ 5 (heute, §56) | LOW |
+| Gelenkschmerz ≥ 5 (heute) | LOW |
 | allgemeine Müdigkeit ≥ 4 an ≥ 2 der letzten 3 Logs (§54) | LOW |
 | sonst | NORMAL |
+
+Die Gelenkschmerz-Schwelle bezieht sich auf die 0–10-Skala des Recovery-Logs
+(`joint_pain_0_to_10`), Schwelle 5 = Skalenmitte („spürbar"). Das ist eine eigene, bewusst
+konservativ gewählte Annahme für die Tagesform — nicht dieselbe Skala wie §56 (0–5-Schmerzskala
+beim Satz-Logging während einer Übung, dort bedeutet ≥5 „Übung abbrechen").
 
 ## Wirkung bei LOW
 
