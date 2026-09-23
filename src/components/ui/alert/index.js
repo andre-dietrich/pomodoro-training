@@ -12,7 +12,7 @@ export const alertVariants = cva(
   {
     variants: {
       variant: {
-        info: "border-border bg-surface text-foreground [&>svg]:text-accent",
+        info: "border-border bg-surface text-foreground [&>svg]:text-primary",
         success:
           "border-[var(--color-success)] bg-[color-mix(in_srgb,var(--color-success)_15%,var(--color-surface))] text-[var(--color-success)] shadow-md [&>svg]:text-[var(--color-success)]",
         warning:

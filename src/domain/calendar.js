@@ -19,11 +19,13 @@ export function applyScheduleOverrides(blocks, overrides) {
 // Exported (not just used internally by buildWeekEvents) so CalendarView's day-edit modal (Batch 11)
 // can list a single day's blocks without re-implementing the generateDayPlan/distributeBlocksAcrossWindow/
 // applyScheduleOverrides pipeline.
-export function planForDate(date, equipment, overrides) {
+// `excludedIds` (optional) mirrors planStore.loadToday's exercise-availability exclusions, so a
+// non-today day in Today's week strip counts the same blocks as today's own plan.
+export function planForDate(date, equipment, overrides, excludedIds = []) {
   const dayType = getDayType(date);
   if (!dayType) return [];
 
-  const plan = generateDayPlan({ dayType, equipment });
+  const plan = generateDayPlan({ dayType, equipment, excludedIds });
   const distributed = distributeBlocksAcrossWindow(plan.blocks, DAY_WINDOW);
   const dateStr = toDateStr(date);
   const overridesForDate = overrides.filter((o) => o.date === dateStr);

@@ -44,19 +44,23 @@ button {
   outline-offset: 2px;
 }
 
-h1 {
-  font-size: var(--font-size-2xl);
-  font-weight: var(--font-weight-bold);
-}
+/* Task 22: heading defaults live in Tailwind's `base` layer - unlayered, they outranked every
+   utility class (a `text-xl` on an <h1>, e.g. PageHeader's 28 px title, silently rendered at 40 px). */
+@layer base {
+  h1 {
+    font-size: var(--font-size-2xl);
+    font-weight: var(--font-weight-bold);
+  }
 
-h2 {
-  font-size: var(--font-size-xl);
-  font-weight: var(--font-weight-semibold);
-}
+  h2 {
+    font-size: var(--font-size-xl);
+    font-weight: var(--font-weight-semibold);
+  }
 
-h3 {
-  font-size: var(--font-size-lg);
-  font-weight: var(--font-weight-semibold);
+  h3 {
+    font-size: var(--font-size-lg);
+    font-weight: var(--font-weight-semibold);
+  }
 }
 
 /* Shared "lab report" number treatment for anything showing a metric (load, reps, e1RM, trend).
