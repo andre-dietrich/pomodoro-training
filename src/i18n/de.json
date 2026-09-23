@@ -837,7 +837,8 @@
     "subtitle": {
       "bodyMass": "Körpergewicht · 7-Tage-Mittel",
       "bmi": "BMI · aus deinem Körpergewicht",
-      "e1rm": "Geschätztes Maximum (beide Hanteln)",
+      "e1rm": "Geschätztes Maximum",
+      "e1rmBothHands": "Geschätztes Maximum (beide Hanteln)",
       "reps": "Wiederholungen · {variation}"
     },
     "unitReps": "Wdh",

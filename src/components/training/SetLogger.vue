@@ -38,7 +38,7 @@ const props = defineProps({
   // Last time this exercise was logged - purely cosmetic "Letztes Mal"-line, never a source of
   // safety decisions.
   previousSet: { type: Object, default: null }, // { load, reps, rir } | null
-  // Recent e1RM points (TrainingView's getE1RMTrendPoints), for the inline sparkline.
+  // Recent total-load e1RM points (TrainingView: getE1RMTotalTrendPoints, §37/§41), for the inline sparkline.
   trendPoints: { type: Array, default: () => [] },
   // Task 3: true while TrainingView's onSetSaved is persisting this set - disables the save button so
   // a double-tap can't fire a second save while the first is still in flight.

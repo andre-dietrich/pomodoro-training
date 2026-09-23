@@ -553,3 +553,16 @@ test("getWeeklySetCountsByPattern: unsaubere Technik/Schmerz zählt nicht (§65/
   const counts = getWeeklySetCountsByPattern(setLogs, PATTERN_EXERCISES, weekStart);
   assert.equal(counts.find((c) => c.pattern === "core").sets, 0);
 });
+
+test("getE1RMTotalTrendPoints: Gesamtlast-Basis je load_mode, leer für bodyweight_plus_load (§37/§41)", async () => {
+  const { getE1RMTotalTrendPoints } = await import("./progress.js");
+  const { EXERCISES } = await import("../data/exercises.js");
+  const bench = EXERCISES.find((e) => e.id === "dumbbell_bench_press");
+  const goblet = EXERCISES.find((e) => e.id === "goblet_squat");
+  const pullUp = EXERCISES.find((e) => e.id === "pull_up");
+  const log = (exercise_id) => ({ exercise_id, load_each_kg: 15, reps: 10, timestamp: "2026-06-01T10:00:00.000Z" });
+
+  assert.equal(getE1RMTotalTrendPoints([log("dumbbell_bench_press")], bench)[0].value, 15 * (1 + 10 / 30) * 2);
+  assert.equal(getE1RMTotalTrendPoints([log("goblet_squat")], goblet)[0].value, 15 * (1 + 10 / 30));
+  assert.deepEqual(getE1RMTotalTrendPoints([log("pull_up")], pullUp), []);
+});

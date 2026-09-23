@@ -12,7 +12,7 @@ import { BASE_SETS_PER_BLOCK } from "../domain/planGenerator.js";
 import { getRecommendedLoad, groupSetLogsIntoExposures } from "../domain/loadRecommendation.js";
 import { evaluateExercise, isValidSet } from "../domain/progression.js";
 import {
-  getE1RMTrendPoints,
+  getE1RMTotalTrendPoints,
   getExerciseTrendSlopePerWeek,
   getPersonalRecords,
 } from "../domain/progress.js";
@@ -252,7 +252,7 @@ onMounted(async () => {
     firstExposure.value = existingSetLogs.length === 0;
     const lastLog = plan.lastPerformance;
     previousSet.value = lastLog ? { load: lastLog.load_each_kg, reps: lastLog.reps, rir: lastLog.rir } : null;
-    trendPoints.value = getE1RMTrendPoints(existingSetLogs, exercise.value.id);
+    trendPoints.value = getE1RMTotalTrendPoints(existingSetLogs, exercise.value);
     isEstimatedLoad.value = plan.isEstimatedLoad;
     recommendedLoad = plan.recommendedLoad;
 
@@ -401,9 +401,9 @@ async function finish() {
   finalStatus.value = evaluation.status;
   progressionPending.value = evaluation.progressionPending;
 
-  // §50/§92: derselbe Trend wie in ProgressView, aber inkl. der gerade geloggten Sätze - progressionLogs
+  // §37/§41 (Final-Review I3): Gesamtlast-e1RM wie Verlauf/Prognose - §50/§92: derselbe Trend wie in ProgressView, aber inkl. der gerade geloggten Sätze - progressionLogs
   // schließt deload-eigene Sätze bereits konsistent aus (s.o.), genau wie isDeloadActiveForExercise es tut.
-  doneTrendPoints.value = getE1RMTrendPoints(progressionLogs, exercise.value.id);
+  doneTrendPoints.value = getE1RMTotalTrendPoints(progressionLogs, exercise.value);
   doneTrendSlope.value = getExerciseTrendSlopePerWeek(doneTrendPoints.value);
   doneTrendConfidence.value = trendConfidence(doneTrendPoints.value.length);
 

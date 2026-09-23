@@ -716,3 +716,41 @@ test("forecastRelativeStrength: nur für kind e1rm mit Status OK, sonst leere Se
     [],
   );
 });
+
+test("forecastExercise: Hip Thrust (bodyweight_plus_load, progression load) - NOT_APPLICABLE, keine e1RM-Prognose aus der Zusatzlast (§41)", () => {
+  const exercise = EXERCISES.find((e) => e.id === "hip_thrust");
+  const now = new Date(2026, 5, 15).getTime();
+  const setLogs = [];
+  for (let i = 0; i < 8; i++) {
+    setLogs.push({
+      exercise_id: "hip_thrust",
+      variation_id: exercise.variations[0].id,
+      load_each_kg: 20 + i,
+      reps: 8,
+      rir: 2,
+      technique_score: "good",
+      pain_score: "none",
+      timestamp: new Date(now - (28 - i * 4) * 24 * 60 * 60 * 1000).toISOString(),
+    });
+  }
+  const result = forecastExercise({ setLogs, exercise, currentVariationId: exercise.variations[0].id, level: "novice", now });
+  assert.equal(result.status, "NOT_APPLICABLE");
+  assert.deepEqual(result.series, []);
+  assert.deepEqual(getReliableE1rmSeries(setLogs, exercise), []);
+});
+
+test("getReliableE1rmSeries: Goblet Squat (external_total) - Gesamtlast = Einheitslast, kein ×2 (§37, Controller-Ruling)", () => {
+  const exercise = EXERCISES.find((e) => e.id === "goblet_squat");
+  const log = {
+    exercise_id: "goblet_squat",
+    variation_id: exercise.variations[0].id,
+    load_each_kg: 20,
+    reps: 8,
+    rir: 2,
+    technique_score: "good",
+    pain_score: "none",
+    timestamp: new Date(2026, 5, 10, 12).toISOString(),
+  };
+  const [point] = getReliableE1rmSeries([log], exercise);
+  assert.ok(Math.abs(point.value - 20 * (1 + 8 / 30)) < 1e-9);
+});

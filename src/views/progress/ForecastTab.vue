@@ -169,7 +169,12 @@ const view = computed(() => {
       ? t("forecast.subtitle.reps", {
           variation: variationId ? t(`exercises.${id}.variations.${variationId}.name`) : t(`exercises.${id}.name`),
         })
-      : t("forecast.subtitle.e1rm"),
+      : // §37: "beide Hanteln" nur, wenn die Gesamtlast wirklich aus zwei Hanteln besteht.
+        t(
+          EXERCISES.find((e) => e.id === id)?.load_mode === "external_each_hand"
+            ? "forecast.subtitle.e1rmBothHands"
+            : "forecast.subtitle.e1rm",
+        ),
     unit: isReps ? t("forecast.unitReps") : "kg",
     decimals: isReps ? 0 : 1,
     confidence: f?.confidence ?? "LOW",

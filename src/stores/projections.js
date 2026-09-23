@@ -169,7 +169,10 @@ export const useProjectionsStore = defineStore("projections", {
           athlete.strength.byExercise[exercise.id]?.currentVariationId ?? resolveCurrentVariation(exercise, logsOfExercise).id;
         const ceiling = computeCeiling({ exercise, level, sex, age, massKg });
 
-        byExercise[exercise.id] = forecastExercise({ setLogs, exercise, currentVariationId, level, ceiling, now });
+        const forecast12 = forecastExercise({ setLogs, exercise, currentVariationId, level, ceiling, now });
+        // §41: keine e1RM-Prognose für Übungen ohne kg-e1RM - sie erscheinen gar nicht in der Auswahl.
+        if (forecast12.status === "NOT_APPLICABLE") continue;
+        byExercise[exercise.id] = forecast12;
         byExercise26[exercise.id] = forecastExercise({
           setLogs,
           exercise,

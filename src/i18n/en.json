@@ -837,7 +837,8 @@
     "subtitle": {
       "bodyMass": "Body weight · 7-day average",
       "bmi": "BMI · from your body weight",
-      "e1rm": "Estimated max (both dumbbells)",
+      "e1rm": "Estimated max",
+      "e1rmBothHands": "Estimated max (both dumbbells)",
       "reps": "Reps · {variation}"
     },
     "unitReps": "reps",

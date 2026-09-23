@@ -9,11 +9,11 @@
 import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 import {
-  getE1RMTrendPoints,
+  getE1RMTotalTrendPoints,
   getExerciseTrendSlopePerWeek,
   getPersonalRecords,
 } from "../../domain/progress.js";
-import { trendConfidence } from "../../domain/metrics.js";
+import { trendConfidence, e1rmApplies, e1rmTotalFactor } from "../../domain/metrics.js";
 import { isValidSet, resolveCurrentVariation } from "../../domain/progression.js";
 import { formatDate, formatDelta, formatKg } from "@/lib/format.js";
 import LineChart from "../charts/LineChart.vue";
@@ -30,12 +30,10 @@ const props = defineProps({
 
 const { t, locale } = useI18n();
 
-// §37/§41: nur diese beiden load_mode-Werte tragen eine externe Last, aus der ein sinnvolles
-// (Gesamt-)e1RM abgeleitet werden darf - deckt sich mit strengthState.js' KG_LOAD_MODES.
-const isLoadExercise = computed(() => props.exercise.progression_type === "load");
-// Ruling (Task 24): "Geschätztes Maximum" ist immer die GESAMTLAST beider Hanteln - bei
-// external_each_hand (zwei Hanteln) also das Doppelte des je-Hantel-e1RM, sonst unverändert.
-const multiplier = computed(() => (props.exercise.load_mode === "external_each_hand" ? 2 : 1));
+// §37/§41: "Maximum" nur für load_mode external_each_hand/external_total (metrics.KG_LOAD_MODES,
+// e1rmApplies) - dieselbe Gesamtlast-Basis wie Prognose und Athletenmodell (getE1RMTotalTrendPoints:
+// ×2 nur bei external_each_hand).
+const isLoadExercise = computed(() => e1rmApplies(props.exercise));
 
 const exerciseName = computed(() => t(`exercises.${props.exercise.id}.name`));
 
@@ -47,10 +45,7 @@ function dateFromStr(dateStr) {
 
 const maxPoints = computed(() => {
   if (!isLoadExercise.value) return [];
-  return getE1RMTrendPoints(props.setLogs, props.exercise.id).map((p) => ({
-    t: p.t,
-    value: p.value * multiplier.value,
-  }));
+  return getE1RMTotalTrendPoints(props.setLogs, props.exercise);
 });
 const maxSlope = computed(() => getExerciseTrendSlopePerWeek(maxPoints.value));
 const maxConfidence = computed(() => trendConfidence(maxPoints.value.length));
@@ -149,10 +144,10 @@ const defaultTab = computed(() => (isLoadExercise.value ? "max" : "reps"));
                 {{ formatDate(dateFromStr(records.maxLoadDate), locale, { style: "short" }) }}
               </span>
             </div>
-            <div v-if="records.maxE1RM != null" class="flex items-center justify-between gap-2 py-1.5">
+            <div v-if="isLoadExercise && records.maxE1RM != null" class="flex items-center justify-between gap-2 py-1.5">
               <span class="text-sm text-muted-foreground">{{ $t("progress.history.bestValues.maxEstimate") }}</span>
               <span class="metric-value shrink-0 text-sm">
-                {{ formatKg(records.maxE1RM * multiplier, locale) }} ·
+                {{ formatKg(records.maxE1RM * e1rmTotalFactor(exercise), locale) }} ·
                 {{ formatDate(dateFromStr(records.maxE1RMDate), locale, { style: "short" }) }}
               </span>
             </div>

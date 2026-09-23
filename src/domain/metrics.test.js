@@ -1,5 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { estimatedOneRepMaxForSet, e1rmApplies, KG_LOAD_MODES } from "./metrics.js";
+import { EXERCISES as ALL_EXERCISES } from "../data/exercises.js";
 import {
   estimatedOneRepMax,
   estimatedOneRepMaxRirAdjusted,
@@ -71,4 +73,35 @@ test("trendConfidence mit scatterRatio: zu wenige Punkte -> LOW unabhängig von 
 
 test("trendConfidence ohne scatterRatio bleibt unverändert", () => {
   assert.equal(trendConfidence(9), "HIGH");
+});
+
+// ---- Eine e1RM-Basis (Final-Review I3) ----------------------------------------------------------
+
+const exerciseById = (id) => ALL_EXERCISES.find((e) => e.id === id);
+
+test("estimatedOneRepMaxForSet: KH-Bank (external_each_hand) - Einheitslast je Hantel, Gesamtlast ×2 (§37 Beispiel 2 × 20 kg, 8 Wdh ≈ 50,7 kg)", () => {
+  const result = estimatedOneRepMaxForSet({ load_each_kg: 20, reps: 8 }, exerciseById("dumbbell_bench_press"));
+  assert.equal(result.applicable, true);
+  assert.ok(Math.abs(result.eachKg - 25.333) < 0.01);
+  assert.ok(Math.abs(result.totalKg - 50.667) < 0.01);
+});
+
+test("estimatedOneRepMaxForSet: Goblet Squat (external_total) - eine Hantel, Gesamtlast = Einheitslast (§37, Controller-Ruling)", () => {
+  const result = estimatedOneRepMaxForSet({ load_each_kg: 20, reps: 8 }, exerciseById("goblet_squat"));
+  assert.equal(result.totalKg, result.eachKg);
+});
+
+test("estimatedOneRepMaxForSet: bodyweight_plus_load (Hip Thrust, Klimmzug mit Zusatzlast) - kein kg-e1RM (§41)", () => {
+  for (const id of ["hip_thrust", "pull_up", "push_up"]) {
+    const exercise = exerciseById(id);
+    assert.equal(e1rmApplies(exercise), false, id);
+    assert.deepEqual(estimatedOneRepMaxForSet({ load_each_kg: 10, reps: 8 }, exercise), { eachKg: null, totalKg: null, applicable: false });
+  }
+  assert.deepEqual(KG_LOAD_MODES, ["external_each_hand", "external_total"]);
+});
+
+test("estimatedOneRepMaxForSet: ohne externe Last (0/null) kein e1RM (§37)", () => {
+  const bench = exerciseById("dumbbell_bench_press");
+  assert.equal(estimatedOneRepMaxForSet({ load_each_kg: 0, reps: 8 }, bench).totalKg, null);
+  assert.equal(estimatedOneRepMaxForSet({ load_each_kg: null, reps: 8 }, bench).totalKg, null);
 });

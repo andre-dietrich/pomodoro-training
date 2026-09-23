@@ -1,4 +1,4 @@
-import { estimatedOneRepMax, linearTrend } from "./metrics.js";
+import { estimatedOneRepMax, estimatedOneRepMaxForSet, e1rmApplies, linearTrend } from "./metrics.js";
 import { getDayType, generateDayPlan } from "./planGenerator.js";
 import { detectDeloadNeeded, getDeloadReason, DELOAD_PARAMETERS } from "./benchmark.js";
 import { isValidSet } from "./progression.js";
@@ -178,6 +178,22 @@ export function calculateAdherence(sessions, equipment, { fromDate, toDate }) {
   const completed = sessions.filter((s) => s.completed && s.day_type !== "calibration").length;
 
   return planned > 0 ? completed / planned : null;
+}
+
+// Anzeige-Verlauf "Geschätztes Maximum" (§37/§41, Final-Review I3): Gesamtlast-e1RM je Satz über
+// estimatedOneRepMaxForSet - leer für Übungen, denen §41 kein kg-e1RM erlaubt. Verlauf (History),
+// Training-Sparkline/-Trend und athlete.strength.trendSlopePerWeek teilen diese Basis mit der
+// Prognose (forecast.getReliableE1rmSeries) und dem Athletenmodell (e1rmTotalKg).
+export function getE1RMTotalTrendPoints(setLogs, exercise) {
+  if (!e1rmApplies(exercise)) return [];
+  const points = [];
+  for (const log of setLogs) {
+    if (log.exercise_id !== exercise.id) continue;
+    const { totalKg } = estimatedOneRepMaxForSet(log, exercise);
+    if (totalKg == null) continue;
+    points.push({ t: new Date(log.timestamp).getTime(), value: totalKg });
+  }
+  return points.sort((a, b) => a.t - b.t);
 }
 
 export function getE1RMTrendPoints(setLogs, exerciseId) {

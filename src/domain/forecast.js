@@ -13,7 +13,7 @@
 // time to weeks-relative-to-now first (x <= 0, x = 0 at "now") so the resulting intercept is
 // directly y0 (§50: "Regressionswert heute") and the slope is already per week (§92).
 
-import { estimatedOneRepMax, linearTrend, trendConfidence, bmi } from "./metrics.js";
+import { estimatedOneRepMaxForSet, e1rmApplies, linearTrend, trendConfidence, bmi } from "./metrics.js";
 import { isValidSet, chooseNextDifficultyVariation } from "./progression.js";
 import { toLocalDateString } from "./date.js";
 import { getRollingAverage } from "./bodyData.js";
@@ -190,23 +190,21 @@ function localMidnight(dateStr) {
 
 // §37/§52: Datenreihe für die e1RM-Projektion. Filter: Technik sauber + Schmerz höchstens leicht
 // (isValidSet), 3-10 Wiederholungen, RIR <= 3 (RIR unbekannt zählt NICHT als nah am Muskelversagen
-// und wird ausgeschlossen - Controller-Ruling), externe Last > 0. Gesamtlast IMMER aus
-// load_each_kg * (external_each_hand ? 2 : 1) - total_external_load_kg wird nie gelesen (siehe
-// src/domain/athlete/strengthState.js, Kommentar über unitLoadKg: das Feld ist auf Writer-Seite
-// unzuverlässig). Mehrere geeignete Sätze desselben Kalendertags zählen als ein Datenpunkt (bester
+// und wird ausgeschlossen - Controller-Ruling), externe Last > 0. Gesamtlast über
+// metrics.estimatedOneRepMaxForSet (load_each_kg × 2 nur bei external_each_hand; §41: leer für
+// bodyweight_plus_load/bodyweight). Mehrere geeignete Sätze desselben Kalendertags zählen als ein Datenpunkt (bester
 // e1RM gewinnt, §52).
 export function getReliableE1rmSeries(setLogs, exercise) {
   const perDay = new Map();
+  if (!e1rmApplies(exercise)) return [];
 
   for (const log of setLogs) {
     if (log.exercise_id !== exercise.id) continue;
     if (!isValidSet({ technique: log.technique_score, pain: log.pain_score })) continue;
     if (log.reps < 3 || log.reps > 10) continue;
     if (log.rir == null || log.rir > 3) continue;
-    if (!(log.load_each_kg > 0)) continue;
-
-    const multiplier = exercise.load_mode === "external_each_hand" ? 2 : 1;
-    const value = estimatedOneRepMax(log.load_each_kg, log.reps) * multiplier;
+    const value = estimatedOneRepMaxForSet(log, exercise).totalKg;
+    if (value == null) continue;
     const dateStr = toLocalDateString(new Date(log.timestamp));
 
     const existing = perDay.get(dateStr);
@@ -300,6 +298,14 @@ export function forecastExercise({
   horizonWeeks = FORECAST_HORIZON_WEEKS,
 }) {
   const kind = exercise.progression_type === "bodyweight_ladder" ? "reps" : "e1rm";
+
+  // §41: Übungen ohne kg-e1RM (bodyweight_plus_load/bodyweight mit Lastprogression, z. B. Hip Thrust
+  // mit Zusatzgewicht) bekommen keine e1RM-Prognose - sonst würde die ZUSATZlast als "Maximum"
+  // hochgerechnet (Final-Review I3).
+  if (kind === "e1rm" && !e1rmApplies(exercise)) {
+    return { exerciseId: exercise.id, kind, status: "NOT_APPLICABLE", fit: null, confidence: "LOW", history: [], series: [] };
+  }
+
   const history =
     kind === "e1rm" ? getReliableE1rmSeries(setLogs, exercise) : getRepsSeries(setLogs, exercise, currentVariationId);
 
