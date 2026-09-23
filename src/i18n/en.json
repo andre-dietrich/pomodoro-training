@@ -225,6 +225,9 @@
       "all": "All"
     },
     "trend": {
+      "confidenceLow": "Estimate reliability: low",
+      "confidenceMedium": "Estimate reliability: medium",
+      "confidenceHigh": "Estimate reliability: high",
       "slope": "Trend: {sign}{value} kg per week"
     },
     "records": {
@@ -727,6 +730,9 @@
   },
   "prescription": {
     "reason": {
+      "rampInWeek1": "Ramp-in week 1",
+      "rampInWeek2": "Ramp-in week 2",
+      "rampInWeek3": "Ramp-in week 3",
       "readinessLow": "Low readiness",
       "deload": "Deload week",
       "blockedByPain": "Paused due to pain",

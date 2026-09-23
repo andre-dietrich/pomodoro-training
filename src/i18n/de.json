@@ -225,6 +225,9 @@
       "all": "Alle"
     },
     "trend": {
+      "confidenceLow": "Sicherheit der Schätzung: niedrig",
+      "confidenceMedium": "Sicherheit der Schätzung: mittel",
+      "confidenceHigh": "Sicherheit der Schätzung: hoch",
       "slope": "Trend: {sign}{value} kg pro Woche"
     },
     "records": {
@@ -727,6 +730,9 @@
   },
   "prescription": {
     "reason": {
+      "rampInWeek1": "Einstiegswoche 1",
+      "rampInWeek2": "Einstiegswoche 2",
+      "rampInWeek3": "Einstiegswoche 3",
       "readinessLow": "Tagesform niedrig",
       "deload": "Entlastungswoche",
       "blockedByPain": "Wegen Schmerz pausiert",
