@@ -1,8 +1,10 @@
 <script setup>
 // Spec Phase 4 §4.5: Ausrüstung als eigene Seite unter Mehr, wiederverwendet EquipmentStep (Task 29
-// ersetzt dessen native Controls, hier unverändert übernommen). Gleiches v-model/finish-Muster wie
-// OnboardingView.vue: EquipmentStep emitted "update:modelValue" (die editierte Kopie) unmittelbar vor
-// "finish" - der lokale `equipment`-Ref hält danach den vollständigen, gespeicherten Stand.
+// ersetzt dessen native Controls durch ToggleGroup/Switch/NumberField/Collapsible). Gleiches
+// v-model/finish-Muster wie zuvor: EquipmentStep emitted "update:modelValue" (die editierte Kopie)
+// laufend, dazu jetzt "next" statt "finish" (Task 29: der Onboarding-Flow braucht dasselbe Event für
+// sein eigenes sticky "Weiter", der Name gilt deshalb einheitlich für beide Verwendungen) - der
+// lokale `equipment`-Ref hält danach den vollständigen, gespeicherten Stand.
 import { ref, onMounted } from "vue";
 import { useRouter } from "vue-router";
 import { ChevronLeft } from "@lucide/vue";
@@ -59,6 +61,6 @@ async function finish() {
       <Skeleton class="h-40 w-full rounded-xl" />
       <span class="sr-only">{{ $t("common.loading") }}</span>
     </template>
-    <EquipmentStep v-else v-model="equipment" :embedded="true" @finish="finish" />
+    <EquipmentStep v-else v-model="equipment" :embedded="true" @next="finish" />
   </div>
 </template>

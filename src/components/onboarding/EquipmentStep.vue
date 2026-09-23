@@ -1,19 +1,33 @@
 <script setup>
-import { reactive, ref } from "vue";
+import { computed, reactive, watch } from "vue";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Toggle } from "@/components/ui/toggle";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { Switch } from "@/components/ui/switch";
+import {
+  NumberField,
+  NumberFieldContent,
+  NumberFieldInput,
+  NumberFieldDecrement,
+  NumberFieldIncrement,
+} from "@/components/ui/number-field";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { ChevronDown } from "@lucide/vue";
 
-// `embedded` (Task 27 review fix round 1): true when this step is reused standalone outside the
-// onboarding flow (views/more/EquipmentView.vue) - suppresses the step's own <h1> so the page isn't
-// left with two stacked headings under that page's own PageHeader. Onboarding itself renders no
-// title of its own around the steps (FlowLayout's title slot is empty there), so it keeps `embedded`
-// at its default (false) and still needs this component's <h1> as the page's only title.
+// Spec Phase 4 §4.6 step 4 "Ausrüstung": multi-select chips (ToggleGroup type="multiple") instead of
+// Toggle buttons wired one-by-one, dumbbell details tucked into a Collapsible instead of always being
+// shown. `embedded` (Task 27) is unchanged: true when this step is reused standalone outside the
+// onboarding flow (views/more/EquipmentView.vue) - suppresses the step's own <h1> AND, new in this
+// task, is also what decides whether the step renders its OWN "Weiter" button. Inside the 5-step
+// onboarding flow (embedded=false) OnboardingView.vue's sticky bottom button is the only navigation
+// control, so this component just streams its current state via update:modelValue/update:valid;
+// standalone (embedded=true) there's no such external button, so the step still needs its own.
+// The v-model object shape (form.<key>.available, form.dumbbells.{adjustable,minimum_kg_each,
+// maximum_kg_each,increment_kg}) is unchanged so equipmentStore.save() keeps working as before.
 const props = defineProps({
   modelValue: { type: Object, required: true },
   embedded: { type: Boolean, default: false },
 });
-const emit = defineEmits(["update:modelValue", "finish"]);
+const emit = defineEmits(["update:modelValue", "update:valid", "next"]);
 
 const form = reactive({
   dumbbells: { available: true, adjustable: true, minimum_kg_each: 2, maximum_kg_each: 30, increment_kg: 1 },
@@ -25,9 +39,6 @@ const form = reactive({
   ...props.modelValue,
 });
 
-// Mockup-Brief 2026-08-28, Batch 12 Punkt 2: Ausrüstung als Mehrfachauswahl-Chips statt Checkboxen
-// (Mockup Seite 2), gleiches Chip-Muster wie ExerciseLibraryView.vue. Reine Anzeige-/Interaktions-
-// Umstellung, die Felder/Werte selbst (form.<key>.available) bleiben unverändert.
 const EQUIPMENT_ITEMS = [
   { key: "dumbbells", labelKey: "dumbbellsAvailable" },
   { key: "bench", labelKey: "bench" },
@@ -37,120 +48,101 @@ const EQUIPMENT_ITEMS = [
   { key: "backpack_loading", labelKey: "backpackLoading" },
 ];
 
-function toggle(key) {
-  form[key].available = !form[key].available;
-}
+const selectedKeys = computed({
+  get: () => EQUIPMENT_ITEMS.filter((item) => form[item.key].available).map((item) => item.key),
+  set: (keys) => {
+    for (const item of EQUIPMENT_ITEMS) form[item.key].available = keys.includes(item.key);
+  },
+});
 
-// Mockup-Brief 2026-08-28, Batch 12 Punkt 3: EIN Toggle ("Erinnerungen aktivieren"), verdrahtet auf
-// den bestehenden settingsStore.notificationsEnabled-Boolean. Keine drei Uhrzeit-Toggles (§
-// Batch-12-Recherche: dafür existiert keine Scheduling-Logik, das wäre neue Feature-Arbeit).
-// Permission-Request-Logik identisch zu MoreView.vue#toggleNotifications, hier lokal gehalten -
-// der eigentliche settingsStore.save() passiert zentral in OnboardingView.vue#finish (Store-Aufrufe
-// bleiben in der View, EquipmentStep bleibt reine Formular-Komponente wie ProfileStep/SafetyCheckStep).
-const notificationPermission = ref(typeof Notification === "undefined" ? "unsupported" : Notification.permission);
-const notificationsEnabled = ref(false);
+watch(form, () => emit("update:modelValue", { ...form }), { immediate: true, deep: true });
 
-async function toggleNotifications(event) {
-  const enabled = event.target.checked;
-  if (enabled && notificationPermission.value !== "granted") {
-    notificationPermission.value = await Notification.requestPermission();
-    if (notificationPermission.value !== "granted") {
-      event.target.checked = false;
-      return;
-    }
-  }
-  notificationsEnabled.value = enabled;
-}
+const valid = computed(
+  () =>
+    !form.dumbbells.available ||
+    (form.dumbbells.minimum_kg_each > 0 &&
+      form.dumbbells.increment_kg > 0 &&
+      form.dumbbells.maximum_kg_each >= form.dumbbells.minimum_kg_each),
+);
+watch(valid, (v) => emit("update:valid", v), { immediate: true });
 
 function submit() {
-  emit("update:modelValue", { ...form });
-  emit("finish", { notificationsEnabled: notificationsEnabled.value });
+  emit("next", { ...form });
 }
 </script>
 
 <template>
-  <h1 v-if="!embedded">{{ $t("onboarding.equipment.title") }}</h1>
-  <form class="form" @submit.prevent="submit">
-    <div class="chip-row">
-      <Toggle
-        v-for="item in EQUIPMENT_ITEMS"
-        :key="item.key"
-        variant="chip"
-        :model-value="form[item.key].available"
-        @update:model-value="() => toggle(item.key)"
+  <div class="flex flex-col gap-4">
+    <h1 v-if="!embedded">{{ $t("onboarding.steps.equipment.title") }}</h1>
+
+    <ToggleGroup
+      type="multiple"
+      variant="chip"
+      class="flex flex-wrap justify-start"
+      :model-value="selectedKeys"
+      @update:model-value="(v) => (selectedKeys = v ?? [])"
+    >
+      <ToggleGroupItem v-for="item in EQUIPMENT_ITEMS" :key="item.key" :value="item.key">
+        {{ $t(`onboarding.steps.equipment.${item.labelKey}`) }}
+      </ToggleGroupItem>
+    </ToggleGroup>
+
+    <Collapsible v-if="form.dumbbells.available" :default-open="true">
+      <CollapsibleTrigger
+        class="flex min-h-11 w-full items-center justify-between gap-2 rounded-md border border-input px-3 text-sm font-medium [&[data-state=open]>svg]:rotate-180"
       >
-        {{ $t(`onboarding.equipment.${item.labelKey}`) }}
-      </Toggle>
-    </div>
+        {{ $t("onboarding.steps.equipment.dumbbellDetails") }}
+        <ChevronDown class="h-4 w-4 shrink-0 transition-transform" aria-hidden="true" />
+      </CollapsibleTrigger>
+      <CollapsibleContent class="flex flex-col gap-4 px-1 pt-4">
+        <div class="flex min-h-11 items-center justify-between gap-3">
+          <span class="text-sm">{{ $t("onboarding.steps.equipment.dumbbellsAdjustable") }}</span>
+          <Switch v-model="form.dumbbells.adjustable" :aria-label="$t('onboarding.steps.equipment.dumbbellsAdjustable')" />
+        </div>
 
-    <template v-if="form.dumbbells.available">
-      <label class="checkbox indent">
-        <input v-model="form.dumbbells.adjustable" name="dumbbells_adjustable" type="checkbox" />
-        {{ $t("onboarding.equipment.dumbbellsAdjustable") }}
-      </label>
-      <label class="indent">
-        {{ $t("onboarding.equipment.dumbbellsMin") }}
-        <Input v-model.number="form.dumbbells.minimum_kg_each" name="dumbbells_min" type="number" min="0" step="0.5" />
-      </label>
-      <label class="indent">
-        {{ $t("onboarding.equipment.dumbbellsMax") }}
-        <Input v-model.number="form.dumbbells.maximum_kg_each" name="dumbbells_max" type="number" min="0" step="0.5" />
-      </label>
-      <label class="indent">
-        {{ $t("onboarding.equipment.dumbbellsIncrement") }}
-        <Input v-model.number="form.dumbbells.increment_kg" name="dumbbells_increment" type="number" min="0.5" step="0.5" />
-      </label>
-    </template>
+        <div class="flex flex-col gap-1">
+          <label class="metric-label" for="equipment-dumbbells-min">
+            {{ $t("onboarding.steps.equipment.dumbbellsMin") }}
+          </label>
+          <NumberField id="equipment-dumbbells-min" v-model="form.dumbbells.minimum_kg_each" :min="0.5" :step="0.5">
+            <NumberFieldContent>
+              <NumberFieldDecrement />
+              <NumberFieldInput />
+              <NumberFieldIncrement />
+            </NumberFieldContent>
+          </NumberField>
+        </div>
 
-    <label v-if="notificationPermission !== 'unsupported'" class="checkbox">
-      <input
-        type="checkbox"
-        name="notifications_enabled"
-        :checked="notificationsEnabled"
-        @change="toggleNotifications"
-      />
-      {{ $t("onboarding.equipment.notificationsEnabled") }}
-    </label>
-    <p v-if="notificationPermission === 'denied'" class="hint">{{ $t("more.settings.notificationsDenied") }}</p>
+        <div class="flex flex-col gap-1">
+          <label class="metric-label" for="equipment-dumbbells-max">
+            {{ $t("onboarding.steps.equipment.dumbbellsMax") }}
+          </label>
+          <NumberField id="equipment-dumbbells-max" v-model="form.dumbbells.maximum_kg_each" :min="0.5" :step="0.5">
+            <NumberFieldContent>
+              <NumberFieldDecrement />
+              <NumberFieldInput />
+              <NumberFieldIncrement />
+            </NumberFieldContent>
+          </NumberField>
+        </div>
 
-    <Button type="submit" class="mt-4">{{ $t("common.finish") }}</Button>
-  </form>
+        <div class="flex flex-col gap-1">
+          <label class="metric-label" for="equipment-dumbbells-increment">
+            {{ $t("onboarding.steps.equipment.dumbbellsIncrement") }}
+          </label>
+          <NumberField id="equipment-dumbbells-increment" v-model="form.dumbbells.increment_kg" :min="0.5" :step="0.5">
+            <NumberFieldContent>
+              <NumberFieldDecrement />
+              <NumberFieldInput />
+              <NumberFieldIncrement />
+            </NumberFieldContent>
+          </NumberField>
+        </div>
+      </CollapsibleContent>
+    </Collapsible>
+
+    <Button v-if="embedded" type="button" size="lg" class="mt-2 w-full" :disabled="!valid" @click="submit">
+      {{ $t("onboarding.next") }}
+    </Button>
+  </div>
 </template>
-
-<style scoped>
-.form {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-}
-
-label {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  font-size: 0.9rem;
-  color: var(--color-text-muted);
-}
-
-.checkbox {
-  flex-direction: row;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.indent {
-  margin-left: var(--space-6);
-}
-
-.hint {
-  font-size: 0.85rem;
-  color: var(--color-text-muted);
-  margin: 0;
-}
-
-.chip-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
-</style>

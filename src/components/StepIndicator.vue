@@ -1,40 +1,25 @@
 <script setup>
+// App-Composite (§3.4), restyled for Task 29 (Spec §4.6): dots instead of a progress bar, still
+// shared with BaselineAssistantView.vue/BenchmarkView.vue (unchanged current/total contract). The
+// optional `label` lets a caller supply its own translated "Schritt x von y" text (OnboardingView.vue
+// uses `onboarding.step`); every other caller keeps the previous default (`common.stepOf`).
 defineProps({
   current: { type: Number, required: true },
   total: { type: Number, required: true },
+  label: { type: String, default: null },
 });
 </script>
 
 <template>
-  <div class="step-indicator">
-    <div class="step-indicator__track">
-      <div class="step-indicator__fill" :style="{ width: `${(current / total) * 100}%` }" />
+  <div class="mb-4 flex flex-col items-center gap-2">
+    <div class="flex items-center gap-1.5" role="presentation">
+      <span
+        v-for="i in total"
+        :key="i"
+        class="h-1.5 rounded-full transition-all"
+        :class="i <= current ? 'w-4 bg-primary' : 'w-1.5 bg-border'"
+      />
     </div>
-    <p class="step-indicator__label">{{ $t("common.stepOf", { current, total }) }}</p>
+    <p class="text-xs text-muted-foreground">{{ label ?? $t("common.stepOf", { current, total }) }}</p>
   </div>
 </template>
-
-<style scoped>
-.step-indicator {
-  margin-bottom: var(--space-4);
-}
-
-.step-indicator__track {
-  height: 4px;
-  border-radius: 2px;
-  background: var(--color-border);
-  overflow: hidden;
-}
-
-.step-indicator__fill {
-  height: 100%;
-  background: var(--color-accent);
-  transition: width 0.2s ease;
-}
-
-.step-indicator__label {
-  margin-top: var(--space-1);
-  font-size: var(--font-size-xs);
-  color: var(--color-text-muted);
-}
-</style>
