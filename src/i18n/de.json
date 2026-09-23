@@ -87,6 +87,25 @@
         "lightPrep": "Lockere Vorbereitung"
       }
     },
+    "warmup": {
+      "tier": {
+        "minimal": "Minimal",
+        "standard": "Standard",
+        "extended": "Erweitert"
+      },
+      "why": "Warum: {reasons}",
+      "reason": {
+        "firstBlock": "Erster Block heute",
+        "morning": "Morgens",
+        "age": "Alter",
+        "lowerBody": "Beinübung",
+        "heavyRelativeLoad": "Fortgeschrittenes Niveau",
+        "alreadyWarm": "Bereits aufgewärmt",
+        "readinessLow": "Tagesform niedrig",
+        "painRecent": "Kürzlich Schmerz",
+        "deload": "Deload"
+      }
+    },
     "done": {
       "title": "Block abgeschlossen",
       "comparison": "Letzte Session: {previous} kg → Heute: {current} kg ({sign}{delta} kg)",

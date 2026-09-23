@@ -6,10 +6,12 @@ import { EXERCISES } from "../data/exercises.js";
 import { useEquipmentStore } from "../stores/equipment.js";
 import { usePlanStore } from "../stores/plan.js";
 import { useTrainingLogStore } from "../stores/trainingLog.js";
+import { useAthleteStore } from "../stores/athlete.js";
 import { loadBenchmarksOrRedirect } from "../router/index.js";
 import { getDayType, getTargetForExercise, getSetsPerBlock, BASE_SETS_PER_BLOCK } from "../domain/planGenerator.js";
 import { getRecommendedLoad, groupSetLogsIntoExposures, resolveStartingLoadKg } from "../domain/loadRecommendation.js";
-import { getRampUpSets } from "../domain/warmup.js";
+import { getWarmupPlan } from "../domain/warmup.js";
+import { toLocalDateString } from "../domain/date.js";
 import { evaluateExercise, isValidSet, chooseNextDifficultyVariation, resolveCurrentVariation } from "../domain/progression.js";
 import {
   isDeloadActiveForExercise,
@@ -38,6 +40,7 @@ const router = useRouter();
 const equipmentStore = useEquipmentStore();
 const planStore = usePlanStore();
 const trainingLog = useTrainingLogStore();
+const athleteStore = useAthleteStore();
 
 const exerciseId = ref(route.query.exercise ?? null);
 const exercise = computed(() => EXERCISES.find((e) => e.id === exerciseId.value));
@@ -50,6 +53,10 @@ const recordedSets = ref([]);
 const finalStatus = ref(null);
 const rampUpSets = ref([]);
 const rampUpIndex = ref(0);
+// §104: tier/reasons of the adaptive warm-up plan, shown as a label + muted "why" line on the
+// ramp-up card and persisted into the session's prescription (Task 3's startSession call below).
+const warmupTier = ref(null);
+const warmupReasons = ref([]);
 // §17 design proposal: concrete next-time weight shown on the done screen, null for
 // bodyweight exercises with no load field (mirrors recommendedLoadKg in TodayView.vue).
 const nextRecommendedLoad = ref(null);
@@ -131,6 +138,11 @@ onMounted(async () => {
     if (!(await loadBenchmarksOrRedirect(router))) return;
 
     await equipmentStore.load();
+    // §103/§104: profileStore isn't otherwise loaded on a direct/deep-link visit to this view
+    // (unlike Today/Progress/etc.), so athleteStore.profile below would silently fall back to the
+    // empty profile (age null, readiness UNKNOWN) - ensure() loads it (equipmentStore/trainingLog
+    // loads it also triggers are already memoized, so this doesn't duplicate work).
+    await athleteStore.ensure();
 
     if (!exerciseId.value) {
       if (equipmentStore.data) {
@@ -251,7 +263,40 @@ onMounted(async () => {
       recommendedLoad = currentLoadKg;
     }
 
-    rampUpSets.value = getRampUpSets(exercise.value, recommendedLoad, equipmentStore.data?.dumbbells);
+    // §104: adaptive warm-up context, derived from today's set logs (all exercises, for the
+    // firstBlock/alreadyWarm signals) plus this exercise's own logs (for lastPainScore, "letzte
+    // Exposition dieser Übung").
+    const now = new Date();
+    const today = toLocalDateString(now);
+    const setsLoggedToday = allSetLogs.filter((log) => toLocalDateString(new Date(log.timestamp)) === today).length;
+    const byRecency = [...allSetLogs].sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
+    const lastLogAny = byRecency[0];
+    const minutesSinceLastSet = lastLogAny ? (now - new Date(lastLogAny.timestamp)) / 60000 : null;
+    const lastLogSamePattern = byRecency.find(
+      (log) => EXERCISES.find((e) => e.id === log.exercise_id)?.movement_pattern === exercise.value.movement_pattern,
+    );
+    const minutesSinceLastSetSamePattern = lastLogSamePattern
+      ? (now - new Date(lastLogSamePattern.timestamp)) / 60000
+      : null;
+    const lastLogThisExercise = [...exerciseSetLogs].sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp))[0];
+
+    const warmupPlan = getWarmupPlan({
+      exercise: exercise.value,
+      workingLoadKg: recommendedLoad,
+      equipment: equipmentStore.data?.dumbbells,
+      athlete: athleteStore.profile,
+      context: {
+        setsLoggedToday,
+        localHour: now.getHours(),
+        minutesSinceLastSet,
+        minutesSinceLastSetSamePattern,
+        lastPainScore: lastLogThisExercise?.pain_score ?? null,
+        deloadActive,
+      },
+    });
+    rampUpSets.value = warmupPlan.steps;
+    warmupTier.value = warmupPlan.tier;
+    warmupReasons.value = warmupPlan.reasons;
     if (rampUpSets.value.length > 0) {
       phase.value = "rampup";
     }
@@ -297,8 +342,8 @@ async function onSetSaved({ load, reps, rir, technique, pain }) {
             repRange: target.repRange,
             rirRange: target.rirRange,
             restSeconds: restSeconds.value,
-            warmupTier: null,
-            reasons: [],
+            warmupTier: warmupTier.value,
+            reasons: warmupReasons.value,
           },
         });
       }
@@ -538,6 +583,9 @@ const showTrendInDeloadAdvisory = computed(() => deloadActive && doneTrendSlope.
       <Card class="rampup-card">
         <span class="rampup-card__label">
           {{ $t("training.rampup.label", { number: rampUpIndex + 1, total: rampUpSets.length }) }}
+          <template v-if="warmupTier">
+            · {{ $t(`training.warmup.tier.${warmupTier.toLowerCase()}`) }}
+          </template>
         </span>
         <span class="rampup-card__value">
           <template v-if="rampUpSets[rampUpIndex].kind === 'percentLoad'">
@@ -559,6 +607,9 @@ const showTrendInDeloadAdvisory = computed(() => deloadActive && doneTrendSlope.
               })
             }}
           </template>
+        </span>
+        <span v-if="warmupReasons.length > 0" class="rampup-card__why">
+          {{ $t("training.warmup.why", { reasons: warmupReasons.map((key) => $t(key)).join(", ") }) }}
         </span>
       </Card>
       <Button type="button" class="mt-4" @click="nextRampUp">{{ $t("training.continue") }}</Button>
@@ -695,6 +746,11 @@ const showTrendInDeloadAdvisory = computed(() => deloadActive && doneTrendSlope.
 .rampup-card__value {
   font-size: 1.5rem;
   font-variant-numeric: tabular-nums;
+}
+
+.rampup-card__why {
+  color: var(--color-text-muted);
+  font-size: 0.85rem;
 }
 
 .done-comparison {

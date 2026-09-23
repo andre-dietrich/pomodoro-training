@@ -87,6 +87,25 @@
         "lightPrep": "Light prep reps"
       }
     },
+    "warmup": {
+      "tier": {
+        "minimal": "Minimal",
+        "standard": "Standard",
+        "extended": "Extended"
+      },
+      "why": "Why: {reasons}",
+      "reason": {
+        "firstBlock": "First block today",
+        "morning": "Morning",
+        "age": "Age",
+        "lowerBody": "Leg exercise",
+        "heavyRelativeLoad": "Advanced level",
+        "alreadyWarm": "Already warmed up",
+        "readinessLow": "Low readiness",
+        "painRecent": "Recent pain",
+        "deload": "Deload"
+      }
+    },
     "done": {
       "title": "Block complete",
       "comparison": "Last session: {previous} kg → Today: {current} kg ({sign}{delta} kg)",
