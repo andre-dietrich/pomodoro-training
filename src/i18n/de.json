@@ -266,7 +266,8 @@
         "reps": "Wiederholungen",
         "best": "Bestwerte"
       },
-      "maxTitle": "Geschätztes Maximum (beide Hanteln)",
+      "maxTitle": "Geschätztes Maximum",
+      "maxTitleBothHands": "Geschätztes Maximum (beide Hanteln)",
       "chartAria": {
         "max": "{exercise}: geschätztes Maximum {value}, Sicherheit der Schätzung {confidence}",
         "reps": "{exercise}: Wiederholungsverlauf"

@@ -102,6 +102,11 @@ const maxWeightLabelKey = computed(() =>
     : "progress.history.bestValues.maxWeight",
 );
 
+// §37: "beide Hanteln" nur bei external_each_hand (Goblet Squat = eine Hantel).
+const maxTitleKey = computed(() =>
+  props.exercise.load_mode === "external_each_hand" ? "progress.history.maxTitleBothHands" : "progress.history.maxTitle",
+);
+
 const defaultTab = computed(() => (isLoadExercise.value ? "max" : "reps"));
 </script>
 
@@ -120,7 +125,7 @@ const defaultTab = computed(() => (isLoadExercise.value ? "max" : "reps"));
         <TabsContent v-if="isLoadExercise" value="max" class="flex flex-col gap-2">
           <div class="flex items-baseline justify-between gap-2">
             <div class="flex flex-col">
-              <span class="metric-label">{{ $t("progress.history.maxTitle") }}</span>
+              <span class="metric-label">{{ $t(maxTitleKey) }}</span>
               <span class="metric-value text-xl">{{ maxCurrentText }}</span>
             </div>
             <Badge v-if="maxSlope != null" variant="secondary">{{ formatRatePerWeek(maxSlope, locale) }}</Badge>

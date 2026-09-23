@@ -266,7 +266,8 @@
         "reps": "Reps",
         "best": "Best values"
       },
-      "maxTitle": "Estimated max (both dumbbells)",
+      "maxTitle": "Estimated max",
+      "maxTitleBothHands": "Estimated max (both dumbbells)",
       "chartAria": {
         "max": "{exercise}: estimated max {value}, estimate reliability {confidence}",
         "reps": "{exercise}: repetition history"
