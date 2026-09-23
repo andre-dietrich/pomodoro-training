@@ -40,6 +40,7 @@ import { getRecommendedLoad, groupSetLogsIntoExposures, resolveStartingLoadKg } 
 import { toLocalDateString, startOfWeek } from "../domain/date.js";
 import { getHeroImageUrl } from "../assets/exerciseImages.js";
 import { formatDate, formatKg } from "@/lib/format.js";
+import { goalTitle } from "@/lib/goalFormat.js";
 import PageHeader from "../components/PageHeader.vue";
 import StreakChip from "../components/StreakChip.vue";
 import EmptyState from "../components/EmptyState.vue";
@@ -381,18 +382,6 @@ function startTraining() {
 
 // ---- OnTrackCard (§4.1 Punkt 6, Daten aus projectionsStore.todayChip, §107) -------------------
 
-function goalTitle(goal) {
-  const exercise = goal.exercise_id ? t(`exercises.${goal.exercise_id}.name`) : "";
-  let value;
-  if (goal.type === "body_mass" || goal.type === "exercise_e1rm") value = formatKg(goal.target_value, locale.value);
-  else if (goal.type === "relative_strength")
-    value = new Intl.NumberFormat(locale.value, { minimumFractionDigits: 1, maximumFractionDigits: 2 }).format(
-      goal.target_value,
-    );
-  else value = String(goal.target_value);
-  return t(`goals.title.${goal.type}`, { exercise, value });
-}
-
 function missingPointsFor(goal) {
   const forecast = goal.type === "body_mass" ? projectionsStore.bodyMass : projectionsStore.byExercise[goal.exercise_id];
   return forecast?.missing?.points ?? null;
@@ -405,7 +394,7 @@ const onTrack = computed(() => {
   }
 
   const statusText = t(`today.onTrack.status.${headline.status}`);
-  const goal = goalTitle(headline.goal);
+  const goal = goalTitle(headline.goal, t, locale.value);
   if (headline.status === "ACHIEVED") {
     return { status: headline.status, statusText, sentence: t("today.onTrack.achieved", { goal }) };
   }

@@ -754,6 +754,78 @@
       "exercise_e1rm": "{exercise} {value}",
       "exercise_reps": "{value} × {exercise}",
       "relative_strength": "{exercise} {value} × body weight"
+    },
+    "section": "Goals",
+    "add": "Goal",
+    "empty": "Set yourself a goal – the app shows you when you'll reach it.",
+    "status": {
+      "ACHIEVED": "Achieved",
+      "AHEAD": "Ahead",
+      "ON_TRACK": "On track",
+      "BEHIND": "Off track",
+      "UNKNOWN": "Not clear yet"
+    },
+    "projected": "expected {date}",
+    "achievedOn": "Achieved on {date}",
+    "rateRequired": "needed {rate}",
+    "rateCurrent": "current {rate}",
+    "reason": {
+      "NOT_ENOUGH_DATA": "Not enough data for an estimate yet",
+      "WRONG_DIRECTION": "Your trend is currently going the other way",
+      "BEYOND_HORIZON": "Not within reach in the next 6 months",
+      "LATE": "Later than planned – expected {date}",
+      "VARIATION_NOT_REACHED": "Reach the target variation first"
+    },
+    "sheet": {
+      "titleNew": "New goal",
+      "titleEdit": "Edit goal",
+      "description": "Pick a type, exercise, target value and optionally a date.",
+      "type": "Type",
+      "types": {
+        "body_mass": "Body weight",
+        "exercise_e1rm": "Strength (max)",
+        "exercise_reps": "Reps",
+        "relative_strength": "× body weight"
+      },
+      "exercise": "Exercise",
+      "target": "Target",
+      "targetUnit": {
+        "body_mass": "Target (kg)",
+        "exercise_e1rm": "Estimated max (kg, both dumbbells)",
+        "exercise_reps": "Reps in a row",
+        "relative_strength": "Max as a multiple of your body weight"
+      },
+      "current": "Current: {value}",
+      "currentUnknown": "No current value yet",
+      "variation": "Applies to: {variation}",
+      "horizon": "By when?",
+      "horizonNone": "No date",
+      "horizonWeeks": "{n} wk",
+      "horizonKeep": "By {date}",
+      "save": "Save",
+      "archive": "Archive",
+      "archiveTitle": "Archive goal?",
+      "archiveBody": "The goal will no longer be evaluated and disappears from the list.",
+      "cancel": "Cancel",
+      "saved": "Goal saved.",
+      "archived": "Goal archived.",
+      "noExercises": "No trained exercise for this type yet."
+    },
+    "plausibility": {
+      "AMBITIOUS": "Ambitious – doable, but at the upper end of what's realistic.",
+      "IMPLAUSIBLE": "Unrealistic – earliest around {date}.",
+      "IMPLAUSIBLE_NEVER": "Unrealistic – not reachable in the foreseeable future.",
+      "UNSAFE": "Not allowed: the goal is below a healthy body weight (BMI 18.5) or requires losing more than 1% per week.",
+      "UNKNOWN": "No data for an estimate yet."
+    },
+    "suggest": {
+      "title": "Suggestions",
+      "until": "by around {date}",
+      "nextLevel": "Next strength level in {exercise}: {value}",
+      "bodyweightBench": "{exercise} with your body weight",
+      "tenPullups": "10 pull-ups in a row",
+      "twentyPushups": "20 push-ups in a row",
+      "bmi25": "Body weight {value} (BMI 25)"
     }
   },
   "patterns": {
@@ -766,5 +838,59 @@
     "shoulder_accessory": "Shoulder",
     "core": "Core",
     "calf": "Calf"
+  },
+  "forecast": {
+    "metricLabel": "Metric",
+    "metric": {
+      "bodyMass": "Body weight",
+      "bmi": "BMI"
+    },
+    "subtitle": {
+      "bodyMass": "Body weight · 7-day average",
+      "bmi": "BMI · from your body weight",
+      "e1rm": "Estimated max (both dumbbells)",
+      "reps": "Reps · {variation}"
+    },
+    "unitReps": "reps",
+    "perWeek": "wk",
+    "caption": "Forecast · not a guaranteed value",
+    "needPoints": "{k} more training day until the first forecast | {k} more training days until the first forecast",
+    "needMeasurements": "{k} more weigh-in until the first forecast | {k} more weigh-ins until the first forecast",
+    "needSpan": "{d} more day until the first forecast | {d} more days until the first forecast",
+    "needSpanExtra": "Your data points need to cover at least two weeks – {d} more day. | Your data points need to cover at least two weeks – {d} more days.",
+    "noHeight": "Your height is missing from your profile, so no BMI can be shown.",
+    "nextVariation": "Next variation expected in {earliest}–{latest} weeks",
+    "topRung": "Top level reached – focus on volume"
+  },
+  "scenario": {
+    "title": "If you keep going like this",
+    "disclaimer": "Scenario, not a prediction – only holds if your training stays the same.",
+    "week": "Week {week}",
+    "weekRange": "Week {earliest}–{latest}",
+    "weekFrom": "from week {earliest}",
+    "rangesLabel": "Range per 4 weeks",
+    "goalBadge": "Goal",
+    "noMilestones": "No milestones in the next 6 months.",
+    "milestone": {
+      "goal": "{title} reached",
+      "level": "Strength level {level} in {exercise}",
+      "relative": "{ratio} × body weight in {exercise}",
+      "reps": "{reps} reps in {exercise}",
+      "nextVariation": "Next variation in {exercise}",
+      "bmi": "BMI below {bmi}"
+    },
+    "suppressed": {
+      "LOW_CONFIDENCE": "A 6-month outlook appears once there is enough data.",
+      "LOW_ADHERENCE": "No 6-month outlook: over the last 4 weeks you completed less than 60% of your planned sessions.",
+      "PLATEAU": "No 6-month outlook while your progress is stalling."
+    },
+    "milestoneShort": {
+      "goal": "Goal",
+      "level": "{level}",
+      "relative": "{ratio} × weight",
+      "reps": "{reps} reps",
+      "nextVariation": "New variation",
+      "bmi": "BMI {bmi}"
+    }
   }
 }

@@ -73,6 +73,12 @@ const effectiveAriaLabel = computed(
 // drückt dieselbe Unsicherheit aus, die die Fußzeile schon in Worten sagt.
 const bandOpacity = computed(() => (isLowConfidence.value ? 0.08 : 0.14));
 
+// Achsen-/Ziel-/Tooltip-Werte locale-korrekt ("79,5" statt "79.5") - LineChart's Default ist toFixed(1).
+const valueFormatter = computed(() => new Intl.NumberFormat(props.locale, { maximumFractionDigits: 1 }));
+function formatValue(v) {
+  return valueFormatter.value.format(v);
+}
+
 const todayT = computed(() => props.forecast[0]?.t ?? Date.now());
 
 // Feste 12-Wochen-x-Domäne (Design §3.5/§4.3): unabhängig von der Historienlänge oder einer
@@ -106,6 +112,7 @@ const xDomain = computed(() => [
       :milestones="milestones"
       :x-domain="xDomain"
       :band-opacity="bandOpacity"
+      :format-value="formatValue"
       :aria-label="effectiveAriaLabel"
     />
 

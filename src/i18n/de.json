@@ -754,6 +754,78 @@
       "exercise_e1rm": "{exercise} {value}",
       "exercise_reps": "{value}× {exercise}",
       "relative_strength": "{exercise} {value} × Körpergewicht"
+    },
+    "section": "Ziele",
+    "add": "Ziel",
+    "empty": "Setz dir ein Ziel – die App zeigt dir, wann du es erreichst.",
+    "status": {
+      "ACHIEVED": "Erreicht",
+      "AHEAD": "Voraus",
+      "ON_TRACK": "Auf Kurs",
+      "BEHIND": "Nicht auf Kurs",
+      "UNKNOWN": "Noch unklar"
+    },
+    "projected": "voraussichtlich {date}",
+    "achievedOn": "Erreicht am {date}",
+    "rateRequired": "nötig {rate}",
+    "rateCurrent": "aktuell {rate}",
+    "reason": {
+      "NOT_ENOUGH_DATA": "Noch zu wenig Daten für eine Einschätzung",
+      "WRONG_DIRECTION": "Dein Trend zeigt gerade in die andere Richtung",
+      "BEYOND_HORIZON": "In den nächsten 6 Monaten nicht in Reichweite",
+      "LATE": "Später als geplant – voraussichtlich {date}",
+      "VARIATION_NOT_REACHED": "Erst die Zielvariante erreichen"
+    },
+    "sheet": {
+      "titleNew": "Neues Ziel",
+      "titleEdit": "Ziel bearbeiten",
+      "description": "Wähle Art, Übung, Zielwert und optional ein Datum.",
+      "type": "Art",
+      "types": {
+        "body_mass": "Körpergewicht",
+        "exercise_e1rm": "Kraft (Maximum)",
+        "exercise_reps": "Wiederholungen",
+        "relative_strength": "× Körpergewicht"
+      },
+      "exercise": "Übung",
+      "target": "Zielwert",
+      "targetUnit": {
+        "body_mass": "Zielwert (kg)",
+        "exercise_e1rm": "Geschätztes Maximum (kg, beide Hanteln)",
+        "exercise_reps": "Wiederholungen am Stück",
+        "relative_strength": "Maximum als Vielfaches deines Körpergewichts"
+      },
+      "current": "Aktuell: {value}",
+      "currentUnknown": "Noch kein aktueller Wert",
+      "variation": "Gilt für: {variation}",
+      "horizon": "Bis wann?",
+      "horizonNone": "Kein Datum",
+      "horizonWeeks": "{n} Wo",
+      "horizonKeep": "Bis {date}",
+      "save": "Speichern",
+      "archive": "Archivieren",
+      "archiveTitle": "Ziel archivieren?",
+      "archiveBody": "Das Ziel wird nicht mehr bewertet und verschwindet aus der Liste.",
+      "cancel": "Abbrechen",
+      "saved": "Ziel gespeichert.",
+      "archived": "Ziel archiviert.",
+      "noExercises": "Für diese Art gibt es noch keine trainierte Übung."
+    },
+    "plausibility": {
+      "AMBITIOUS": "Ambitioniert – machbar, aber am oberen Ende dessen, was realistisch ist.",
+      "IMPLAUSIBLE": "Unrealistisch – frühestens etwa {date}.",
+      "IMPLAUSIBLE_NEVER": "Unrealistisch – in absehbarer Zeit nicht erreichbar.",
+      "UNSAFE": "Nicht erlaubt: Das Ziel liegt unter einem gesunden Körpergewicht (BMI 18,5) oder verlangt mehr als 1 % Abnahme pro Woche.",
+      "UNKNOWN": "Noch keine Daten für eine Einschätzung."
+    },
+    "suggest": {
+      "title": "Vorschläge",
+      "until": "bis etwa {date}",
+      "nextLevel": "Nächste Kraftstufe bei {exercise}: {value}",
+      "bodyweightBench": "{exercise} mit deinem Körpergewicht",
+      "tenPullups": "10 Klimmzüge am Stück",
+      "twentyPushups": "20 Liegestütze am Stück",
+      "bmi25": "Körpergewicht {value} (BMI 25)"
     }
   },
   "patterns": {
@@ -766,5 +838,59 @@
     "shoulder_accessory": "Schulter",
     "core": "Rumpf",
     "calf": "Wade"
+  },
+  "forecast": {
+    "metricLabel": "Kennzahl",
+    "metric": {
+      "bodyMass": "Körpergewicht",
+      "bmi": "BMI"
+    },
+    "subtitle": {
+      "bodyMass": "Körpergewicht · 7-Tage-Mittel",
+      "bmi": "BMI · aus deinem Körpergewicht",
+      "e1rm": "Geschätztes Maximum (beide Hanteln)",
+      "reps": "Wiederholungen · {variation}"
+    },
+    "unitReps": "Wdh",
+    "perWeek": "Wo",
+    "caption": "Prognose · kein garantierter Wert",
+    "needPoints": "Noch {k} Trainingstag bis zur ersten Prognose | Noch {k} Trainingstage bis zur ersten Prognose",
+    "needMeasurements": "Noch {k} Messung bis zur ersten Prognose | Noch {k} Messungen bis zur ersten Prognose",
+    "needSpan": "Noch {d} Tag bis zur ersten Prognose | Noch {d} Tage bis zur ersten Prognose",
+    "needSpanExtra": "Die Datenpunkte müssen mindestens zwei Wochen umfassen – noch {d} Tag. | Die Datenpunkte müssen mindestens zwei Wochen umfassen – noch {d} Tage.",
+    "noHeight": "Für den BMI fehlt deine Körpergröße im Profil.",
+    "nextVariation": "Nächste Variante voraussichtlich in {earliest}–{latest} Wochen",
+    "topRung": "Oberste Stufe erreicht – Fokus auf Volumen"
+  },
+  "scenario": {
+    "title": "Wenn du so weitermachst",
+    "disclaimer": "Szenario, keine Vorhersage – gilt nur bei gleichbleibendem Training.",
+    "week": "Woche {week}",
+    "weekRange": "Woche {earliest}–{latest}",
+    "weekFrom": "ab Woche {earliest}",
+    "rangesLabel": "Bereich je 4 Wochen",
+    "goalBadge": "Ziel",
+    "noMilestones": "Keine Meilensteine in den nächsten 6 Monaten.",
+    "milestone": {
+      "goal": "{title} erreicht",
+      "level": "Kraftniveau {level} bei {exercise}",
+      "relative": "{ratio} × Körpergewicht bei {exercise}",
+      "reps": "{reps} Wdh bei {exercise}",
+      "nextVariation": "Nächste Variante bei {exercise}",
+      "bmi": "BMI unter {bmi}"
+    },
+    "suppressed": {
+      "LOW_CONFIDENCE": "Ein Ausblick auf 6 Monate erscheint, sobald genug Daten vorliegen.",
+      "LOW_ADHERENCE": "Kein Ausblick auf 6 Monate: In den letzten 4 Wochen hast du weniger als 60 % deiner geplanten Einheiten geschafft.",
+      "PLATEAU": "Kein Ausblick auf 6 Monate, solange dein Fortschritt gerade stagniert."
+    },
+    "milestoneShort": {
+      "goal": "Ziel",
+      "level": "{level}",
+      "relative": "{ratio} × Gewicht",
+      "reps": "{reps} Wdh",
+      "nextVariation": "Neue Variante",
+      "bmi": "BMI {bmi}"
+    }
   }
 }
