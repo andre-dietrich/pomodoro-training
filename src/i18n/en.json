@@ -73,8 +73,8 @@
     "lastSetNoLoad": "Last time: {reps} reps (RIR {rir})",
     "loadDeltaChange": "{sign}{value} kg",
     "loadDeltaSame": "±0 kg",
-    "repsProgress": "{reps}/{target} reps — {remaining} more to a load increase",
-    "repsProgressReady": "{reps}/{target} reps — ready for a load increase",
+    "repsProgress": "{reps}/{target} reps at RIR {rir} — {remaining} more to a load increase",
+    "repsProgressReady": "{reps}/{target} reps at RIR {rir} — ready for a load increase (needs 2 in a row)",
     "rampup": {
       "label": "Ramp-up set {number}/{total}",
       "loadReps": "{load} kg × {reps} reps",
@@ -346,7 +346,7 @@
   },
   "rirHint": {
     "summary": "What is RIR?",
-    "explanation": "RIR (reps in reserve) describes how many more technically clean reps you could probably have done after the set. It's an estimate, not an exact measurement.",
+    "explanation": "RIR (reps in reserve) describes how many more technically clean reps you could probably have done after the set. It's an estimate, not an exact measurement. Train to that point — not to a fixed rep count. Don't stop early if more reps were actually possible at your target RIR: otherwise the app underestimates your performance and increases the load less often than your progress would allow.",
     "scale": {
       "5": "still very easy, 5+ more reps possible",
       "4": "still easy, 4 more reps possible",
@@ -405,6 +405,66 @@
       "shoulder_accessory": "Shoulder Isolation",
       "core": "Core",
       "calf": "Calves"
+    },
+    "muscles": {
+      "chest": "Chest",
+      "lats": "Lats",
+      "upper_back": "Upper Back",
+      "rhomboids": "Rhomboids",
+      "traps": "Traps",
+      "rear_delts": "Rear Delts",
+      "spinal_erectors": "Spinal Erectors",
+      "quads": "Quads",
+      "glutes": "Glutes",
+      "hamstrings": "Hamstrings",
+      "adductors": "Adductors",
+      "calves": "Calves",
+      "shoulders": "Shoulders",
+      "front_delts": "Front Delts",
+      "side_delts": "Side Delts",
+      "triceps": "Triceps",
+      "biceps": "Biceps",
+      "abs": "Abs",
+      "core": "Core"
+    },
+    "resultsCount": "{count} exercises found",
+    "tableHeaders": {
+      "exercise": "Exercise",
+      "difficulty": "Difficulty",
+      "equipment": "Equipment"
+    },
+    "favorite": "Add to favorites",
+    "unfavorite": "Remove from favorites",
+    "detail": {
+      "tabs": {
+        "overview": "Overview",
+        "execution": "Execution",
+        "variations": "Variations",
+        "muscleGroups": "Muscle Groups"
+      },
+      "primaryMuscles": "Primary Muscles",
+      "secondaryMuscles": "Secondary Muscles",
+      "noSecondaryMuscles": "No secondary muscles recorded.",
+      "noVariations": "No further variations for this exercise."
+    },
+    "availability": {
+      "available": "Available for me",
+      "notAvailable": "Not available for me",
+      "reasonLabel": "Reason",
+      "reasons": {
+        "no_equipment": "No equipment on site",
+        "injury": "Injury",
+        "dislike": "Don't like it",
+        "other": "Other reason"
+      },
+      "noteLabel": "Note (optional)",
+      "notePlaceholder": "e.g. details about the reason",
+      "excludedHint": "Skipped when the training plan is generated automatically."
+    },
+    "similar": {
+      "show": "Show similar exercises",
+      "title": "Similar Exercises",
+      "empty": "No similar exercises found."
     }
   },
   "gamification": {

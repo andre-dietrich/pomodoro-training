@@ -4,6 +4,7 @@ import App from "./App.vue";
 import { router } from "./router/index.js";
 import { i18n } from "./i18n/index.js";
 import { applyTheme, getTheme } from "./theme.js";
+import "./styles/tailwind.css";
 import "./styles/base.css";
 
 applyTheme(getTheme());

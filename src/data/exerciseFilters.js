@@ -58,3 +58,29 @@ export function getMovementCategory(exercise) {
 export function getEquipmentTags(exercise) {
   return exercise.equipment_required.length === 0 ? ["none"] : exercise.equipment_required;
 }
+
+// Mockup-Brief 2026-08-28, Seite 6: farbige Difficulty-Badges statt reinem Text - Wiederverwendung
+// der bestehenden success/warning/danger-Tokens statt neuer Farben.
+const DIFFICULTY_TONE = { beginner: "success", intermediate: "warning", advanced: "danger" };
+
+export function getDifficultyTone(level) {
+  return DIFFICULTY_TONE[level] ?? "warning";
+}
+
+// Nutzer-Entscheidung 2026-08-28 ("Ähnliche Übungen anzeigen"): reine UI-Bequemlichkeit, keine
+// Trainingslogik - Übungen mit gleichem Bewegungsmuster oder überschneidenden Zielmuskeln, grob nach
+// Übereinstimmung sortiert.
+export function getSimilarExercises(exercise, allExercises, limit = 4) {
+  return allExercises
+    .filter((candidate) => candidate.id !== exercise.id)
+    .map((candidate) => ({
+      exercise: candidate,
+      score:
+        (candidate.movement_pattern === exercise.movement_pattern ? 2 : 0) +
+        candidate.primary_muscles.filter((muscle) => exercise.primary_muscles.includes(muscle)).length,
+    }))
+    .filter((entry) => entry.score > 0)
+    .sort((a, b) => b.score - a.score)
+    .slice(0, limit)
+    .map((entry) => entry.exercise);
+}

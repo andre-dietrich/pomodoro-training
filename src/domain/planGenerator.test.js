@@ -63,6 +63,14 @@ test("generateDayPlan: keine Klimmzugstange lässt den Block entfallen, wenn kei
   assert.equal(plan.blocks.length, 5);
 });
 
+// Nutzer-Entscheidung 2026-08-28 (Übungsbibliothek-Redesign): manuelle Verfügbarkeits-Markierung
+// wirkt im Tagesgenerator wie fehlende Ausrüstung (Substitution/Wegfall), kein README-Punkt.
+test("generateDayPlan: manuell ausgeschlossene Übung wird trotz voller Ausrüstung ersetzt", () => {
+  const plan = generateDayPlan({ dayType: "A", equipment: FULL_EQUIPMENT, excludedIds: ["dumbbell_bench_press"] });
+  assert.equal(plan.blocks[0].exercise_id, "push_up");
+  assert.equal(plan.blocks[0].substituted, true);
+});
+
 test("distributeBlocksAcrossWindow: verteilt Blöcke gleichmäßig über das Zeitfenster (§24)", () => {
   const blocks = [{ exercise_id: "a" }, { exercise_id: "b" }, { exercise_id: "c" }];
   const result = distributeBlocksAcrossWindow(blocks, { startTime: "08:00", endTime: "18:00" });

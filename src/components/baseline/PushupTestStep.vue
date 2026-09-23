@@ -1,6 +1,9 @@
 <script setup>
 import { ref, computed } from "vue";
 import { interpretPushupBaseline } from "../../domain/baseline.js";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Card } from "@/components/ui/card";
 
 const emit = defineEmits(["next"]);
 
@@ -31,14 +34,14 @@ function next() {
   <form class="form" @submit.prevent="evaluate">
     <label>
       {{ $t("baseline.pushup.reps") }}
-      <input v-model.number="reps" name="pushup_reps" type="number" min="0" max="200" required />
+      <Input v-model.number="reps" name="pushup_reps" type="number" min="0" max="200" required />
     </label>
-    <button type="submit" class="btn">{{ $t("baseline.calibration.evaluate") }}</button>
+    <Button type="submit">{{ $t("baseline.calibration.evaluate") }}</Button>
   </form>
 
   <template v-if="submitted && resultKey">
-    <p class="result card">{{ $t(resultKey) }}</p>
-    <button type="button" class="btn" @click="next">{{ $t("common.next") }}</button>
+    <Card class="result">{{ $t(resultKey) }}</Card>
+    <Button type="button" class="mt-4" @click="next">{{ $t("common.next") }}</Button>
   </template>
 </template>
 
@@ -56,15 +59,6 @@ label {
   gap: var(--space-1);
   font-size: 0.9rem;
   color: var(--color-text-muted);
-}
-
-input {
-  padding: var(--space-2);
-  border-radius: var(--radius);
-  border: 1px solid var(--color-border);
-  background: var(--color-surface);
-  color: var(--color-text);
-  font-size: 1rem;
 }
 
 .result {

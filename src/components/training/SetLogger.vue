@@ -5,6 +5,8 @@ import RirHint from "../RirHint.vue";
 import SafetyBanner from "../SafetyBanner.vue";
 import LineChart from "../charts/LineChart.vue";
 import { setQualifiesForProgression, setNeedsLoadReduction } from "../../domain/progression.js";
+import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
 
 const props = defineProps({
   setNumber: { type: Number, required: true },
@@ -67,8 +69,8 @@ const repsProgressText = computed(() => {
   const target = props.targetReps[1];
   const remaining = target - reps.value;
   return remaining > 0
-    ? t("training.repsProgress", { reps: reps.value, target, remaining })
-    : t("training.repsProgressReady", { reps: reps.value, target });
+    ? t("training.repsProgress", { reps: reps.value, target, remaining, rir: rir.value })
+    : t("training.repsProgressReady", { reps: reps.value, target, rir: rir.value });
 });
 
 // Same §28/§30 rules TrainingView builds for evaluateExercise(), applied to the single
@@ -124,7 +126,7 @@ function save() {
 </script>
 
 <template>
-  <div class="set-logger card">
+  <Card class="set-logger">
     <p class="set-logger__label">{{ $t("training.set", { number: setNumber }) }}</p>
 
     <div v-if="lastSetText" class="set-logger__comparison">
@@ -150,7 +152,7 @@ function save() {
     <div class="set-logger__row">
       <label v-if="recommendedLoad != null">
         {{ $t(loadLabelKey) }}
-        <input v-model.number="load" name="set_load" type="number" step="0.5" min="0" />
+        <Input v-model.number="load" name="set_load" type="number" step="0.5" min="0" />
       </label>
       <div class="set-logger__stepper-field">
         <span class="set-logger__stepper-label">{{ $t("training.reps") }}</span>
@@ -257,7 +259,7 @@ function save() {
     </SafetyBanner>
 
     <button type="button" class="set-logger__confirm" :disabled="!canSave" @click="save">✓</button>
-  </div>
+  </Card>
 </template>
 
 <style scoped>
@@ -336,16 +338,6 @@ label {
   font-size: 0.8rem;
   color: var(--color-text-muted);
   flex: 1;
-}
-
-input {
-  padding: var(--space-2);
-  border-radius: var(--radius);
-  border: 1px solid var(--color-border);
-  background: var(--color-bg);
-  color: var(--color-text);
-  font-size: 1.25rem;
-  text-align: center;
 }
 
 .set-logger__stepper-field {

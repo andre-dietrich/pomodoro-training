@@ -4,6 +4,9 @@ import { evaluateCalibrationAttempt, nextCalibrationLoad } from "../../domain/ba
 import ExerciseSteps from "../ExerciseSteps.vue";
 import RirHint from "../RirHint.vue";
 import RestTimer from "../training/RestTimer.vue";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Card } from "@/components/ui/card";
 
 const props = defineProps({
   exercise: { type: Object, required: true },
@@ -63,33 +66,33 @@ function accept() {
     <p v-if="!feedback" class="hint">{{ $t("baseline.calibration.estimateHint") }}</p>
     <label>
       {{ $t("baseline.calibration.load") }}
-      <input v-model.number="candidateLoad" name="calibration_load" type="number" step="0.5" min="0" required />
+      <Input v-model.number="candidateLoad" name="calibration_load" type="number" step="0.5" min="0" required />
     </label>
     <label>
       {{ $t("baseline.calibration.reps") }}
-      <input v-model.number="reps" name="calibration_reps" type="number" min="0" max="50" required />
+      <Input v-model.number="reps" name="calibration_reps" type="number" min="0" max="50" required />
     </label>
     <label>
       {{ $t("baseline.calibration.rir") }}
-      <input v-model.number="rir" name="calibration_rir" type="number" min="0" max="10" required />
+      <Input v-model.number="rir" name="calibration_rir" type="number" min="0" max="10" required />
     </label>
     <RirHint :value="rir" />
 
-    <p v-if="feedback" class="feedback card">{{ $t(feedback.key, feedback.params) }}</p>
+    <Card v-if="feedback" class="feedback">{{ $t(feedback.key, feedback.params) }}</Card>
 
-    <button type="submit" class="btn">{{ $t("baseline.calibration.evaluate") }}</button>
+    <Button type="submit">{{ $t("baseline.calibration.evaluate") }}</Button>
   </form>
 
   <template v-else-if="resting">
-    <p class="feedback card">{{ $t(feedback.key, feedback.params) }}</p>
+    <Card class="feedback">{{ $t(feedback.key, feedback.params) }}</Card>
     <p class="hint">{{ $t("baseline.calibration.restLabel") }}</p>
     <RestTimer :seconds="REST_SECONDS" @done="endRest" />
-    <button type="button" class="btn" @click="endRest">{{ $t("training.continue") }}</button>
+    <Button type="button" class="mt-4" @click="endRest">{{ $t("training.continue") }}</Button>
   </template>
 
   <template v-else>
-    <p class="feedback feedback--accepted card">{{ $t("baseline.calibration.accepted") }}</p>
-    <button type="button" class="btn" @click="accept">{{ $t("baseline.calibration.accept") }}</button>
+    <Card class="feedback feedback--accepted">{{ $t("baseline.calibration.accepted") }}</Card>
+    <Button type="button" class="mt-4" @click="accept">{{ $t("baseline.calibration.accept") }}</Button>
   </template>
 </template>
 
@@ -107,15 +110,6 @@ label {
   gap: var(--space-1);
   font-size: 0.9rem;
   color: var(--color-text-muted);
-}
-
-input {
-  padding: var(--space-2);
-  border-radius: var(--radius);
-  border: 1px solid var(--color-border);
-  background: var(--color-surface);
-  color: var(--color-text);
-  font-size: 1rem;
 }
 
 .hint {

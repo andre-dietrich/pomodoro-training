@@ -39,26 +39,6 @@ button {
   font-family: inherit;
 }
 
-/* Shared primary-action button. Opt-in via class (not a bare `button` reset) because several
-   components style their own buttons completely from scratch (pills, steppers, icon controls)
-   and only override a subset of properties — a blanket `button{}` rule would leak into those. */
-.btn {
-  padding: var(--space-3);
-  border: none;
-  border-radius: var(--radius);
-  background: var(--color-accent);
-  color: var(--color-accent-contrast);
-  font-size: 1rem;
-}
-
-/* Shared surface container (info banners, result cards, timers, ...). Only the properties that
-   were byte-for-byte identical across every usage; padding/layout stay local per usage. */
-.card {
-  border-radius: var(--radius);
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-}
-
 :focus-visible {
   outline: 2px solid var(--color-accent);
   outline-offset: 2px;
@@ -80,7 +60,7 @@ h3 {
 }
 
 /* Shared "lab report" number treatment for anything showing a metric (load, reps, e1RM, trend).
-   Not applied automatically - opt in per usage like .btn/.card. */
+   Not applied automatically - opt in per usage. */
 .metric-value {
   font-variant-numeric: tabular-nums;
   font-weight: var(--font-weight-bold);
@@ -91,20 +71,6 @@ h3 {
   color: var(--color-text-muted);
   text-transform: uppercase;
   letter-spacing: 0.03em;
-}
-
-/* Shared tap-feedback for interactive cards (Mockup-Brief 2026-08-28, Designer-Vorschlag Batch 1
-   Abschnitt 2) - generalizes the press-feedback pattern already used in SetLogger.vue. Opt-in via
-   class, like .btn/.card. */
-.card--interactive:active {
-  transform: translateY(1px) scale(0.99);
-  transition: transform 100ms ease-out;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .card--interactive:active {
-    transform: none;
-  }
 }
 
 /* Batch 13 (catchier, Mockup-Brief 2026-08-28): kleines Outline-Icon vor einer Section-Überschrift,
@@ -126,3 +92,4 @@ h3 {
   flex-shrink: 0;
   color: var(--color-accent);
 }
+

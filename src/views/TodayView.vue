@@ -29,6 +29,7 @@ import RecoveryCheckIn from "../components/RecoveryCheckIn.vue";
 import StreakBadge from "../components/gamification/StreakBadge.vue";
 import StreakMilestoneBadge from "../components/gamification/StreakMilestoneBadge.vue";
 import ProgressRing from "../components/ProgressRing.vue";
+import { Button } from "@/components/ui/button";
 
 const BASE_SETS_PER_BLOCK = 2;
 
@@ -278,7 +279,7 @@ async function saveRecoveryLog(record) {
     <!-- Batch-4-Umsetzungsplan Punkt 1: gleiches Dot-Pattern wie der Block-Fortschritt in
          TrainingView.vue (Batch 1) - reine Anzeige aus planStore.blocks, keine neue Logik.
          Batch 13 (catchier): additiver Card-Wrapper + Section-Icon, kein neues Datenmodell. -->
-    <section v-if="timelineBlocks.length" class="today-timeline card">
+    <section v-if="timelineBlocks.length" class="today-timeline rounded-xl border bg-card text-card-foreground shadow">
       <h3 class="section-title">
         <svg class="section-title__icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
           <path d="M12 7v5l3.5 2M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
@@ -312,7 +313,7 @@ async function saveRecoveryLog(record) {
     <p v-if="planStore.dayType === null">{{ $t("today.restDay") }}</p>
 
     <template v-else-if="nextExercise">
-      <div class="today-next card card--interactive">
+      <div class="today-next rounded-xl border bg-card text-card-foreground shadow transition-transform duration-100 active:translate-y-px active:scale-[0.99] motion-reduce:transition-none">
         <span class="today-next__label metric-label">{{ $t("today.nextLabel") }}</span>
         <h2 class="today-next__title">{{ $t(`exercises.${nextExercise.id}.name`) }}</h2>
 
@@ -328,7 +329,7 @@ async function saveRecoveryLog(record) {
         </p>
         <p v-else class="today-last">{{ $t("today.noPreviousData") }}</p>
 
-        <button type="button" class="btn" @click="startTraining">{{ $t("today.start") }}</button>
+        <Button type="button" @click="startTraining">{{ $t("today.start") }}</Button>
       </div>
     </template>
 
@@ -344,7 +345,7 @@ async function saveRecoveryLog(record) {
         {{ $t("today.quickStats.title") }}
       </h3>
       <div class="today-quickstats__grid">
-        <div v-for="stat in quickStats" :key="stat.key" class="today-quickstats__tile card card--interactive">
+        <div v-for="stat in quickStats" :key="stat.key" class="today-quickstats__tile rounded-xl border bg-card text-card-foreground shadow transition-transform duration-100 active:translate-y-px active:scale-[0.99] motion-reduce:transition-none">
           <span class="metric-label">{{ stat.label }}</span>
           <span class="today-quickstats__value metric-value">{{ stat.valueText }}</span>
           <span
@@ -368,7 +369,7 @@ async function saveRecoveryLog(record) {
          + reine Zähllogik "X von N Tagen", bewusst kein §58-Adherence-%-Duplikat. Batch 13
          (catchier): Card-Wrapper + Krone auf dem Bestwert-Tag (Mockup-Brief Seite 1 sieht das
          explizit vor, war bisher nicht umgesetzt). -->
-    <section v-if="weeklyPoints.length" class="today-week card">
+    <section v-if="weeklyPoints.length" class="today-week rounded-xl border bg-card text-card-foreground shadow">
       <h3 class="section-title">
         <svg class="section-title__icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
           <path d="M3 3v18h18M7 15l4-5 3 3 5-7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />

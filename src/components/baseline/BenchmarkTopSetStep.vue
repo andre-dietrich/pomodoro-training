@@ -2,6 +2,8 @@
 import { ref } from "vue";
 import ExerciseSteps from "../ExerciseSteps.vue";
 import RirHint from "../RirHint.vue";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 
 const props = defineProps({
   exercise: { type: Object, required: true },
@@ -32,19 +34,19 @@ function next() {
   <form class="form" @submit.prevent="next">
     <label>
       {{ $t("baseline.calibration.load") }}
-      <input v-model.number="load" name="topset_load" type="number" step="0.5" min="0" required />
+      <Input v-model.number="load" name="topset_load" type="number" step="0.5" min="0" required />
     </label>
     <label>
       {{ $t("baseline.calibration.reps") }}
-      <input v-model.number="reps" name="topset_reps" type="number" min="1" max="20" required />
+      <Input v-model.number="reps" name="topset_reps" type="number" min="1" max="20" required />
     </label>
     <label>
       {{ $t("baseline.calibration.rir") }}
-      <input v-model.number="rir" name="topset_rir" type="number" min="0" max="10" required />
+      <Input v-model.number="rir" name="topset_rir" type="number" min="0" max="10" required />
     </label>
     <RirHint :value="rir" />
 
-    <button type="submit" class="btn">{{ $t("common.next") }}</button>
+    <Button type="submit">{{ $t("common.next") }}</Button>
   </form>
 </template>
 
@@ -64,12 +66,4 @@ label {
   color: var(--color-text-muted);
 }
 
-input {
-  padding: var(--space-2);
-  border-radius: var(--radius);
-  border: 1px solid var(--color-border);
-  background: var(--color-surface);
-  color: var(--color-text);
-  font-size: 1rem;
-}
 </style>

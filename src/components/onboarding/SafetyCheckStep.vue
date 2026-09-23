@@ -2,6 +2,7 @@
 import { reactive, computed } from "vue";
 import { SAFETY_CHECK_QUESTIONS, evaluateSafetyCheck } from "../../domain/safetyCheck.js";
 import SafetyBanner from "../SafetyBanner.vue";
+import { Button } from "@/components/ui/button";
 
 const props = defineProps({ modelValue: { type: Object, required: true } });
 const emit = defineEmits(["update:modelValue", "next"]);
@@ -40,9 +41,9 @@ function submit() {
       {{ $t("onboarding.safety.clearanceRequired") }}
     </SafetyBanner>
 
-    <button type="submit" class="btn" :disabled="!allAnswered">
+    <Button type="submit" :disabled="!allAnswered">
       {{ $t("common.next") }}
-    </button>
+    </Button>
   </form>
 </template>
 
@@ -69,7 +70,4 @@ function submit() {
   font-size: 0.9rem;
 }
 
-button:disabled {
-  opacity: 0.5;
-}
 </style>

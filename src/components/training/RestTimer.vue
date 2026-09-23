@@ -3,6 +3,7 @@ import { ref, onMounted, onUnmounted, computed } from "vue";
 import { formatSeconds } from "../../domain/timer.js";
 import { playChime } from "../../sound.js";
 import ProgressRing from "../ProgressRing.vue";
+import { Card } from "@/components/ui/card";
 
 const props = defineProps({
   seconds: { type: Number, default: 150 },
@@ -51,7 +52,7 @@ defineExpose({ start, stop, reset });
 </script>
 
 <template>
-  <div class="rest-timer card">
+  <Card class="rest-timer">
     <ProgressRing :percent="percentRemaining" :size="88" :stroke-width="6" color="var(--color-accent)">
       <span class="rest-timer__display">{{ display }}</span>
     </ProgressRing>
@@ -61,7 +62,7 @@ defineExpose({ start, stop, reset });
       </button>
       <button type="button" @click="reset">↺</button>
     </div>
-  </div>
+  </Card>
 </template>
 
 <style scoped>

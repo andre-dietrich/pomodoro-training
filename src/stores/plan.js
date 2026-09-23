@@ -7,6 +7,7 @@ import {
   getNextBlock,
 } from "../domain/planGenerator.js";
 import { toLocalDateString } from "../domain/date.js";
+import { useExerciseAvailabilityStore } from "./exerciseAvailability.js";
 
 const DAY_WINDOW = { startTime: "08:00", endTime: "18:00" };
 
@@ -27,7 +28,11 @@ export const usePlanStore = defineStore("plan", {
         return;
       }
 
-      const plan = generateDayPlan({ dayType, equipment });
+      const availabilityStore = useExerciseAvailabilityStore();
+      await availabilityStore.load();
+      const excludedIds = [...availabilityStore.excluded.keys()];
+
+      const plan = generateDayPlan({ dayType, equipment, excludedIds });
       this.blocks = distributeBlocksAcrossWindow(plan.blocks, DAY_WINDOW);
 
       const today = toLocalDateString(new Date());

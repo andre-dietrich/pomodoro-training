@@ -10,6 +10,8 @@ import PushupTestStep from "../components/baseline/PushupTestStep.vue";
 import PullupTestStep from "../components/baseline/PullupTestStep.vue";
 import DumbbellCalibrationStep from "../components/baseline/DumbbellCalibrationStep.vue";
 import StepIndicator from "../components/StepIndicator.vue";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 
 const BASELINE_DUMBBELL_EXERCISE_IDS = [
   "dumbbell_bench_press",
@@ -135,11 +137,11 @@ function goToToday() {
     <!-- Mockup-Brief 2026-08-28, Batch 12 Punkt 4: kurze CTA-Karte im bestehenden Card-Stil
          (Motivationstext + Start-Button), bewusst OHNE die in Batch 5 zurückgestellte
          7-Kachel-Übersicht/Safety-Check-Card - das bleibt eigener Neubau-Batch, falls gewünscht. -->
-    <div class="baseline-intro card">
+    <Card class="baseline-intro">
       <h1>{{ $t("baseline.intro.title") }}</h1>
       <p>{{ $t("baseline.intro.text") }}</p>
-      <button type="button" class="btn" @click="step = 'pushup'">{{ $t("baseline.intro.start") }}</button>
-    </div>
+      <Button type="button" class="mt-4" @click="step = 'pushup'">{{ $t("baseline.intro.start") }}</Button>
+    </Card>
   </template>
 
   <StepIndicator v-if="stepIndex" :current="stepIndex" :total="TOTAL_STEPS" />
@@ -157,15 +159,11 @@ function goToToday() {
   <template v-else-if="step === 'done'">
     <h1>{{ $t("baseline.done.title") }}</h1>
     <p>{{ $t("baseline.done.text") }}</p>
-    <button type="button" class="btn" @click="goToToday">{{ $t("common.finish") }}</button>
+    <Button type="button" class="mt-4" @click="goToToday">{{ $t("common.finish") }}</Button>
   </template>
 </template>
 
 <style scoped>
-button {
-  margin-top: var(--space-4);
-}
-
 .baseline-intro {
   padding: var(--space-4);
 }

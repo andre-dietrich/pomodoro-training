@@ -1,5 +1,8 @@
 <script setup>
 import { reactive, ref } from "vue";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { PILL, PILL_ACTIVE } from "@/lib/pillClasses.js";
 
 const props = defineProps({ modelValue: { type: Object, required: true } });
 const emit = defineEmits(["update:modelValue", "finish"]);
@@ -65,8 +68,7 @@ function submit() {
         v-for="item in EQUIPMENT_ITEMS"
         :key="item.key"
         type="button"
-        class="chip"
-        :class="{ 'chip--active': form[item.key].available }"
+        :class="[PILL, form[item.key].available && PILL_ACTIVE]"
         :aria-pressed="form[item.key].available"
         @click="toggle(item.key)"
       >
@@ -81,15 +83,15 @@ function submit() {
       </label>
       <label class="indent">
         {{ $t("onboarding.equipment.dumbbellsMin") }}
-        <input v-model.number="form.dumbbells.minimum_kg_each" name="dumbbells_min" type="number" min="0" step="0.5" />
+        <Input v-model.number="form.dumbbells.minimum_kg_each" name="dumbbells_min" type="number" min="0" step="0.5" />
       </label>
       <label class="indent">
         {{ $t("onboarding.equipment.dumbbellsMax") }}
-        <input v-model.number="form.dumbbells.maximum_kg_each" name="dumbbells_max" type="number" min="0" step="0.5" />
+        <Input v-model.number="form.dumbbells.maximum_kg_each" name="dumbbells_max" type="number" min="0" step="0.5" />
       </label>
       <label class="indent">
         {{ $t("onboarding.equipment.dumbbellsIncrement") }}
-        <input v-model.number="form.dumbbells.increment_kg" name="dumbbells_increment" type="number" min="0.5" step="0.5" />
+        <Input v-model.number="form.dumbbells.increment_kg" name="dumbbells_increment" type="number" min="0.5" step="0.5" />
       </label>
     </template>
 
@@ -104,7 +106,7 @@ function submit() {
     </label>
     <p v-if="notificationPermission === 'denied'" class="hint">{{ $t("more.settings.notificationsDenied") }}</p>
 
-    <button type="submit" class="btn">{{ $t("common.finish") }}</button>
+    <Button type="submit" class="mt-4">{{ $t("common.finish") }}</Button>
   </form>
 </template>
 
@@ -139,42 +141,9 @@ label {
   margin: 0;
 }
 
-input[type="number"] {
-  padding: var(--space-2);
-  border-radius: var(--radius);
-  border: 1px solid var(--color-border);
-  background: var(--color-surface);
-  color: var(--color-text);
-}
-
-.btn {
-  margin-top: var(--space-4);
-}
-
-/* Mockup Seite 2: Mehrfachauswahl-Chips, gleiches Muster wie .chip in ExerciseLibraryView.vue. */
 .chip-row {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
-}
-
-.chip {
-  padding: var(--space-1) var(--space-3);
-  border-radius: var(--radius-pill);
-  border: 1px solid var(--color-border);
-  background: var(--color-surface);
-  color: var(--color-text-muted);
-  font-size: var(--font-size-sm);
-  transition: transform 100ms;
-}
-
-.chip:active {
-  transform: scale(0.96);
-}
-
-.chip--active {
-  border-color: var(--color-accent);
-  color: var(--color-accent);
-  font-weight: var(--font-weight-semibold);
 }
 </style>

@@ -17,6 +17,8 @@ import { useProfileStore } from "../stores/profile.js";
 import LineChart from "../components/charts/LineChart.vue";
 import BarChart from "../components/charts/BarChart.vue";
 import LoadingSpinner from "../components/LoadingSpinner.vue";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { PILL, PILL_ACTIVE } from "@/lib/pillClasses.js";
 
 const equipmentStore = useEquipmentStore();
 const profileStore = useProfileStore();
@@ -151,31 +153,29 @@ function confidenceKey(confidence) {
 <template>
   <h1>{{ $t("nav.progress") }}</h1>
 
-  <div class="range-tabs" role="tablist" :aria-label="$t('progress.range.label')">
-    <button
-      v-for="range in RANGES"
-      :key="range.key"
-      type="button"
-      class="chip"
-      role="tab"
-      :aria-selected="selectedRange === range.key"
-      :class="{ 'chip--active': selectedRange === range.key }"
-      @click="selectedRange = range.key"
-    >
-      {{ $t(`progress.range.${range.key}`) }}
-    </button>
-  </div>
+  <Tabs :model-value="selectedRange" @update:model-value="(v) => (selectedRange = v)">
+    <TabsList class="range-tabs h-auto justify-start gap-2 rounded-none bg-transparent p-0" :aria-label="$t('progress.range.label')">
+      <TabsTrigger
+        v-for="range in RANGES"
+        :key="range.key"
+        :value="range.key"
+        :class="[PILL, selectedRange === range.key && PILL_ACTIVE]"
+      >
+        {{ $t(`progress.range.${range.key}`) }}
+      </TabsTrigger>
+    </TabsList>
+  </Tabs>
 
   <LoadingSpinner v-if="loading" />
 
   <div v-if="!loading" class="kpi-grid">
-    <article class="card kpi-card">
+    <article class="kpi-card rounded-xl border bg-card text-card-foreground shadow">
       <h2>{{ $t("progress.adherence.title") }}</h2>
       <p v-if="adherencePercent != null" class="metric-value kpi-card__value">{{ adherencePercent }}%</p>
       <p v-else class="kpi-card__empty">{{ $t("progress.adherence.noData") }}</p>
     </article>
 
-    <article class="card kpi-card">
+    <article class="kpi-card rounded-xl border bg-card text-card-foreground shadow">
       <h2>{{ $t("progress.volume.title") }}</h2>
       <BarChart :bars="weeklyVolume" />
       <p v-if="weeklyVolumeDelta !== null" class="kpi-card__delta">
@@ -186,7 +186,7 @@ function confidenceKey(confidence) {
       </p>
     </article>
 
-    <article v-for="exercise in exercisesWithRecords" :key="`pr-${exercise.id}`" class="card kpi-card">
+    <article v-for="exercise in exercisesWithRecords" :key="`pr-${exercise.id}`" class="kpi-card rounded-xl border bg-card text-card-foreground shadow">
       <h2>{{ $t(`exercises.${exercise.id}.name`) }}</h2>
       <p class="kpi-card__label">{{ $t("progress.records.title") }}</p>
       <ul>
@@ -200,7 +200,7 @@ function confidenceKey(confidence) {
       </ul>
     </article>
 
-    <article v-if="weightPoints.length > 0" class="card kpi-card">
+    <article v-if="weightPoints.length > 0" class="kpi-card rounded-xl border bg-card text-card-foreground shadow">
       <h2>{{ $t("progress.body.weight") }}</h2>
       <LineChart :points="weightPoints" :format-value="(v) => v.toFixed(1)" />
       <p v-if="weightDelta !== null" class="kpi-card__delta">
@@ -209,22 +209,22 @@ function confidenceKey(confidence) {
       <p v-if="currentBmi">{{ $t("progress.body.bmi", { value: currentBmi }) }}</p>
       <p v-if="currentRollingAverage">{{ $t("progress.body.rollingAverage", { value: currentRollingAverage }) }}</p>
     </article>
-    <article v-else class="card kpi-card">
+    <article v-else class="kpi-card rounded-xl border bg-card text-card-foreground shadow">
       <h2>{{ $t("progress.body.weight") }}</h2>
       <p class="kpi-card__empty">{{ $t("progress.body.noData") }}</p>
     </article>
 
-    <article v-if="bodyFatPoints.length > 0" class="card kpi-card">
+    <article v-if="bodyFatPoints.length > 0" class="kpi-card rounded-xl border bg-card text-card-foreground shadow">
       <h2>{{ $t("progress.body.bodyFat") }}</h2>
       <LineChart :points="bodyFatPoints" :format-value="(v) => v.toFixed(1)" />
     </article>
 
-    <article v-if="waterPoints.length > 0" class="card kpi-card">
+    <article v-if="waterPoints.length > 0" class="kpi-card rounded-xl border bg-card text-card-foreground shadow">
       <h2>{{ $t("progress.body.water") }}</h2>
       <LineChart :points="waterPoints" :format-value="(v) => v.toFixed(1)" />
     </article>
 
-    <article v-for="entry in exerciseTrends" :key="entry.exercise.id" class="card kpi-card">
+    <article v-for="entry in exerciseTrends" :key="entry.exercise.id" class="kpi-card rounded-xl border bg-card text-card-foreground shadow">
       <h2>{{ $t(`exercises.${entry.exercise.id}.name`) }}</h2>
       <p class="kpi-card__label">{{ $t("progress.trend.title") }}</p>
 

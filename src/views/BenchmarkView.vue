@@ -9,6 +9,7 @@ import PushupTestStep from "../components/baseline/PushupTestStep.vue";
 import PullupTestStep from "../components/baseline/PullupTestStep.vue";
 import BenchmarkTopSetStep from "../components/baseline/BenchmarkTopSetStep.vue";
 import StepIndicator from "../components/StepIndicator.vue";
+import { Button } from "@/components/ui/button";
 
 const BENCHMARK_DUMBBELL_EXERCISE_IDS = [
   "dumbbell_bench_press",
@@ -145,12 +146,6 @@ function goToToday() {
   <template v-else-if="step === 'done'">
     <h1>{{ $t("benchmark.done.title") }}</h1>
     <p>{{ $t("benchmark.done.text") }}</p>
-    <button type="button" class="btn" @click="goToToday">{{ $t("common.finish") }}</button>
+    <Button type="button" class="mt-4" @click="goToToday">{{ $t("common.finish") }}</Button>
   </template>
 </template>
-
-<style scoped>
-button {
-  margin-top: var(--space-4);
-}
-</style>

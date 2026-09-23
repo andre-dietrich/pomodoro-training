@@ -18,6 +18,7 @@ import { EXERCISES } from "../data/exercises.js";
 import AdherenceHeatmap from "../components/calendar/AdherenceHeatmap.vue";
 import BarChart from "../components/charts/BarChart.vue";
 import LoadingSpinner from "../components/LoadingSpinner.vue";
+import { Button } from "@/components/ui/button";
 
 const { t, locale } = useI18n();
 const router = useRouter();
@@ -218,7 +219,7 @@ onMounted(async () => {
       <FullCalendar :options="calendarOptions" />
     </div>
 
-    <section class="calendar-section card">
+    <section class="calendar-section rounded-xl border bg-card text-card-foreground shadow">
       <h2 class="section-title">
         <svg class="section-title__icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
           <path d="M3 3v18h18M7 15l4-5 3 3 5-7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
@@ -228,7 +229,7 @@ onMounted(async () => {
       <AdherenceHeatmap :days="heatmapDays" />
     </section>
 
-    <section class="calendar-section card">
+    <section class="calendar-section rounded-xl border bg-card text-card-foreground shadow">
       <h2 class="section-title">
         <svg class="section-title__icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
           <path d="M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM8 3v4M16 3v4M4 10h16" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
@@ -245,7 +246,7 @@ onMounted(async () => {
       </div>
     </section>
 
-    <section class="calendar-section card">
+    <section class="calendar-section rounded-xl border bg-card text-card-foreground shadow">
       <h2 class="section-title">
         <svg class="section-title__icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
           <path d="M4 19h16M8 19V9m4 10V5m4 14v-7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
@@ -259,7 +260,7 @@ onMounted(async () => {
 
   <!-- Batch 11 Punkt 2/3: natives <dialog> statt eigener Overlay-Komponente/neuer Dependency. Nur
        Zeit editierbar (kein Übung hinzufügen/entfernen - siehe Begründung im Umsetzungsplan). -->
-  <dialog ref="dayModalEl" class="day-modal card">
+  <dialog ref="dayModalEl" class="day-modal rounded-xl border bg-card text-card-foreground shadow">
     <h3>{{ dayModalDateLabel }}</h3>
 
     <p v-if="dayModalBlocks.length === 0" class="day-modal__empty">{{ $t("calendar.dayModal.restDay") }}</p>
@@ -273,10 +274,10 @@ onMounted(async () => {
     </div>
 
     <div class="day-modal__actions">
-      <button type="button" class="btn day-modal__cancel" @click="closeDayModal">
+      <Button type="button" variant="outline" @click="closeDayModal">
         {{ $t("calendar.dayModal.cancel") }}
-      </button>
-      <button type="button" class="btn" @click="saveDayModal">{{ $t("calendar.dayModal.save") }}</button>
+      </Button>
+      <Button type="button" @click="saveDayModal">{{ $t("calendar.dayModal.save") }}</Button>
     </div>
   </dialog>
 </template>
@@ -406,9 +407,4 @@ onMounted(async () => {
   margin-top: var(--space-4);
 }
 
-.day-modal__cancel {
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  color: var(--color-text);
-}
 </style>

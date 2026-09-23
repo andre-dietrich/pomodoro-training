@@ -73,8 +73,8 @@
     "lastSetNoLoad": "Letztes Mal: {reps} Wdh (RIR {rir})",
     "loadDeltaChange": "{sign}{value} kg",
     "loadDeltaSame": "±0 kg",
-    "repsProgress": "{reps}/{target} Wdh — noch {remaining} bis Laststeigerung",
-    "repsProgressReady": "{reps}/{target} Wdh — Laststeigerung möglich",
+    "repsProgress": "{reps}/{target} Wdh bei RIR {rir} — noch {remaining} bis Laststeigerung",
+    "repsProgressReady": "{reps}/{target} Wdh bei RIR {rir} — Laststeigerung möglich (2× in Folge nötig)",
     "rampup": {
       "label": "Aufwärmsatz {number}/{total}",
       "loadReps": "{load} kg × {reps} Wdh.",
@@ -346,7 +346,7 @@
   },
   "rirHint": {
     "summary": "Was ist RIR?",
-    "explanation": "RIR (Reps in Reserve) beschreibt, wie viele technisch saubere Wiederholungen du nach dem Satz vermutlich noch geschafft hättest. Es ist eine Schätzung, kein exakter Messwert.",
+    "explanation": "RIR (Reps in Reserve) beschreibt, wie viele technisch saubere Wiederholungen du nach dem Satz vermutlich noch geschafft hättest. Es ist eine Schätzung, kein exakter Messwert. Trainiere bis zu diesem Punkt – nicht bis zu einer festen Wiederholungszahl. Brich also nicht früh ab, wenn bei deiner Ziel-RIR eigentlich noch mehr drin wäre: Sonst schätzt die App deine Leistung zu niedrig ein und steigert die Last seltener, als es dein Fortschritt zulässt.",
     "scale": {
       "5": "noch sehr leicht, locker 5 weitere Wdh. möglich",
       "4": "noch leicht, 4 weitere Wdh. möglich",
@@ -405,6 +405,66 @@
       "shoulder_accessory": "Schulter-Isolation",
       "core": "Core",
       "calf": "Waden"
+    },
+    "muscles": {
+      "chest": "Brust",
+      "lats": "Latissimus",
+      "upper_back": "Oberer Rücken",
+      "rhomboids": "Rhomboiden",
+      "traps": "Trapezmuskel",
+      "rear_delts": "Hintere Schulter",
+      "spinal_erectors": "Rückenstrecker",
+      "quads": "Quadrizeps",
+      "glutes": "Gesäß",
+      "hamstrings": "Beinbeuger",
+      "adductors": "Adduktoren",
+      "calves": "Waden",
+      "shoulders": "Schultern",
+      "front_delts": "Vordere Schulter",
+      "side_delts": "Seitliche Schulter",
+      "triceps": "Trizeps",
+      "biceps": "Bizeps",
+      "abs": "Bauchmuskeln",
+      "core": "Rumpf"
+    },
+    "resultsCount": "{count} Übungen gefunden",
+    "tableHeaders": {
+      "exercise": "Übung",
+      "difficulty": "Schwierigkeit",
+      "equipment": "Equipment"
+    },
+    "favorite": "Zu Favoriten hinzufügen",
+    "unfavorite": "Aus Favoriten entfernen",
+    "detail": {
+      "tabs": {
+        "overview": "Übersicht",
+        "execution": "Ausführung",
+        "variations": "Variationen",
+        "muscleGroups": "Muskelgruppen"
+      },
+      "primaryMuscles": "Primäre Muskeln",
+      "secondaryMuscles": "Sekundäre Muskeln",
+      "noSecondaryMuscles": "Keine sekundären Muskeln hinterlegt.",
+      "noVariations": "Für diese Übung gibt es keine weiteren Varianten."
+    },
+    "availability": {
+      "available": "Für mich verfügbar",
+      "notAvailable": "Für mich nicht verfügbar",
+      "reasonLabel": "Grund",
+      "reasons": {
+        "no_equipment": "Kein Equipment vor Ort",
+        "injury": "Verletzung",
+        "dislike": "Mag ich nicht",
+        "other": "Anderer Grund"
+      },
+      "noteLabel": "Notiz (optional)",
+      "notePlaceholder": "z. B. Details zum Grund",
+      "excludedHint": "Wird bei der automatischen Trainingsplan-Erstellung übersprungen."
+    },
+    "similar": {
+      "show": "Ähnliche Übungen anzeigen",
+      "title": "Ähnliche Übungen",
+      "empty": "Keine ähnlichen Übungen gefunden."
     }
   },
   "gamification": {

@@ -1,7 +1,7 @@
 import { openDB } from "idb";
 
 export const DB_NAME = "microstrength";
-export const DB_VERSION = 3;
+export const DB_VERSION = 4;
 
 export async function openDatabase() {
   // Ohne blocking/blocked-Handler hängt ein Versions-Upgrade lautlos für immer, wenn eine
@@ -55,6 +55,14 @@ export async function openDatabase() {
       if (oldVersion < 3) {
         const xpEvents = db.createObjectStore("xpEvents", { keyPath: "id" });
         xpEvents.createIndex("by_date", "date");
+      }
+
+      // Übungsbibliothek-Redesign 2026-08-28: Favoriten (Bookmark-Icon) und eine persönliche
+      // Verfügbarkeits-Markierung pro Übung (ergänzt die Equipment-Filterung um manuelle Ausnahmen,
+      // z.B. Verletzung oder fehlender Platz) - je ein Record pro Übung, keyPath exercise_id.
+      if (oldVersion < 4) {
+        db.createObjectStore("favorites", { keyPath: "exercise_id" });
+        db.createObjectStore("exerciseAvailability", { keyPath: "exercise_id" });
       }
     },
   });

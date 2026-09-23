@@ -29,3 +29,15 @@ test("Übung mit fehlender Teilausrüstung (nur Kurzhanteln, keine Bank) ist nic
   const result = getAvailableExercises(EXERCISES, equipment).map((e) => e.id);
   assert.deepEqual(result, ["push_up"]);
 });
+
+// Nutzer-Entscheidung 2026-08-28 (Übungsbibliothek-Redesign): manuelle Verfügbarkeits-Markierung
+// ergänzt die Equipment-Filterung, kein README-Punkt.
+test("Manuell ausgeschlossene Übung ist trotz vorhandener Ausrüstung nicht verfügbar", () => {
+  const equipment = {
+    dumbbells: { available: true },
+    bench: { available: true },
+    pullup_bar: { available: true },
+  };
+  const result = getAvailableExercises(EXERCISES, equipment, ["push_up"]).map((e) => e.id);
+  assert.deepEqual(result, ["dumbbell_bench_press", "pull_up"]);
+});

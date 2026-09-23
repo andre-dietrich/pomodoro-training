@@ -30,6 +30,8 @@ import LoadingSpinner from "../components/LoadingSpinner.vue";
 import ExerciseSteps from "../components/ExerciseSteps.vue";
 import SafetyBanner from "../components/SafetyBanner.vue";
 import PointsToast from "../components/gamification/PointsToast.vue";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 
 const BASE_SETS_PER_BLOCK = 2;
 
@@ -499,7 +501,7 @@ const showTrendInDeloadAdvisory = computed(() => deloadActive && doneTrendSlope.
     </p>
 
     <template v-if="phase === 'rampup'">
-      <div class="rampup-card card">
+      <Card class="rampup-card">
         <span class="rampup-card__label">
           {{ $t("training.rampup.label", { number: rampUpIndex + 1, total: rampUpSets.length }) }}
         </span>
@@ -524,8 +526,8 @@ const showTrendInDeloadAdvisory = computed(() => deloadActive && doneTrendSlope.
             }}
           </template>
         </span>
-      </div>
-      <button type="button" class="btn" @click="nextRampUp">{{ $t("training.continue") }}</button>
+      </Card>
+      <Button type="button" class="mt-4" @click="nextRampUp">{{ $t("training.continue") }}</Button>
     </template>
 
     <SetLogger
@@ -544,7 +546,7 @@ const showTrendInDeloadAdvisory = computed(() => deloadActive && doneTrendSlope.
     <template v-else-if="phase === 'rest'">
       <p>{{ $t("training.rest") }}</p>
       <RestTimer :seconds="restSeconds" @done="afterRest" />
-      <button type="button" class="btn" @click="afterRest">{{ $t("training.continue") }}</button>
+      <Button type="button" class="mt-4" @click="afterRest">{{ $t("training.continue") }}</Button>
     </template>
 
     <template v-else-if="phase === 'done'">
@@ -571,21 +573,17 @@ const showTrendInDeloadAdvisory = computed(() => deloadActive && doneTrendSlope.
       <p class="done-status">
         {{ $t(progressionPending ? "training.done.progressionPending" : `training.done.${finalStatus}`) }}
       </p>
-      <button type="button" class="btn" @click="backToToday">{{ $t("training.done.back") }}</button>
+      <Button type="button" class="mt-4" @click="backToToday">{{ $t("training.done.back") }}</Button>
     </template>
   </template>
 
   <template v-else-if="!loading && noBlockDue">
     <p>{{ $t("training.noBlockDue") }}</p>
-    <button type="button" class="btn" @click="backToToday">{{ $t("training.done.back") }}</button>
+    <Button type="button" class="mt-4" @click="backToToday">{{ $t("training.done.back") }}</Button>
   </template>
 </template>
 
 <style scoped>
-button {
-  margin-top: var(--space-4);
-}
-
 .block-progress {
   margin-bottom: var(--space-3);
 }

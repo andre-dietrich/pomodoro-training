@@ -44,9 +44,9 @@ function findSubstitute(exercise, availableExercises) {
   );
 }
 
-export function generateDayPlan({ dayType, equipment }) {
+export function generateDayPlan({ dayType, equipment, excludedIds = [] }) {
   const exerciseIds = dayType === "A" ? DAY_A_EXERCISE_IDS : DAY_B_EXERCISE_IDS;
-  const availableExercises = getAvailableExercises(EXERCISES, equipment);
+  const availableExercises = getAvailableExercises(EXERCISES, equipment, excludedIds);
   const availableIds = new Set(availableExercises.map((e) => e.id));
 
   const blocks = exerciseIds

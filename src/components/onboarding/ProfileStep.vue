@@ -1,5 +1,8 @@
 <script setup>
 import { reactive } from "vue";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 const props = defineProps({ modelValue: { type: Object, required: true } });
 const emit = defineEmits(["update:modelValue", "next"]);
@@ -22,39 +25,45 @@ function submit() {
   <form class="form" @submit.prevent="submit">
     <label>
       {{ $t("onboarding.profile.age") }}
-      <input v-model.number="form.age" name="age" type="number" min="10" max="100" required />
+      <Input v-model.number="form.age" name="age" type="number" min="10" max="100" required />
     </label>
 
     <label>
       {{ $t("onboarding.profile.sex") }}
-      <select v-model="form.sex_for_reference_data" name="sex_for_reference_data">
-        <option value="unspecified">{{ $t("onboarding.profile.sexOptions.unspecified") }}</option>
-        <option value="male">{{ $t("onboarding.profile.sexOptions.male") }}</option>
-        <option value="female">{{ $t("onboarding.profile.sexOptions.female") }}</option>
-      </select>
+      <Select v-model="form.sex_for_reference_data" name="sex_for_reference_data">
+        <SelectTrigger><SelectValue /></SelectTrigger>
+        <SelectContent>
+          <SelectItem value="unspecified">{{ $t("onboarding.profile.sexOptions.unspecified") }}</SelectItem>
+          <SelectItem value="male">{{ $t("onboarding.profile.sexOptions.male") }}</SelectItem>
+          <SelectItem value="female">{{ $t("onboarding.profile.sexOptions.female") }}</SelectItem>
+        </SelectContent>
+      </Select>
     </label>
 
     <label>
       {{ $t("onboarding.profile.bodyMass") }}
-      <input v-model.number="form.body_mass_kg" name="body_mass_kg" type="number" step="0.1" min="20" required />
+      <Input v-model.number="form.body_mass_kg" name="body_mass_kg" type="number" step="0.1" min="20" required />
     </label>
 
     <label>
       {{ $t("onboarding.profile.height") }}
-      <input v-model.number="form.height_cm" name="height_cm" type="number" min="100" max="230" required />
+      <Input v-model.number="form.height_cm" name="height_cm" type="number" min="100" max="230" required />
     </label>
 
     <label>
       {{ $t("onboarding.profile.experience") }}
-      <select v-model="form.training_experience" name="training_experience" required>
-        <option
-          v-for="opt in ['none', 'beginner', 'returning', 'intermediate', 'advanced']"
-          :key="opt"
-          :value="opt"
-        >
-          {{ $t(`onboarding.profile.experienceOptions.${opt}`) }}
-        </option>
-      </select>
+      <Select v-model="form.training_experience" name="training_experience" required>
+        <SelectTrigger><SelectValue /></SelectTrigger>
+        <SelectContent>
+          <SelectItem
+            v-for="opt in ['none', 'beginner', 'returning', 'intermediate', 'advanced']"
+            :key="opt"
+            :value="opt"
+          >
+            {{ $t(`onboarding.profile.experienceOptions.${opt}`) }}
+          </SelectItem>
+        </SelectContent>
+      </Select>
     </label>
 
     <div class="field-group">
@@ -98,12 +107,12 @@ function submit() {
 
     <label>
       {{ $t("onboarding.profile.daysPerWeek") }}
-      <input v-model.number="form.available_days_per_week" name="available_days_per_week" type="number" min="1" max="7" required />
+      <Input v-model.number="form.available_days_per_week" name="available_days_per_week" type="number" min="1" max="7" required />
     </label>
 
     <label>
       {{ $t("onboarding.profile.sessionsPerDay") }}
-      <input
+      <Input
         v-model.number="form.preferred_micro_sessions_per_day"
         name="preferred_micro_sessions_per_day"
         type="number"
@@ -113,7 +122,7 @@ function submit() {
       />
     </label>
 
-    <button type="submit" class="btn">{{ $t("common.next") }}</button>
+    <Button type="submit" class="mt-4">{{ $t("common.next") }}</Button>
   </form>
 </template>
 
@@ -130,20 +139,6 @@ label {
   gap: var(--space-1);
   font-size: 0.9rem;
   color: var(--color-text-muted);
-}
-
-input,
-select {
-  padding: var(--space-2);
-  border-radius: var(--radius);
-  border: 1px solid var(--color-border);
-  background: var(--color-surface);
-  color: var(--color-text);
-  font-size: 1rem;
-}
-
-.btn {
-  margin-top: var(--space-4);
 }
 
 .field-group {

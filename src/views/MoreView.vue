@@ -14,6 +14,11 @@ import { evaluateExercise, progressionPercent } from "../domain/progression.js";
 import { groupSetLogsIntoExposures } from "../domain/loadRecommendation.js";
 import { getDayType, getTargetForExercise } from "../domain/planGenerator.js";
 import LevelBadge from "../components/gamification/LevelBadge.vue";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+
+const CARD_SECTION = "rounded-xl border bg-card p-4 text-card-foreground shadow";
 
 const { locale } = useI18n();
 const profileStore = useProfileStore();
@@ -208,7 +213,7 @@ async function exportAs(format) {
 <template>
   <h1>{{ $t("nav.more") }}</h1>
 
-  <section class="level-section card">
+  <section class="level-section" :class="CARD_SECTION">
     <h2 class="section-title">
       <svg class="section-title__icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
         <path d="M3 8l3.5 3L12 5l5.5 6L21 8l-2 10H5L3 8z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
@@ -223,7 +228,7 @@ async function exportAs(format) {
     <p class="metric-value">{{ $t("gamification.levelSummary", { level: levelInfo.level, xp: totalXp }) }}</p>
   </section>
 
-  <section v-if="goalExercises.length > 0" class="goals-section card">
+  <section v-if="goalExercises.length > 0" class="goals-section" :class="CARD_SECTION">
     <h2 class="section-title">
       <svg class="section-title__icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
         <circle cx="12" cy="12" r="8" stroke="currentColor" stroke-width="1.5" />
@@ -247,7 +252,7 @@ async function exportAs(format) {
     </div>
   </section>
 
-  <section class="card">
+  <section :class="CARD_SECTION">
     <h2 class="section-title">
       <svg class="section-title__icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
         <path d="M4 19h16M8 19V9m4 10V5m4 14v-7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
@@ -257,40 +262,40 @@ async function exportAs(format) {
     <form class="form" @submit.prevent="save">
       <label>
         {{ $t("more.bodyData.date") }}
-        <input v-model="form.date" name="body_date" type="date" required />
+        <Input v-model="form.date" name="body_date" type="date" required />
       </label>
       <label>
         {{ $t("more.bodyData.bodyMass") }}
-        <input v-model.number="form.body_mass_kg" name="body_mass_kg" type="number" step="0.1" min="20" required />
+        <Input v-model.number="form.body_mass_kg" name="body_mass_kg" type="number" step="0.1" min="20" required />
       </label>
       <label>
         {{ $t("more.bodyData.bodyFat") }}
-        <input v-model.number="form.body_fat_percent" name="body_fat_percent" type="number" step="0.1" min="0" max="80" />
+        <Input v-model.number="form.body_fat_percent" name="body_fat_percent" type="number" step="0.1" min="0" max="80" />
       </label>
       <label>
         {{ $t("more.bodyData.water") }}
-        <input v-model.number="form.water_percent" name="water_percent" type="number" step="0.1" min="0" max="80" />
+        <Input v-model.number="form.water_percent" name="water_percent" type="number" step="0.1" min="0" max="80" />
       </label>
       <label>
         {{ $t("more.bodyData.waist") }}
-        <input v-model.number="form.waist_cm" name="waist_cm" type="number" step="0.5" min="0" />
+        <Input v-model.number="form.waist_cm" name="waist_cm" type="number" step="0.5" min="0" />
       </label>
       <label>
         {{ $t("more.bodyData.chest") }}
-        <input v-model.number="form.chest_cm" name="chest_cm" type="number" step="0.5" min="0" />
+        <Input v-model.number="form.chest_cm" name="chest_cm" type="number" step="0.5" min="0" />
       </label>
       <label>
         {{ $t("more.bodyData.upperArm") }}
-        <input v-model.number="form.upper_arm_cm" name="upper_arm_cm" type="number" step="0.5" min="0" />
+        <Input v-model.number="form.upper_arm_cm" name="upper_arm_cm" type="number" step="0.5" min="0" />
       </label>
       <label>
         {{ $t("more.bodyData.thigh") }}
-        <input v-model.number="form.thigh_cm" name="thigh_cm" type="number" step="0.5" min="0" />
+        <Input v-model.number="form.thigh_cm" name="thigh_cm" type="number" step="0.5" min="0" />
       </label>
 
       <p v-if="currentBmi">{{ $t("more.bodyData.currentBmi", { value: currentBmi }) }}</p>
 
-      <button type="submit" class="btn">{{ $t("more.bodyData.save") }}</button>
+      <Button type="submit">{{ $t("more.bodyData.save") }}</Button>
       <p v-if="saved" class="saved">{{ $t("more.bodyData.saved") }}</p>
     </form>
 
@@ -304,7 +309,7 @@ async function exportAs(format) {
     </template>
   </section>
 
-  <section class="card">
+  <section :class="CARD_SECTION">
     <h2 class="section-title">
       <svg class="section-title__icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
         <circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="1.5" />
@@ -314,19 +319,25 @@ async function exportAs(format) {
     </h2>
     <label class="inline">
       {{ $t("more.settings.language") }}
-      <select :value="locale" name="locale" @change="setLocale($event.target.value)">
-        <option value="de">Deutsch</option>
-        <option value="en">English</option>
-      </select>
+      <Select :model-value="locale" name="locale" @update:model-value="setLocale">
+        <SelectTrigger><SelectValue /></SelectTrigger>
+        <SelectContent>
+          <SelectItem value="de">Deutsch</SelectItem>
+          <SelectItem value="en">English</SelectItem>
+        </SelectContent>
+      </Select>
     </label>
 
     <label class="inline">
       {{ $t("more.settings.theme") }}
-      <select :value="theme" name="theme" @change="changeTheme($event.target.value)">
-        <option value="system">{{ $t("more.settings.themeSystem") }}</option>
-        <option value="light">{{ $t("more.settings.themeLight") }}</option>
-        <option value="dark">{{ $t("more.settings.themeDark") }}</option>
-      </select>
+      <Select :model-value="theme" name="theme" @update:model-value="changeTheme">
+        <SelectTrigger><SelectValue /></SelectTrigger>
+        <SelectContent>
+          <SelectItem value="system">{{ $t("more.settings.themeSystem") }}</SelectItem>
+          <SelectItem value="light">{{ $t("more.settings.themeLight") }}</SelectItem>
+          <SelectItem value="dark">{{ $t("more.settings.themeDark") }}</SelectItem>
+        </SelectContent>
+      </Select>
     </label>
 
     <label v-if="notificationPermission !== 'unsupported'" class="inline">
@@ -344,7 +355,7 @@ async function exportAs(format) {
     </p>
   </section>
 
-  <section class="card">
+  <section :class="CARD_SECTION">
     <h2 class="section-title">
       <svg class="section-title__icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
         <path d="M12 3v12m0 0l-4-4m4 4l4-4M4 19h16" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
@@ -352,9 +363,9 @@ async function exportAs(format) {
       {{ $t("more.export.title") }}
     </h2>
     <div class="export-buttons">
-      <button type="button" class="btn" @click="exportAs('csv')">{{ $t("more.export.csv") }}</button>
-      <button type="button" class="btn" @click="exportAs('md')">{{ $t("more.export.markdown") }}</button>
-      <button type="button" class="btn" @click="exportAs('json')">{{ $t("more.export.json") }}</button>
+      <Button type="button" @click="exportAs('csv')">{{ $t("more.export.csv") }}</Button>
+      <Button type="button" @click="exportAs('md')">{{ $t("more.export.markdown") }}</Button>
+      <Button type="button" @click="exportAs('json')">{{ $t("more.export.json") }}</Button>
     </div>
   </section>
 </template>
@@ -362,13 +373,6 @@ async function exportAs(format) {
 <style scoped>
 section {
   margin-bottom: var(--space-6);
-}
-
-/* Batch 13 (catchier): Sections bekommen zusätzlich .card im Template (gleiches Muster wie
-   TodayView.vue) - hier nur das Padding, das .card selbst bewusst nicht mitbringt (siehe
-   base.css-Kommentar bei .card). */
-section.card {
-  padding: var(--space-4);
 }
 
 .level-section {
@@ -435,14 +439,6 @@ section.card {
   max-width: 320px;
 }
 
-select {
-  padding: var(--space-2);
-  border-radius: var(--radius);
-  border: 1px solid var(--color-border);
-  background: var(--color-surface);
-  color: var(--color-text);
-}
-
 .form {
   display: flex;
   flex-direction: column;
@@ -456,15 +452,6 @@ label {
   gap: var(--space-1);
   font-size: 0.9rem;
   color: var(--color-text-muted);
-}
-
-input {
-  padding: var(--space-2);
-  border-radius: var(--radius);
-  border: 1px solid var(--color-border);
-  background: var(--color-surface);
-  color: var(--color-text);
-  font-size: 1rem;
 }
 
 .saved {
