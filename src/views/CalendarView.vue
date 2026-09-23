@@ -16,7 +16,7 @@ import { getDayType } from "../domain/planGenerator.js";
 import { getWeeklySetCountsByPattern, WEEKLY_SET_TARGETS } from "../domain/progress.js";
 import { getPointsForDate } from "../domain/gamification.js";
 import { EXERCISES } from "../data/exercises.js";
-import AdherenceHeatmap from "../components/calendar/AdherenceHeatmap.vue";
+import AdherenceHeatmap from "../components/progress/AdherenceHeatmap.vue";
 import BarChart from "../components/charts/BarChart.vue";
 import LoadingSpinner from "../components/LoadingSpinner.vue";
 import { Button } from "@/components/ui/button";

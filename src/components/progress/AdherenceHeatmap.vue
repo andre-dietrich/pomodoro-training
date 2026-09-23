@@ -37,7 +37,7 @@ function dayLabel(dateStr) {
   align-items: center;
   justify-content: center;
   border-radius: 4px;
-  font-size: 0.7rem;
+  font-size: var(--font-size-xs);
   color: var(--color-text-muted);
 }
 
