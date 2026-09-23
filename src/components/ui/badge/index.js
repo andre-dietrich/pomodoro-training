@@ -14,6 +14,13 @@ export const badgeVariants = cva(
         destructive:
           "border-transparent bg-destructive text-destructive-foreground shadow hover:bg-destructive/80",
         outline: "text-foreground",
+        success:
+          "border-transparent bg-[var(--color-success-bg)] text-[var(--color-success)]",
+        warning:
+          "border-transparent bg-[var(--color-warning-bg)] text-[var(--color-warning)]",
+        danger:
+          "border-transparent bg-[var(--color-danger-bg)] text-[var(--color-danger-border)]",
+        gold: "border-transparent bg-[var(--color-gold-bg)] text-[var(--color-gold)]",
       },
     },
     defaultVariants: {
