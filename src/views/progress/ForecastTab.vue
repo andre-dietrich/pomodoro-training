@@ -5,6 +5,11 @@
 // README §51 (Prognose immer als Bereich, "nicht garantiert"), §52 (LOW -> "Noch k Trainingstage"),
 // §106 (Zielmodell), §107 (12-Wochen-Prognose, Szenario nur als Bereiche). Daten ausschließlich aus
 // projections/goals/athlete-Stores - kein db/-Zugriff.
+//
+// Szenario-Gate (`anyForecast`/`scenarioForCard`): hat noch KEINE Kennzahl eine Prognose (neuer
+// Nutzer), liefert buildScenario trotzdem SUPPRESSED/LOW_ADHERENCE (Adherence 0). Die Zeile
+// "weniger als 60 % deiner Einheiten" wäre dort irreführend - die leere Chart-Card erklärt bereits,
+// was fehlt. Deshalb wird die ScenarioCard dann mit `scenario = null` gerendert (zeigt nichts).
 import { computed, onMounted, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { ChartLine, Plus, Target } from "@lucide/vue";

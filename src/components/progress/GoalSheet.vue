@@ -30,8 +30,9 @@ import { useAthleteStore } from "../../stores/athlete.js";
 import { useGoalsStore } from "../../stores/goals.js";
 import { useProfileStore } from "../../stores/profile.js";
 import { useProjectionsStore } from "../../stores/projections.js";
+import { useTrainingLogStore } from "../../stores/trainingLog.js";
 import { EXERCISES } from "../../data/exercises.js";
-import { GOAL_TYPES, checkGoalPlausibility, suggestGoals } from "../../domain/goals.js";
+import { GOAL_TYPES, checkGoalPlausibility, suggestGoals, bestRepsForGoalVariation } from "../../domain/goals.js";
 import { priorsForLevel, levelFromExperience, PRIORS } from "../../domain/forecast.js";
 import { toLocalDateString } from "../../domain/date.js";
 import { formatDate } from "@/lib/format.js";
@@ -54,6 +55,7 @@ const athleteStore = useAthleteStore();
 const goalsStore = useGoalsStore();
 const profileStore = useProfileStore();
 const projections = useProjectionsStore();
+const trainingLog = useTrainingLogStore();
 
 const HORIZON_WEEKS = [8, 12, 16, 24];
 const STEP = { body_mass: 0.5, exercise_e1rm: 0.5, exercise_reps: 1, relative_strength: 0.05 };
@@ -110,15 +112,20 @@ function variationFor(type, exerciseId) {
 
 const variationId = computed(() => (isEdit.value ? props.goal.variation_id : variationFor(form.type, form.exerciseId)));
 
-// Aktueller Wert der Zielkennzahl - dieselben Quellen wie projections.js currentValueForGoal
-// (Körpergewicht: 7-Tage-Mittel §70; Wdh nur in der Zielvariante §63).
+// Aktueller Wert der Zielkennzahl - dieselben Regeln wie projections.js currentValueForGoal
+// (Körpergewicht: 7-Tage-Mittel §70; Wdh über `bestRepsForGoalVariation`: Zielvariante oder eine
+// schwerere Sprosse zählt, eine leichtere nicht, §63/§106).
 function currentValueFor(type, exerciseId, variation) {
   const body = athlete.value.body;
   const entry = exerciseId ? athlete.value.strength.byExercise[exerciseId] : null;
   if (type === "body_mass") return body.mass7dAvgKg ?? null;
   if (type === "exercise_e1rm") return entry?.e1rmTotalKg ?? null;
   if (type === "relative_strength") return entry?.relativeStrength ?? null;
-  if (type === "exercise_reps") return entry && entry.currentVariationId === variation ? (entry.maxReps28d ?? null) : null;
+  if (type === "exercise_reps") {
+    const exercise = EXERCISES.find((e) => e.id === exerciseId);
+    if (!exercise || !variation) return null;
+    return bestRepsForGoalVariation({ setLogs: trainingLog.setLogs, exercise, variationId: variation, now: new Date() });
+  }
   return null;
 }
 

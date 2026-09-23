@@ -8,6 +8,7 @@ import {
   checkGoalPlausibility,
   detectAchievedGoals,
   suggestGoals,
+  bestRepsForGoalVariation,
 } from "./goals.js";
 import { forecastBodyMass, forecastExercise, forecastRelativeStrength, PRIORS } from "./forecast.js";
 import { toLocalDateString } from "./date.js";
@@ -474,4 +475,31 @@ test("suggestGoals: leeres Athletenmodell liefert keine Vorschläge", () => {
   const athlete = baseAthlete({});
   const result = suggestGoals({ athlete, exercises: [], existingGoals: [], now: FIXED_NOW, max: 3 });
   assert.deepEqual(result, []);
+});
+
+test("bestRepsForGoalVariation: Zielvariante oder schwerere Sprosse zählt, leichtere nicht (§106/§63)", () => {
+  const pullUp = EXERCISES.find((e) => e.id === "pull_up");
+  const now = new Date(2026, 8, 23, 12);
+  const log = (variation_id, reps, daysAgo) => ({
+    exercise_id: "pull_up",
+    variation_id,
+    reps,
+    technique_score: "good",
+    pain_score: "none",
+    timestamp: new Date(now.getTime() - daysAgo * DAY_MS).toISOString(),
+  });
+
+  // 12 Wdh in der schwereren Sprosse (progression_3, Rang 5) zählen für ein "pronated"-Ziel (Rang 4).
+  assert.equal(
+    bestRepsForGoalVariation({ setLogs: [log("pronated", 6, 3), log("progression_3", 12, 2)], exercise: pullUp, variationId: "pronated", now }),
+    12,
+  );
+  // 15 Wdh in einer leichteren Sprosse (base, Rang 2) zählen nicht.
+  assert.equal(
+    bestRepsForGoalVariation({ setLogs: [log("base", 15, 2), log("pronated", 7, 1)], exercise: pullUp, variationId: "pronated", now }),
+    7,
+  );
+  assert.equal(bestRepsForGoalVariation({ setLogs: [log("base", 15, 2)], exercise: pullUp, variationId: "pronated", now }), null);
+  // Außerhalb des 28-Tage-Fensters zählt nicht.
+  assert.equal(bestRepsForGoalVariation({ setLogs: [log("pronated", 9, 40)], exercise: pullUp, variationId: "pronated", now }), null);
 });

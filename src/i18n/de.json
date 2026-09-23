@@ -808,8 +808,7 @@
       "archiveBody": "Das Ziel wird nicht mehr bewertet und verschwindet aus der Liste.",
       "cancel": "Abbrechen",
       "saved": "Ziel gespeichert.",
-      "archived": "Ziel archiviert.",
-      "noExercises": "Für diese Art gibt es noch keine trainierte Übung."
+      "archived": "Ziel archiviert."
     },
     "plausibility": {
       "AMBITIOUS": "Ambitioniert – machbar, aber am oberen Ende dessen, was realistisch ist.",

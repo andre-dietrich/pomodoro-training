@@ -12,10 +12,10 @@ import {
   PRIORS,
   SCENARIO_HORIZON_WEEKS,
 } from "../domain/forecast.js";
-import { evaluateGoal, detectAchievedGoals } from "../domain/goals.js";
+import { evaluateGoal, detectAchievedGoals, bestRepsForGoalVariation } from "../domain/goals.js";
 import { buildScenario } from "../domain/scenario.js";
 import { nextLevelThreshold } from "../domain/athlete/strengthLevel.js";
-import { resolveCurrentVariation, isValidSet } from "../domain/progression.js";
+import { resolveCurrentVariation } from "../domain/progression.js";
 import { toLocalDateString } from "../domain/date.js";
 
 // README §107 (12-Wochen-Prognose + 26-Wochen-Szenario), §106 (Zielmodell), §58 (Adherence).
@@ -25,7 +25,6 @@ import { toLocalDateString } from "../domain/date.js";
 // zusammen). `recompute()` ist bewusst memoisiert (Schritt 2 unten) - die volle Prognose-Kette ist
 // nicht ganz billig und die zugrunde liegenden Daten ändern sich nicht bei jedem Render.
 
-const DAY_MS = 24 * 60 * 60 * 1000;
 
 // §107 Prio-Reihenfolge für den "Heute"-Chip: der schlechteste Status gewinnt. ACHIEVED/UNKNOWN
 // sind reine Restkategorien - sie werden nur Headline, wenn kein Ziel BEHIND/AHEAD/ON_TRACK ist.
@@ -70,33 +69,6 @@ function computeCeiling({ exercise, level, sex, age, massKg }) {
   const threshold = nextLevelThreshold({ pattern: exercise.movement_pattern, level, sex, age });
   if (!threshold) return null;
   return threshold.relativeStrength * massKg * 1.15;
-}
-
-// §106/§63 (Task 16 caller contract): "beste gültige Wiederholungszahl in der Zielvariante ODER
-// einer noch schwereren Sprosse" über die letzten 28 Tage - eine Wiederholungszahl aus einer
-// LEICHTEREN Variante als der Zielvariante zählt nicht (sonst würde ein Reps-Ziel über eine
-// einfachere Variante fälschlich vorzeitig als erreicht/fortgeschritten gewertet, analog zur
-// Rang-Prüfung in evaluateGoal).
-function bestRepsForGoalVariation({ setLogs, exercise, variationId, now }) {
-  const goalVariation = exercise.variations.find((v) => v.id === variationId);
-  if (!goalVariation) return null;
-
-  const eligibleIds = new Set(
-    exercise.variations.filter((v) => v.difficulty_rank >= goalVariation.difficulty_rank).map((v) => v.id),
-  );
-  const nowMs = now.getTime();
-  const windowStart = nowMs - 28 * DAY_MS;
-
-  let best = null;
-  for (const log of setLogs) {
-    if (log.exercise_id !== exercise.id) continue;
-    if (!eligibleIds.has(log.variation_id)) continue;
-    if (!isValidSet({ technique: log.technique_score, pain: log.pain_score })) continue;
-    const t = new Date(log.timestamp).getTime();
-    if (t < windowStart || t > nowMs) continue;
-    if (best === null || log.reps > best) best = log.reps;
-  }
-  return best;
 }
 
 function currentValueForGoal({ goal, athlete, setLogs, now }) {

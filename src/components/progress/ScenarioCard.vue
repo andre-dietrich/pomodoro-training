@@ -10,7 +10,8 @@ import { milestoneLabel, milestoneMetricKey, formatWeekRange } from "@/lib/goalF
 // (gewählte Kennzahl zuerst, dann die übrigen), IMMER als Wochenbereich, dazu die 4-Wochen-Bereiche
 // der gewählten Kennzahl - ausschließlich lower–upper, nie ein Einzelwert (§107: "kein Einzelwert
 // jenseits Woche 12"). Der Disclaimer ist Pflicht (§51/§107). Bei SUPPRESSED nur eine gedämpfte
-// Zeile mit dem Grund.
+// Zeile mit dem Grund. `scenario = null` rendert nichts - ForecastTab übergibt null, solange noch
+// gar keine Kennzahl eine Prognose hat (siehe Szenario-Gate `anyForecast` dort).
 const MAX_ROWS = 3;
 
 const props = defineProps({

@@ -808,8 +808,7 @@
       "archiveBody": "The goal will no longer be evaluated and disappears from the list.",
       "cancel": "Cancel",
       "saved": "Goal saved.",
-      "archived": "Goal archived.",
-      "noExercises": "No trained exercise for this type yet."
+      "archived": "Goal archived."
     },
     "plausibility": {
       "AMBITIOUS": "Ambitious – doable, but at the upper end of what's realistic.",

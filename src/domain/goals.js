@@ -6,6 +6,7 @@ import { effectiveRate, projectSeries, weeksUntil, priorsForLevel, PRIORS, SCENA
 import { nextLevelThreshold } from "./athlete/strengthLevel.js";
 import { bmi } from "./metrics.js";
 import { toLocalDateString } from "./date.js";
+import { isValidSet } from "./progression.js";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const WEEK_MS = 7 * DAY_MS;
@@ -263,6 +264,34 @@ export function checkGoalPlausibility({ goal, current, priors, level = null, hei
   }
 
   return { level: plausibilityLevel, requiredRatePerWeek, maxPlausibleRatePerWeek: maxRate, earliestPlausibleDate };
+}
+
+// README §106/§63: aktueller Wert eines exercise_reps-Ziels = beste gültige Wiederholungszahl der
+// letzten `windowDays` Tage in der Zielvariante ODER einer noch schwereren Sprosse. Eine
+// Wiederholungszahl aus einer LEICHTEREN Variante zählt nicht (sonst würde ein Reps-Ziel über eine
+// einfachere Variante fälschlich vorzeitig als erreicht/fortgeschritten gewertet, analog zur
+// Rang-Prüfung in evaluateGoal). Geteilt von stores/projections.js (Bewertung/Erreicht-Erkennung)
+// und dem GoalSheet (start_value/Plausibilität beim Anlegen), damit beide dieselbe Regel nutzen.
+export function bestRepsForGoalVariation({ setLogs, exercise, variationId, now, windowDays = 28 }) {
+  const goalVariation = exercise.variations.find((v) => v.id === variationId);
+  if (!goalVariation) return null;
+
+  const eligibleIds = new Set(
+    exercise.variations.filter((v) => v.difficulty_rank >= goalVariation.difficulty_rank).map((v) => v.id),
+  );
+  const nowMs = toMs(now);
+  const windowStart = nowMs - windowDays * DAY_MS;
+
+  let best = null;
+  for (const log of setLogs) {
+    if (log.exercise_id !== exercise.id) continue;
+    if (!eligibleIds.has(log.variation_id)) continue;
+    if (!isValidSet({ technique: log.technique_score, pain: log.pain_score })) continue;
+    const t = new Date(log.timestamp).getTime();
+    if (t < windowStart || t > nowMs) continue;
+    if (best === null || log.reps > best) best = log.reps;
+  }
+  return best;
 }
 
 // README §106: "wird automatisch als erreicht markiert, sobald ein gültiger Wert das Zielkriterium
