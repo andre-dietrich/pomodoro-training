@@ -13,6 +13,8 @@ const props = defineProps({
   rir: { type: Number, default: null },
   equipment: { type: Object, default: null }, // equipmentStore.data?.dumbbells
   showLoad: { type: Boolean, default: true },
+  // i18n key for the load label - "training.loadAdded" for bodyweight_plus_load exercises.
+  loadLabelKey: { type: String, default: "training.load" },
   targetRir: { type: Number, default: null },
   targetReps: { type: Array, default: () => [0, 100] }, // [min, max]
 });
@@ -24,7 +26,7 @@ const { t } = useI18n();
 <template>
   <div class="flex flex-col gap-4">
     <div v-if="showLoad" class="flex flex-col gap-1">
-      <label class="metric-label" for="set_load">{{ t("training.load") }}</label>
+      <label class="metric-label" for="set_load">{{ t(loadLabelKey) }}</label>
       <NumberField
         id="set_load"
         :model-value="load"

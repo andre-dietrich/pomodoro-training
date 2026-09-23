@@ -1,87 +1,92 @@
 <script setup>
-import { ref, computed, watch } from "vue";
+import { ref, computed, watch, onUnmounted } from "vue";
 import { useI18n } from "vue-i18n";
-import RirHint from "../RirHint.vue";
 import LineChart from "../charts/LineChart.vue";
+import SetInputFields from "../SetInputFields.vue";
 import { setQualifiesForProgression, setNeedsLoadReduction } from "../../domain/progression.js";
-import { Card } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
+import { formatKg } from "@/lib/format.js";
+import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { badgeVariants } from "@/components/ui/badge";
+import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { TriangleAlert, OctagonAlert, Check } from "@lucide/vue";
+import { TriangleAlert, OctagonAlert, Check, ChevronDown } from "@lucide/vue";
+import { cn } from "@/lib/utils";
 
+// Spec §4.2 "5-Sekunden-Logger": Kopfzeile (Satz i von n + Ziel), Last/Wdh/RIR-Trio (SetInputFields),
+// Technik/Schmerz als Popover-Chips, ein großer Speichern-Button, "Letztes Mal" + Sparkline unten.
 const props = defineProps({
   setNumber: { type: Number, required: true },
+  totalSets: { type: Number, required: true },
   recommendedLoad: { type: Number, default: null },
+  // false for pure bodyweight exercises (no load field at all).
+  showLoad: { type: Boolean, default: true },
   loadLabelKey: { type: String, default: "training.load" },
+  // equipmentStore.data?.dumbbells - NumberField step (increment_kg) / min (minimum_kg_each).
+  equipment: { type: Object, default: null },
   targetReps: { type: Array, required: true },
   targetRir: { type: Array, required: true },
-  // Last time this exercise was logged (TrainingView's existing `lastLog`) - purely cosmetic
-  // display (the "Letztes Mal"-line + delta chip), never a source of safety decisions.
+  // Last time this exercise was logged - purely cosmetic "Letztes Mal"-line, never a source of
+  // safety decisions.
   previousSet: { type: Object, default: null }, // { load, reps, rir } | null
   // Recent e1RM points (TrainingView's getE1RMTrendPoints), for the inline sparkline.
   trendPoints: { type: Array, default: () => [] },
-  // Task 3 fix round 1: true while TrainingView's onSetSaved is persisting this set (awaiting
-  // trainingLog.startSession/logSet) - disables the confirm button so a double-tap can't fire a
-  // second save while the first is still in flight (which would race set_index/duplicate sessions).
+  // Task 3: true while TrainingView's onSetSaved is persisting this set - disables the save button so
+  // a double-tap can't fire a second save while the first is still in flight.
   saving: { type: Boolean, default: false },
 });
 const emit = defineEmits(["save"]);
-const { t } = useI18n();
+const { t, locale } = useI18n();
 
 // Enum values match what src/domain/progression.js checks: technique === "good" and
 // pain === "none"/"mild" (valid for progression, §65) vs pain === "severe" (§56: abbrechen).
 const TECHNIQUE_OPTIONS = ["good", "moderate", "failed"];
 const PAIN_OPTIONS = ["none", "mild", "moderate", "severe"];
+const CHECK_POP_MS = 240;
 
 const load = ref(props.recommendedLoad);
-// Start at the lower/neutral edge of the range, not the value that alone already
-// satisfies the §28 progression check (targetReps[1] / targetRir[0]) — the user
-// must actively step up to a "successful" result instead of just confirming it.
+// Reps start at the lower edge of the range (never the value that alone satisfies §28), RIR has NO
+// default at all (design-proposal #3): saving stays disabled until the user actively picked one.
 const reps = ref(props.targetReps[0]);
-const rir = ref(0);
+const rir = ref(null);
 const technique = ref("good");
 const pain = ref("none");
 const extraConfirmed = ref(false);
+const techniqueOpen = ref(false);
+const painOpen = ref(false);
+const popping = ref(false);
+let popTimeout = null;
 
 const isPainSevere = computed(() => pain.value === "severe");
 // §56: Pain 3-4 ("anpassen") is worth flagging but must not block saving like severe pain does.
 const isPainModerate = computed(() => pain.value === "moderate");
 
+const rirTargetText = computed(() => {
+  const [min, max] = props.targetRir;
+  return max == null || min === max ? `${min}` : `${min}–${max}`;
+});
+
 const lastSetText = computed(() => {
   if (!props.previousSet) return null;
   const { load: prevLoad, reps: prevReps, rir: prevRir } = props.previousSet;
   return prevLoad != null
-    ? t("training.lastSet", { load: prevLoad, reps: prevReps, rir: prevRir })
+    ? t("training.lastSet", { load: formatKg(prevLoad, locale.value), reps: prevReps, rir: prevRir })
     : t("training.lastSetNoLoad", { reps: prevReps, rir: prevRir });
 });
 
-// Rein kosmetischer Vergleich zum letzten Mal - löst nie selbst eine Warnung aus (das bleibt
-// exklusiv Aufgabe von wouldTriggerReduction/Alert unten).
-const loadDelta = computed(() => {
-  if (props.previousSet?.load == null || load.value == null) return null;
-  return load.value - props.previousSet.load;
-});
-
-const loadDeltaText = computed(() => {
-  if (loadDelta.value == null) return null;
-  return loadDelta.value === 0
-    ? t("training.loadDeltaSame")
-    : t("training.loadDeltaChange", { sign: loadDelta.value > 0 ? "+" : "", value: loadDelta.value.toFixed(1) });
-});
-
-// §27/§28: wo im Double-Progression-Wiederholungsbereich der aktuelle Satz steht.
+// §27/§28: where this set sits in the double-progression range - only shown close to the top
+// (remaining <= 2), where it actually changes what the user does next.
+const repsRemaining = computed(() => props.targetReps[1] - reps.value);
 const repsProgressText = computed(() => {
-  const target = props.targetReps[1];
-  const remaining = target - reps.value;
-  return remaining > 0
-    ? t("training.repsProgress", { reps: reps.value, target, remaining, rir: rir.value })
-    : t("training.repsProgressReady", { reps: reps.value, target, rir: rir.value });
+  if (repsRemaining.value > 2) return null;
+  return repsRemaining.value > 0
+    ? t("training.repsProgress", { remaining: repsRemaining.value })
+    : t("training.repsProgressReady");
 });
 
-// Same §28/§30 rules TrainingView builds for evaluateExercise(), applied to the single
-// set currently on the stepper — lets us warn before an unreflected value accidentally
-// triggers progression/load-reduction, in either direction.
+// Same §28/§30 rules TrainingView builds for evaluateExercise(), applied to the single set currently
+// entered - warns before an unreflected value accidentally triggers progression/load-reduction.
 const rules = computed(() => ({
   lowerReps: props.targetReps[0],
   upperReps: props.targetReps[1],
@@ -93,335 +98,166 @@ const currentSet = computed(() => ({
   technique: technique.value,
   pain: pain.value,
 }));
-const wouldTriggerProgress = computed(() => setQualifiesForProgression(currentSet.value, rules.value));
-const wouldTriggerReduction = computed(() => setNeedsLoadReduction(currentSet.value, rules.value));
+const hasRir = computed(() => rir.value != null);
+const wouldTriggerProgress = computed(() => hasRir.value && setQualifiesForProgression(currentSet.value, rules.value));
+const wouldTriggerReduction = computed(() => hasRir.value && setNeedsLoadReduction(currentSet.value, rules.value));
 const needsExtraConfirm = computed(() => wouldTriggerProgress.value || wouldTriggerReduction.value);
 
-// Any value change invalidates a previous extra-confirmation — re-confirm required.
+// Any value change invalidates a previous extra-confirmation - re-confirm required.
 watch([reps, rir, technique, pain], () => {
   extraConfirmed.value = false;
 });
 
-// The neutral starting values above never satisfy the progression/reduction
-// predicates on their own (verified: reps === lowerReps fails both "< lowerReps"
-// and ">= upperReps"; rir === 0 fails ">= targetRir"), so an unreflected confirm
-// tap can't silently trigger either outcome — needsExtraConfirm below is what
-// actually guards that, for any value the stepper reaches, touched or not.
-const canSave = computed(() => !needsExtraConfirm.value || extraConfirmed.value);
+const canSave = computed(() => hasRir.value && (!needsExtraConfirm.value || extraConfirmed.value));
+// Two-step primary button (replaces the old checkbox): first tap confirms, second tap saves.
+const awaitingConfirm = computed(() => hasRir.value && needsExtraConfirm.value && !extraConfirmed.value);
 
-function step(field, delta, min, max) {
-  const current = field === "reps" ? reps.value : rir.value;
-  const next = Math.min(max, Math.max(min, current + delta));
-  if (field === "reps") {
-    reps.value = next;
-  } else {
-    rir.value = next;
-  }
+function selectTechnique(value) {
+  if (value) technique.value = value;
+  techniqueOpen.value = false;
 }
 
-function save() {
-  if (!canSave.value || props.saving) return;
+function selectPain(value) {
+  if (value) pain.value = value;
+  painOpen.value = false;
+}
+
+function onPrimary() {
+  if (!hasRir.value || props.saving) return;
+  if (awaitingConfirm.value) {
+    extraConfirmed.value = true;
+    return;
+  }
+  if (!canSave.value) return;
+  popping.value = true;
+  clearTimeout(popTimeout);
+  popTimeout = setTimeout(() => {
+    popping.value = false;
+  }, CHECK_POP_MS);
   emit("save", {
-    load: load.value,
+    load: props.showLoad ? load.value : null,
     reps: reps.value,
     rir: rir.value,
     technique: technique.value,
     pain: pain.value,
   });
 }
+
+onUnmounted(() => clearTimeout(popTimeout));
+
+const chipClass = cn(badgeVariants({ variant: "outline" }), "min-h-11 gap-1 px-3 text-sm font-medium");
 </script>
 
 <template>
-  <Card class="set-logger">
-    <p class="set-logger__label">{{ $t("training.set", { number: setNumber }) }}</p>
-
-    <div v-if="lastSetText" class="set-logger__comparison">
-      <p class="set-logger__last">{{ lastSetText }}</p>
-      <div class="set-logger__delta-group">
-        <LineChart
-          v-if="trendPoints.length > 1"
-          compact
-          highlight-last
-          :points="trendPoints"
-          class="set-logger__sparkline"
-        />
-        <span
-          v-if="loadDeltaText"
-          class="set-logger__delta-chip"
-          :class="{ 'set-logger__delta-chip--up': loadDelta > 0 }"
-        >
-          {{ loadDeltaText }}
-        </span>
+  <Card>
+    <CardContent class="flex flex-col gap-5 p-5">
+      <div class="flex items-baseline justify-between gap-3">
+        <p class="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+          {{ $t("training.setOf", { number: setNumber, total: totalSets }) }}
+        </p>
+        <p class="metric-value text-sm">
+          {{ $t("training.setTarget", { min: targetReps[0], max: targetReps[1], rir: rirTargetText }) }}
+        </p>
       </div>
-    </div>
 
-    <div class="set-logger__row">
-      <label v-if="recommendedLoad != null">
-        {{ $t(loadLabelKey) }}
-        <Input v-model.number="load" name="set_load" type="number" step="0.5" min="0" />
-      </label>
-      <div class="set-logger__stepper-field">
-        <span class="set-logger__stepper-label">{{ $t("training.reps") }}</span>
-        <div class="set-logger__stepper">
-          <button
-            type="button"
-            class="set-logger__step-btn"
-            :disabled="reps <= 0"
-            :aria-label="$t('training.decrement')"
-            @click="step('reps', -1, 0, 100)"
-          >
-            −
-          </button>
-          <output class="set-logger__stepper-value" name="set_reps">{{ reps }}</output>
-          <button
-            type="button"
-            class="set-logger__step-btn"
-            :aria-label="$t('training.increment')"
-            @click="step('reps', 1, 0, 100)"
-          >
-            +
-          </button>
-        </div>
+      <SetInputFields
+        v-model:load="load"
+        v-model:reps="reps"
+        v-model:rir="rir"
+        :equipment="equipment"
+        :show-load="showLoad"
+        :load-label-key="loadLabelKey"
+        :target-rir="targetRir[0]"
+        :target-reps="targetReps"
+      />
+
+      <p v-if="repsProgressText" class="text-sm text-muted-foreground">{{ repsProgressText }}</p>
+
+      <div class="flex flex-wrap gap-2">
+        <Popover v-model:open="techniqueOpen">
+          <PopoverTrigger as-child>
+            <button type="button" :class="chipClass">
+              {{ $t("training.chip", { label: $t("training.technique"), value: $t(`training.techniqueOptions.${technique}`) }) }}
+              <ChevronDown class="h-4 w-4" aria-hidden="true" />
+            </button>
+          </PopoverTrigger>
+          <PopoverContent class="w-64" align="start">
+            <RadioGroup :model-value="technique" :aria-label="$t('training.technique')" @update:model-value="selectTechnique">
+              <label
+                v-for="opt in TECHNIQUE_OPTIONS"
+                :key="opt"
+                class="flex min-h-11 cursor-pointer items-center gap-3 rounded-md px-2 hover:bg-muted"
+              >
+                <RadioGroupItem :id="`technique-${opt}`" :value="opt" />
+                <span class="text-sm">{{ $t(`training.techniqueOptions.${opt}`) }}</span>
+              </label>
+            </RadioGroup>
+          </PopoverContent>
+        </Popover>
+
+        <Popover v-model:open="painOpen">
+          <PopoverTrigger as-child>
+            <button
+              type="button"
+              :class="cn(chipClass, isPainModerate && 'border-[var(--color-warning-border)]', isPainSevere && 'border-[var(--color-danger-border)]')"
+            >
+              {{ $t("training.chip", { label: $t("training.pain"), value: $t(`training.painOptions.${pain}`) }) }}
+              <ChevronDown class="h-4 w-4" aria-hidden="true" />
+            </button>
+          </PopoverTrigger>
+          <PopoverContent class="w-64" align="start">
+            <RadioGroup :model-value="pain" :aria-label="$t('training.pain')" @update:model-value="selectPain">
+              <label
+                v-for="opt in PAIN_OPTIONS"
+                :key="opt"
+                class="flex min-h-11 cursor-pointer items-center gap-3 rounded-md px-2 hover:bg-muted"
+              >
+                <RadioGroupItem :id="`pain-${opt}`" :value="opt" />
+                <span class="flex flex-col">
+                  <span class="text-sm">{{ $t(`training.painOptions.${opt}`) }}</span>
+                  <span class="text-xs text-muted-foreground">{{ $t(`training.painHints.${opt}`) }}</span>
+                </span>
+              </label>
+            </RadioGroup>
+          </PopoverContent>
+        </Popover>
       </div>
-      <div class="set-logger__stepper-field">
-        <span class="set-logger__stepper-label">{{ $t("training.rir") }}</span>
-        <div class="set-logger__stepper">
-          <button
-            type="button"
-            class="set-logger__step-btn"
-            :disabled="rir <= 0"
-            :aria-label="$t('training.decrement')"
-            @click="step('rir', -1, 0, 10)"
-          >
-            −
-          </button>
-          <output class="set-logger__stepper-value" name="set_rir">{{ rir }}</output>
-          <button
-            type="button"
-            class="set-logger__step-btn"
-            :aria-label="$t('training.increment')"
-            @click="step('rir', 1, 0, 10)"
-          >
-            +
-          </button>
-        </div>
+
+      <Alert v-if="isPainModerate" variant="caution">
+        <template #icon><TriangleAlert /></template>
+        <AlertDescription>{{ $t("training.painAdjust") }}</AlertDescription>
+      </Alert>
+
+      <Alert v-if="isPainSevere" variant="critical">
+        <template #icon><OctagonAlert /></template>
+        <AlertDescription>{{ $t("training.painStop") }}</AlertDescription>
+      </Alert>
+
+      <Alert v-if="needsExtraConfirm" variant="warning">
+        <template #icon><TriangleAlert /></template>
+        <AlertDescription>
+          {{ $t(wouldTriggerReduction ? "training.confirmReduction" : "training.confirmProgress") }}
+        </AlertDescription>
+      </Alert>
+
+      <Button
+        type="button"
+        size="lg"
+        class="w-full"
+        :class="{ 'check-pop': popping }"
+        :variant="awaitingConfirm ? 'outline' : 'default'"
+        :disabled="!hasRir || saving"
+        @click="onPrimary"
+      >
+        <Check class="h-5 w-5" aria-hidden="true" />
+        {{ awaitingConfirm ? $t("training.confirmAndSave") : $t("training.saveSet") }}
+      </Button>
+      <p v-if="!hasRir" class="-mt-3 text-center text-xs text-muted-foreground">{{ $t("training.rirRequired") }}</p>
+
+      <div v-if="lastSetText" class="flex items-center justify-between gap-3">
+        <p class="metric-value text-sm font-normal text-muted-foreground">{{ lastSetText }}</p>
+        <LineChart v-if="trendPoints.length > 1" compact highlight-last :points="trendPoints" class="shrink-0" />
       </div>
-    </div>
-
-    <p class="set-logger__reps-progress">{{ repsProgressText }}</p>
-
-    <RirHint :value="rir" />
-
-    <div class="set-logger__pills">
-      <span class="set-logger__pills-label">{{ $t("training.technique") }}</span>
-      <div class="set-logger__pill-row" role="radiogroup" :aria-label="$t('training.technique')">
-        <button
-          v-for="opt in TECHNIQUE_OPTIONS"
-          :key="opt"
-          type="button"
-          class="set-logger__pill"
-          :class="{ 'set-logger__pill--active': technique === opt }"
-          role="radio"
-          :aria-checked="technique === opt"
-          @click="technique = opt"
-        >
-          {{ $t(`training.techniqueOptions.${opt}`) }}
-        </button>
-      </div>
-    </div>
-
-    <div class="set-logger__pills">
-      <span class="set-logger__pills-label">{{ $t("training.pain") }}</span>
-      <div class="set-logger__pill-row" role="radiogroup" :aria-label="$t('training.pain')">
-        <button
-          v-for="opt in PAIN_OPTIONS"
-          :key="opt"
-          type="button"
-          class="set-logger__pill"
-          :class="{ 'set-logger__pill--active': pain === opt }"
-          role="radio"
-          :aria-checked="pain === opt"
-          @click="pain = opt"
-        >
-          {{ $t(`training.painOptions.${opt}`) }}
-        </button>
-      </div>
-    </div>
-
-    <Alert v-if="needsExtraConfirm" variant="warning">
-      <template #icon><TriangleAlert /></template>
-      <AlertDescription>
-        {{ $t(wouldTriggerReduction ? "training.confirmReduction" : "training.confirmProgress") }}
-        <label class="set-logger__confirm-check">
-          <input type="checkbox" v-model="extraConfirmed" name="set_confirm_values" />
-          {{ $t("training.confirmValuesCorrect") }}
-        </label>
-      </AlertDescription>
-    </Alert>
-
-    <Alert v-if="isPainModerate" variant="caution">
-      <template #icon><TriangleAlert /></template>
-      <AlertDescription>{{ $t("training.painAdjust") }}</AlertDescription>
-    </Alert>
-
-    <Alert v-if="isPainSevere" variant="critical">
-      <template #icon><OctagonAlert /></template>
-      <AlertDescription>{{ $t("training.painStop") }}</AlertDescription>
-    </Alert>
-
-    <Button type="button" size="lg" :disabled="!canSave || saving" @click="save">
-      <Check class="h-5 w-5" />
-      {{ $t("training.saveSet") }}
-    </Button>
+    </CardContent>
   </Card>
 </template>
-
-<style scoped>
-.set-logger {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  padding: var(--space-4);
-}
-
-.set-logger__label {
-  font-weight: 600;
-}
-
-.set-logger__comparison {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-}
-
-.set-logger__last {
-  margin: 0;
-  font-size: 0.85rem;
-  color: var(--color-text-muted);
-}
-
-.set-logger__delta-group {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  flex-shrink: 0;
-}
-
-.set-logger__delta-chip {
-  display: inline-flex;
-  align-items: center;
-  padding: 3px var(--space-2);
-  border-radius: var(--radius-pill);
-  font-size: 0.8rem;
-  font-variant-numeric: tabular-nums;
-  font-weight: 700;
-  color: var(--color-text-muted);
-  background: var(--color-surface);
-}
-
-/* Purely cosmetic - never the channel for safety-relevant info, that stays on Alert above. */
-.set-logger__delta-chip--up {
-  color: var(--color-accent);
-  background: var(--color-accent-secondary);
-}
-
-.set-logger__reps-progress {
-  margin: 0;
-  font-size: 0.8rem;
-  color: var(--color-text-muted);
-}
-
-.set-logger__row {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-}
-
-.set-logger__confirm-check {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  font-size: 0.85rem;
-}
-
-label {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  font-size: 0.8rem;
-  color: var(--color-text-muted);
-  flex: 1;
-}
-
-.set-logger__stepper-field {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  font-size: 0.8rem;
-  color: var(--color-text-muted);
-  flex: 1;
-}
-
-.set-logger__stepper {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.set-logger__step-btn {
-  min-width: 44px;
-  min-height: 44px;
-  border-radius: var(--radius);
-  border: 1px solid var(--color-border);
-  background: var(--color-bg);
-  color: var(--color-text);
-  font-size: 1.25rem;
-  line-height: 1;
-}
-
-.set-logger__step-btn:disabled {
-  opacity: 0.4;
-}
-
-.set-logger__stepper-value {
-  flex: 1;
-  text-align: center;
-  font-size: 1.25rem;
-  color: var(--color-text);
-}
-
-.set-logger__pills {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-}
-
-.set-logger__pills-label {
-  font-size: 0.8rem;
-  color: var(--color-text-muted);
-}
-
-.set-logger__pill-row {
-  display: flex;
-  gap: var(--space-2);
-}
-
-.set-logger__pill {
-  flex: 1;
-  min-height: 44px;
-  padding: var(--space-2);
-  border-radius: var(--radius);
-  border: 1px solid var(--color-border);
-  background: var(--color-bg);
-  color: var(--color-text);
-  font-size: 0.85rem;
-}
-
-.set-logger__pill--active {
-  background: var(--color-accent);
-  border-color: var(--color-accent);
-  color: var(--color-accent-contrast);
-}
-
-</style>

@@ -96,7 +96,6 @@
   "training": {
     "noBlockDue": "No block due right now.",
     "blockProgress": "Micro-workout {n} of {total}",
-    "set": "Set {number}",
     "load": "Weight per dumbbell (kg)",
     "loadAdded": "Added weight (kg)",
     "reps": "Repetitions",
@@ -107,21 +106,20 @@
     "technique": "Technique",
     "techniqueOptions": {
       "good": "clean",
-      "moderate": "minor breakdown",
-      "failed": "broke down"
+      "moderate": "okay",
+      "failed": "sloppy"
     },
     "pain": "Pain",
     "painOptions": {
-      "none": "0",
-      "mild": "1–2",
-      "moderate": "3–4",
-      "severe": "≥5"
+      "none": "none",
+      "mild": "mild",
+      "moderate": "noticeable",
+      "severe": "severe"
     },
     "painAdjust": "Noticeable pain (3–4) — adjust the load or exercise, stay alert (§56).",
     "painStop": "Sharp joint pain, new severe pain, or neurological symptoms → stop the exercise immediately (§56).",
     "confirmReduction": "These values will automatically trigger a load reduction — please confirm they're correct.",
     "confirmProgress": "These values will automatically trigger progression — please confirm they're correct.",
-    "confirmValuesCorrect": "Yes, these values are correct",
     "rest": "Rest until the next set",
     "continue": "Continue",
     "pause": "Pause",
@@ -131,12 +129,10 @@
     "maxDifficultyReached": "Maximum difficulty reached – increase volume instead of difficulty (more reps or sets).",
     "saveError": "Saving failed. Please try again.",
     "prescriptionWhy": "Prescription adjusted: {reasons}",
-    "lastSet": "Last time: {load} kg × {reps} (RIR {rir})",
-    "lastSetNoLoad": "Last time: {reps} reps (RIR {rir})",
-    "loadDeltaChange": "{sign}{value} kg",
-    "loadDeltaSame": "±0 kg",
-    "repsProgress": "{reps}/{target} reps at RIR {rir} — {remaining} more to a load increase",
-    "repsProgressReady": "{reps}/{target} reps at RIR {rir} — ready for a load increase (needs 2 in a row)",
+    "lastSet": "Last time {load} × {reps} · RIR {rir}",
+    "lastSetNoLoad": "Last time {reps} reps · RIR {rir}",
+    "repsProgress": "{remaining} more reps to the top of the target range.",
+    "repsProgressReady": "Top of the range — twice in a row and you move up a step.",
     "rampup": {
       "label": "Ramp-up set {number}/{total}",
       "loadReps": "{load} kg × {reps} reps",
@@ -179,6 +175,18 @@
       "LOAD_REDUCTION_RECOMMENDED": "The load was too heavy — go a bit lighter next time.",
       "PAUSED_PAIN": "Pain detected — please pause this exercise and get it checked if needed.",
       "back": "Back to Today"
+    },
+    "setOf": "Set {number} of {total}",
+    "setTarget": "Target {min}–{max} · RIR {rir}",
+    "chip": "{label}: {value}",
+    "rirQuestion": "How many more could you have done?",
+    "rirRequired": "First pick how many more you could have done.",
+    "confirmAndSave": "Confirm values and save",
+    "painHints": {
+      "none": "0 of 10",
+      "mild": "1–2 of 10",
+      "moderate": "3–4 of 10",
+      "severe": "5 or more of 10"
     }
   },
   "calendar": {
@@ -454,12 +462,12 @@
     "summary": "What is RIR?",
     "explanation": "RIR (reps in reserve) describes how many more technically clean reps you could probably have done after the set. It's an estimate, not an exact measurement. Train to that point — not to a fixed rep count. Don't stop early if more reps were actually possible at your target RIR: otherwise the app underestimates your performance and increases the load less often than your progress would allow.",
     "scale": {
-      "5": "still very easy, 5+ more reps possible",
-      "4": "still easy, 4 more reps possible",
-      "3": "noticeable, but 3 more reps possible",
-      "2": "hard, 2 more reps possible",
+      "0": "at the limit, no more clean reps possible",
       "1": "near the limit, 1 more rep possible",
-      "0": "at the limit, no more clean reps possible"
+      "2": "hard, 2 more reps possible",
+      "3": "noticeable, but 3 more reps possible",
+      "4": "still easy, 4 more reps possible",
+      "5": "still very easy, 5+ more reps possible"
     }
   },
   "exerciseSteps": {

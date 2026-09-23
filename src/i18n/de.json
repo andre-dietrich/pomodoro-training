@@ -96,7 +96,6 @@
   "training": {
     "noBlockDue": "Aktuell kein Block fällig.",
     "blockProgress": "Mikro-Workout {n} von {total}",
-    "set": "Satz {number}",
     "load": "Gewicht je Hantel (kg)",
     "loadAdded": "Zusatzgewicht (kg)",
     "reps": "Wiederholungen",
@@ -107,21 +106,20 @@
     "technique": "Technik",
     "techniqueOptions": {
       "good": "sauber",
-      "moderate": "leichte Abweichungen",
-      "failed": "deutlich unsauber"
+      "moderate": "mittel",
+      "failed": "unsauber"
     },
     "pain": "Schmerz",
     "painOptions": {
-      "none": "0",
-      "mild": "1–2",
-      "moderate": "3–4",
-      "severe": "≥5"
+      "none": "kein",
+      "mild": "leicht",
+      "moderate": "spürbar",
+      "severe": "stark"
     },
     "painAdjust": "Spürbarer Schmerz (3–4) — Belastung oder Übung anpassen, aufmerksam bleiben (§56).",
     "painStop": "Stechender Gelenkschmerz, neuer starker Schmerz oder neurologische Symptome → Übung sofort abbrechen (§56).",
     "confirmReduction": "Diese Werte lösen automatisch eine Lastreduktion aus — bitte bestätigen, dass sie stimmen.",
     "confirmProgress": "Diese Werte lösen automatisch eine Progression aus — bitte bestätigen, dass sie stimmen.",
-    "confirmValuesCorrect": "Ja, diese Werte stimmen",
     "rest": "Pause bis zum nächsten Satz",
     "continue": "Weiter",
     "pause": "Pausieren",
@@ -131,12 +129,10 @@
     "maxDifficultyReached": "Maximalstufe erreicht – Volumen statt Schwierigkeit steigern (mehr Wiederholungen oder Sätze).",
     "saveError": "Speichern fehlgeschlagen. Bitte erneut versuchen.",
     "prescriptionWhy": "Vorgabe angepasst: {reasons}",
-    "lastSet": "Letztes Mal: {load} kg × {reps} (RIR {rir})",
-    "lastSetNoLoad": "Letztes Mal: {reps} Wdh (RIR {rir})",
-    "loadDeltaChange": "{sign}{value} kg",
-    "loadDeltaSame": "±0 kg",
-    "repsProgress": "{reps}/{target} Wdh bei RIR {rir} — noch {remaining} bis Laststeigerung",
-    "repsProgressReady": "{reps}/{target} Wdh bei RIR {rir} — Laststeigerung möglich (2× in Folge nötig)",
+    "lastSet": "Letztes Mal {load} × {reps} · RIR {rir}",
+    "lastSetNoLoad": "Letztes Mal {reps} Wdh · RIR {rir}",
+    "repsProgress": "Noch {remaining} Wdh bis zum oberen Ende des Zielbereichs.",
+    "repsProgressReady": "Oberes Ende erreicht — zweimal in Folge, dann geht's eine Stufe hoch.",
     "rampup": {
       "label": "Aufwärmsatz {number}/{total}",
       "loadReps": "{load} kg × {reps} Wdh.",
@@ -179,6 +175,18 @@
       "LOAD_REDUCTION_RECOMMENDED": "Die Last war zu hoch — nächstes Mal etwas leichter.",
       "PAUSED_PAIN": "Schmerzen erkannt — diese Übung bitte pausieren und ggf. ärztlich abklären.",
       "back": "Zurück zu Heute"
+    },
+    "setOf": "Satz {number} von {total}",
+    "setTarget": "Ziel {min}–{max} · RIR {rir}",
+    "chip": "{label}: {value}",
+    "rirQuestion": "Wie viele hättest du noch geschafft?",
+    "rirRequired": "Wähle zuerst, wie viele du noch geschafft hättest.",
+    "confirmAndSave": "Werte bestätigen und speichern",
+    "painHints": {
+      "none": "0 von 10",
+      "mild": "1–2 von 10",
+      "moderate": "3–4 von 10",
+      "severe": "5 oder mehr von 10"
     }
   },
   "calendar": {
@@ -454,12 +462,12 @@
     "summary": "Was ist RIR?",
     "explanation": "RIR (Reps in Reserve) beschreibt, wie viele technisch saubere Wiederholungen du nach dem Satz vermutlich noch geschafft hättest. Es ist eine Schätzung, kein exakter Messwert. Trainiere bis zu diesem Punkt – nicht bis zu einer festen Wiederholungszahl. Brich also nicht früh ab, wenn bei deiner Ziel-RIR eigentlich noch mehr drin wäre: Sonst schätzt die App deine Leistung zu niedrig ein und steigert die Last seltener, als es dein Fortschritt zulässt.",
     "scale": {
-      "5": "noch sehr leicht, locker 5 weitere Wdh. möglich",
-      "4": "noch leicht, 4 weitere Wdh. möglich",
-      "3": "spürbar, aber noch 3 weitere Wdh. möglich",
-      "2": "anstrengend, noch 2 weitere Wdh. möglich",
+      "0": "am Limit, keine weitere saubere Wdh. möglich",
       "1": "fast am Limit, noch 1 weitere Wdh. möglich",
-      "0": "am Limit, keine weitere saubere Wdh. möglich"
+      "2": "anstrengend, noch 2 weitere Wdh. möglich",
+      "3": "spürbar, aber noch 3 weitere Wdh. möglich",
+      "4": "noch leicht, 4 weitere Wdh. möglich",
+      "5": "noch sehr leicht, locker 5 weitere Wdh. möglich"
     }
   },
   "exerciseSteps": {
