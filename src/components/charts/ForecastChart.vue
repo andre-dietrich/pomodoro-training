@@ -4,7 +4,7 @@ import { useI18n } from "vue-i18n";
 import { Info } from "@lucide/vue";
 import LineChart from "./LineChart.vue";
 import { Badge } from "@/components/ui/badge";
-import { formatDelta } from "@/lib/format.js";
+import { formatDelta, formatRatePerWeek } from "@/lib/format.js";
 import { FORECAST_HORIZON_WEEKS } from "../../domain/forecast.js";
 
 // App-Composite (§3.5/§4.3 "Prognose & Ziele"): Kopf (Titel + aktueller Wert + Steigungs-Chip) +
@@ -31,19 +31,8 @@ const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 
 const { t } = useI18n();
 
-function isGerman(locale) {
-  return typeof locale === "string" && locale.toLowerCase().startsWith("de");
-}
-
-// Formatierungs-Layer-Regel (lib/format.js): Einheit ist Teil des dritten `formatDelta`-Arguments,
-// hier "kg/Wo" (de) bzw. "kg/wk" (en) statt einer zweiten Übersetzungstabelle. Review fix round 1
-// #5a: ohne Basiseinheit wird daraus nur "/Wo" - formatDelta hängt eine mit "/" beginnende Einheit
-// ohne Leerzeichen an ("−0,3/Wo" statt "−0,3 /Wo").
-const rateUnit = computed(() => {
-  const perWeek = isGerman(props.locale) ? "Wo" : "wk";
-  return props.unit ? `${props.unit}/${perWeek}` : `/${perWeek}`;
-});
-const rateLabel = computed(() => formatDelta(props.ratePerWeek, props.locale, rateUnit.value));
+// lib/format.js formatRatePerWeek: "kg/Wo" (de) bzw. "kg/wk" (en), ohne Basiseinheit nur "/Wo".
+const rateLabel = computed(() => formatRatePerWeek(props.ratePerWeek, props.locale, props.unit ?? ""));
 
 const confidenceKey = computed(() => {
   const key = (props.confidence ?? "").toLowerCase();

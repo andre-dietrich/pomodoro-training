@@ -17,6 +17,7 @@ import { buildScenario } from "../domain/scenario.js";
 import { nextLevelThreshold } from "../domain/athlete/strengthLevel.js";
 import { resolveCurrentVariation } from "../domain/progression.js";
 import { toLocalDateString } from "../domain/date.js";
+import { e1rmApplies } from "../domain/metrics.js";
 
 // README §107 (12-Wochen-Prognose + 26-Wochen-Szenario), §106 (Zielmodell), §58 (Adherence).
 // Verdrahtet die reinen Domain-Bausteine (forecast.js/goals.js/scenario.js, Aufgaben 14-17) mit den
@@ -64,8 +65,10 @@ function resolveLevel({ athlete, exerciseId, experienceLevel }) {
 // Obergrenze für die Prognose, damit sie nicht über eine noch nicht erreichte Kraftstufe
 // hinausschießt. Ohne bekannte Körpermasse oder ohne weitere Kraftstufe (bereits "advanced"/
 // Bewegungsmuster ohne Standardwerte) gibt es keinen Deckel.
+// Nur für e1RM-Prognosen (Last in kg) - eine Wiederholungsprognose (bodyweight_ladder) bekommt nie
+// einen kg-Deckel, auch wenn sie dasselbe Bewegungsmuster teilt (Final-Review M7).
 function computeCeiling({ exercise, level, sex, age, massKg }) {
-  if (massKg == null) return null;
+  if (massKg == null || exercise.progression_type === "bodyweight_ladder" || !e1rmApplies(exercise)) return null;
   const threshold = nextLevelThreshold({ pattern: exercise.movement_pattern, level, sex, age });
   if (!threshold) return null;
   return threshold.relativeStrength * massKg * 1.15;

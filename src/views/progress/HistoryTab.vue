@@ -8,6 +8,7 @@
 import { ref, onMounted, computed } from "vue";
 import { useI18n } from "vue-i18n";
 import { ChevronRight } from "@lucide/vue";
+import { formatDecimal } from "@/lib/format.js";
 import { useEquipmentStore } from "../../stores/equipment.js";
 import { useProfileStore } from "../../stores/profile.js";
 import { useTrainingLogStore } from "../../stores/trainingLog.js";
@@ -29,7 +30,7 @@ import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
 
-const { t } = useI18n();
+const { t, locale } = useI18n();
 const equipmentStore = useEquipmentStore();
 const profileStore = useProfileStore();
 const trainingLog = useTrainingLogStore();
@@ -171,23 +172,23 @@ const weeklySetsByPattern = computed(() =>
             </TabsList>
 
             <TabsContent v-if="hasWeightData" value="weight" class="flex flex-col gap-3">
-              <LineChart :points="weightPoints" :format-value="(v) => v.toFixed(1)" />
+              <LineChart :points="weightPoints" :format-value="(v) => formatDecimal(v, locale)" />
               <div class="grid grid-cols-2 gap-2">
-                <StatTile :label="$t('progress.body.bmiLabel')" :value="currentBmi != null ? currentBmi.toFixed(1) : '—'" />
+                <StatTile :label="$t('progress.body.bmiLabel')" :value="currentBmi != null ? formatDecimal(currentBmi, locale) : '—'" />
                 <StatTile
                   :label="$t('progress.body.rollingAverageLabel')"
-                  :value="currentRollingAverage != null ? currentRollingAverage.toFixed(1) : '—'"
+                  :value="currentRollingAverage != null ? formatDecimal(currentRollingAverage, locale) : '—'"
                   unit="kg"
                 />
               </div>
             </TabsContent>
 
             <TabsContent v-if="hasFatData" value="fat">
-              <LineChart :points="bodyFatPoints" :format-value="(v) => v.toFixed(1)" />
+              <LineChart :points="bodyFatPoints" :format-value="(v) => formatDecimal(v, locale)" />
             </TabsContent>
 
             <TabsContent v-if="hasWaterData" value="water">
-              <LineChart :points="waterPoints" :format-value="(v) => v.toFixed(1)" />
+              <LineChart :points="waterPoints" :format-value="(v) => formatDecimal(v, locale)" />
             </TabsContent>
           </Tabs>
         </CardContent>

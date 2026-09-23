@@ -309,6 +309,10 @@ export function forecastExercise({
   const history =
     kind === "e1rm" ? getReliableE1rmSeries(setLogs, exercise) : getRepsSeries(setLogs, exercise, currentVariationId);
 
+  // §107 Deckel (nächste Kraftstufe × 1,15) ist ein kg-Wert - er gilt nur für die e1RM-Prognose, nie
+  // für eine Wiederholungsprognose (Final-Review M7). Wird am Ergebnis mitgeführt, damit Szenario und
+  // Zielbewertung denselben Deckel auf ihre 26-Wochen-Serien anwenden.
+  const effectiveCeiling = kind === "e1rm" ? ceiling : null;
   const priors = priorsForLevel(level);
   const fit = fitTrend(history, now);
   const status = fit.status;
@@ -320,10 +324,11 @@ export function forecastExercise({
     fit,
     confidence: status === "OK" ? projectionConfidence(fit.n, fit.residualStd / Math.abs(fit.y0)) : "LOW",
     history,
+    ceiling: effectiveCeiling,
     // `horizonWeeks` ist optional (Default FORECAST_HORIZON_WEEKS=12, unverändertes Verhalten für
     // bestehende Aufrufer) - goals.js braucht für relative_strength-Ziele eine 26-Wochen-Serie, um sie
     // mit forecastBodyMass({ horizonWeeks: 26 }) über forecastRelativeStrength zu kombinieren.
-    series: status === "OK" ? projectSeries({ fit, horizonWeeks, priors, kind, ceiling, now }) : [],
+    series: status === "OK" ? projectSeries({ fit, horizonWeeks, priors, kind, ceiling: effectiveCeiling, now }) : [],
   };
   if (status !== "OK") result.missing = fit.missing;
 
@@ -334,7 +339,7 @@ export function forecastExercise({
 
     let weeks = null;
     if (status === "OK" && !atTopRung) {
-      const series26 = projectSeries({ fit, horizonWeeks: SCENARIO_HORIZON_WEEKS, priors, kind, ceiling, now });
+      const series26 = projectSeries({ fit, horizonWeeks: SCENARIO_HORIZON_WEEKS, priors, kind, ceiling: effectiveCeiling, now });
       weeks = weeksUntil(series26, targetReps, "up");
     }
 

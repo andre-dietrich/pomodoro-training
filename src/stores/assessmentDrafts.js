@@ -25,11 +25,14 @@ export const useAssessmentDraftsStore = defineStore("assessmentDrafts", {
     },
 
     // Legt den Entwurf beim ersten Ergebnis an (startedAt) und ergänzt/überschreibt danach nur den
-    // einen Ergebnis-Schlüssel.
+    // einen Ergebnis-Schlüssel. `completedAt` hält fest, wann die Kachel abgeschlossen wurde - §19:
+    // die Tests dürfen über mehrere Tage verteilt sein, die SetLogs/Sessions tragen dann dieses
+    // Datum statt des Abschlusstags des ganzen Assessments (buildCalibrationRecords).
     async saveResult(kind, key, result, now = new Date()) {
       const current = this.byKind[kind] ?? (await this.load(kind));
       const draft = current ?? { kind, startedAt: now.toISOString(), results: {} };
-      return this.save(kind, { ...draft, results: { ...draft.results, [key]: result } });
+      const stamped = { ...result, completedAt: now.toISOString() };
+      return this.save(kind, { ...draft, results: { ...draft.results, [key]: stamped } });
     },
 
     async clear(kind) {

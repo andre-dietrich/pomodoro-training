@@ -17,7 +17,7 @@ import { getDayType } from "../../domain/planGenerator.js";
 import { TRAINING_DAY_TYPES } from "../../domain/athlete/trainingStatus.js";
 import { getDailyAdherenceMap } from "../../domain/calendar.js";
 import { startOfWeek } from "../../domain/date.js";
-import { formatDate, formatKg, formatDelta, formatPercent } from "@/lib/format.js";
+import { formatDate, formatKg, formatPercent, formatRatePerWeek } from "@/lib/format.js";
 import ProgressRing from "../../components/ProgressRing.vue";
 import StatTile from "../../components/StatTile.vue";
 import SectionHeader from "../../components/SectionHeader.vue";
@@ -98,7 +98,7 @@ const strongestImprovement = computed(() => {
   return {
     name: t(`exercises.${best.exerciseId}.name`),
     slope: best.slope,
-    deltaText: formatDelta(best.slope, locale.value, "kg/Wo"),
+    deltaText: formatRatePerWeek(best.slope, locale.value),
   };
 });
 
@@ -108,7 +108,7 @@ const bodyWeightTile = computed(() => {
   return {
     value: mass != null ? formatKg(mass, locale.value) : "—",
     delta: trend,
-    deltaText: trend != null ? formatDelta(trend, locale.value, "kg/Wo") : null,
+    deltaText: trend != null ? formatRatePerWeek(trend, locale.value) : null,
   };
 });
 

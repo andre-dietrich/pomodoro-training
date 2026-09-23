@@ -11,7 +11,7 @@ import { useProfileStore } from "../../stores/profile.js";
 import { useTrainingLogStore } from "../../stores/trainingLog.js";
 import { TRAINING_DAY_TYPES } from "../../domain/athlete/trainingStatus.js";
 import { toLocalDateString } from "../../domain/date.js";
-import { formatKg, formatDelta, formatDate, formatDecimal } from "@/lib/format.js";
+import { formatKg, formatDate, formatDecimal, formatRatePerWeek } from "@/lib/format.js";
 import KpiValue from "../../components/KpiValue.vue";
 import StatTile from "../../components/StatTile.vue";
 import SettingsRow from "../../components/SettingsRow.vue";
@@ -74,7 +74,7 @@ function kgNumber(kg) {
 const isBodyEmpty = computed(() => athlete.value.body.mass7dAvgKg == null);
 const massNumber = computed(() => (athlete.value.body.mass7dAvgKg != null ? kgNumber(athlete.value.body.mass7dAvgKg) : "—"));
 const trendDeltaText = computed(() =>
-  athlete.value.body.trendKgPerWeek != null ? formatDelta(athlete.value.body.trendKgPerWeek, locale.value, "kg/Wo") : null,
+  athlete.value.body.trendKgPerWeek != null ? formatRatePerWeek(athlete.value.body.trendKgPerWeek, locale.value) : null,
 );
 const bmiText = computed(() =>
   athlete.value.body.bmi != null ? t("athlete.body.bmiLabel", { value: formatDecimal(athlete.value.body.bmi, locale.value, { decimals: 1 }) }) : null,

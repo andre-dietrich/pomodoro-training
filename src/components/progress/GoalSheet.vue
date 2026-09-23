@@ -307,15 +307,26 @@ async function save() {
       );
     }
     await finish("goals.sheet.saved");
+  } catch (error) {
+    console.error("goal save failed", error);
+    toast({ title: t("common.saveError"), variant: "destructive" });
   } finally {
     saving.value = false;
   }
 }
 
 async function confirmArchive() {
-  if (!isEdit.value) return;
-  await goalsStore.archive(props.goal.id);
-  await finish("goals.sheet.archived");
+  if (!isEdit.value || saving.value) return;
+  saving.value = true;
+  try {
+    await goalsStore.archive(props.goal.id);
+    await finish("goals.sheet.archived");
+  } catch (error) {
+    console.error("goal archive failed", error);
+    toast({ title: t("common.saveError"), variant: "destructive" });
+  } finally {
+    saving.value = false;
+  }
 }
 
 // ---- Vorschläge (§106) ---------------------------------------------------------------------
@@ -473,7 +484,7 @@ function applySuggestion(s) {
       </AlertDialogHeader>
       <AlertDialogFooter>
         <AlertDialogCancel>{{ $t("goals.sheet.cancel") }}</AlertDialogCancel>
-        <AlertDialogAction @click="confirmArchive">{{ $t("goals.sheet.archive") }}</AlertDialogAction>
+        <AlertDialogAction :disabled="saving" @click="confirmArchive">{{ $t("goals.sheet.archive") }}</AlertDialogAction>
       </AlertDialogFooter>
     </AlertDialogContent>
   </AlertDialog>

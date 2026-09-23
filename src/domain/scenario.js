@@ -253,6 +253,8 @@ export function buildScenario({
       horizonWeeks: SCENARIO_HORIZON_WEEKS,
       priors,
       kind: forecast.kind,
+      // §107 Deckel wie in der 12-Wochen-Prognose (nur e1RM, siehe forecastExercise).
+      ceiling: forecast.ceiling ?? null,
       now,
     });
 

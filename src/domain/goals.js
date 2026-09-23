@@ -218,7 +218,15 @@ export function evaluateGoal({
   } else {
     const kind = goal.type === "body_mass" ? "bodyMass" : goal.type === "exercise_reps" ? "reps" : "e1rm";
     currentRatePerWeek = effectiveRate({ fit: forecast.fit, priors, kind }).bEff;
-    usedSeries26 = projectSeries({ fit: forecast.fit, horizonWeeks: SCENARIO_HORIZON_WEEKS, priors, kind, now });
+    // §107 Deckel wie in der 12-Wochen-Prognose (nur e1RM, siehe forecastExercise.ceiling).
+    usedSeries26 = projectSeries({
+      fit: forecast.fit,
+      horizonWeeks: SCENARIO_HORIZON_WEEKS,
+      priors,
+      kind,
+      ceiling: kind === "e1rm" ? (forecast.ceiling ?? null) : null,
+      now,
+    });
   }
 
   const weeks = weeksUntil(usedSeries26, goal.target_value, direction);

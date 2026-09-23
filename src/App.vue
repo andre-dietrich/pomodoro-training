@@ -45,10 +45,14 @@ let lastKnownDateStr = toLocalDateString(new Date());
 // App); planStore.loadToday() lief bisher nur hier + in TodayView's onMounted. Bleibt der Tab über
 // einen Tageswechsel hinweg offen (typisch für dieses Nutzungsszenario: ganztägig geöffnet im
 // Büro), friert planStore.dayType/blocks/nextBlock auf dem alten Tag ein - reload erzwingt den
-// bereits korrekten frischen Ladepfad neu.
+// bereits korrekten frischen Ladepfad neu. Nie während eines Flows (/training, /onboarding,
+// /assessment/*: meta.layout "flow") - dort gingen ungespeicherte Schritte bzw. die laufende Pause
+// verloren; der nächste Poll nach Verlassen des Flows lädt dann nach.
 function reloadIfNewDay() {
   const current = toLocalDateString(new Date());
-  if (current !== lastKnownDateStr) location.reload();
+  if (current === lastKnownDateStr) return;
+  if (route.meta?.layout === "flow") return;
+  location.reload();
 }
 
 function checkDueBlock() {

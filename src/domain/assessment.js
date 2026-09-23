@@ -4,6 +4,8 @@
 // Tests am selben Tag") - der Zwischenstand lebt als Entwurf `{kind, startedAt, results}` im
 // Store `assessmentDrafts`, diese Funktionen machen daraus die zu speichernden Datensätze.
 
+import { toLocalDateString } from "./date.js";
+
 // §19 Reihenfolge 2.-8. (Körpergewicht kommt aus dem Profil, Core/Waden sind optional).
 export const ASSESSMENT_DUMBBELL_EXERCISE_IDS = [
   "dumbbell_bench_press",
@@ -65,6 +67,8 @@ export function buildBenchmarkRecord(results, { date, bodyMassKg = null }) {
 // per put() überschreibt statt Sessions/SetLogs zu verdoppeln. Der Benchmark selbst hat keyPath
 // `date` und ist damit am selben Tag ebenfalls idempotent; ein Retry erst an einem Folgetag würde
 // einen zweiten Benchmark-Datensatz anlegen - bewusst außerhalb des Scopes.
+// §19 (mehrtägig): Zeitstempel/Datum je Datensatz kommen aus `result.completedAt` (gesetzt, sobald
+// die Kachel abgeschlossen wurde); nur Altentwürfe ohne `completedAt` fallen auf `now`/`date` zurück.
 export function buildCalibrationRecords(results, { kind, startedAt, now, date, exercises }) {
   const dayType = DAY_TYPE_BY_KIND[kind];
   if (!dayType) throw new Error(`unknown assessment kind: ${kind}`);
@@ -73,12 +77,14 @@ export function buildCalibrationRecords(results, { kind, startedAt, now, date, e
     const result = results[exerciseId];
     const exercise = exercises.find((e) => e.id === exerciseId);
     const sessionId = `${kind}-${startedAt}-${exerciseId}`;
+    const completedAt = result.completedAt ? new Date(result.completedAt) : null;
+    const at = completedAt ?? now;
     const session = {
       id: sessionId,
-      date,
+      date: completedAt ? toLocalDateString(completedAt) : date,
       day_type: dayType,
       scheduled_time: null,
-      actual_time: now.toISOString(),
+      actual_time: at.toISOString(),
       exercise_id: exerciseId,
       completed: true,
       duration_seconds: null,
@@ -95,7 +101,7 @@ export function buildCalibrationRecords(results, { kind, startedAt, now, date, e
       rir: result.rir,
       technique_score: "good",
       pain_score: "none",
-      timestamp: now.toISOString(),
+      timestamp: at.toISOString(),
     };
     return { session, setLogs: [setLog] };
   });

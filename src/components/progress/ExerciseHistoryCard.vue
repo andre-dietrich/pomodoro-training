@@ -15,7 +15,7 @@ import {
 } from "../../domain/progress.js";
 import { trendConfidence, e1rmApplies, e1rmTotalFactor } from "../../domain/metrics.js";
 import { isValidSet, resolveCurrentVariation } from "../../domain/progression.js";
-import { formatDate, formatDelta, formatKg } from "@/lib/format.js";
+import { formatDate, formatDecimal, formatKg, formatRatePerWeek } from "@/lib/format.js";
 import LineChart from "../charts/LineChart.vue";
 import EmptyState from "../EmptyState.vue";
 import { Card, CardContent } from "@/components/ui/card";
@@ -123,9 +123,9 @@ const defaultTab = computed(() => (isLoadExercise.value ? "max" : "reps"));
               <span class="metric-label">{{ $t("progress.history.maxTitle") }}</span>
               <span class="metric-value text-xl">{{ maxCurrentText }}</span>
             </div>
-            <Badge v-if="maxSlope != null" variant="secondary">{{ formatDelta(maxSlope, locale, "kg/Wo") }}</Badge>
+            <Badge v-if="maxSlope != null" variant="secondary">{{ formatRatePerWeek(maxSlope, locale) }}</Badge>
           </div>
-          <LineChart interactive :points="maxPoints" :format-value="(v) => v.toFixed(1)" :aria-label="maxAriaLabel" />
+          <LineChart interactive :points="maxPoints" :format-value="(v) => formatDecimal(v, locale)" :aria-label="maxAriaLabel" />
           <Badge v-if="maxPoints.length > 0" variant="outline" class="self-start">
             {{ $t(`chart.confidence.${maxConfidence.toLowerCase()}`) }}
           </Badge>

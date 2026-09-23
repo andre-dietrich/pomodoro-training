@@ -754,3 +754,48 @@ test("getReliableE1rmSeries: Goblet Squat (external_total) - Gesamtlast = Einhei
   const [point] = getReliableE1rmSeries([log], exercise);
   assert.ok(Math.abs(point.value - 20 * (1 + 8 / 30)) < 1e-9);
 });
+
+test("forecastExercise: ein kg-Deckel wird nie auf eine Wiederholungsprognose angewendet (§107, Final-Review M7)", () => {
+  const exercise = EXERCISES.find((e) => e.id === "push_up");
+  const now = new Date(2026, 5, 15).getTime();
+  const setLogs = [];
+  for (let i = 0; i < 8; i++) {
+    setLogs.push({
+      exercise_id: "push_up",
+      variation_id: "standard",
+      load_each_kg: 0,
+      reps: 8 + i,
+      rir: 2,
+      technique_score: "good",
+      pain_score: "none",
+      timestamp: new Date(now - (28 - i * 4) * 24 * 60 * 60 * 1000).toISOString(),
+    });
+  }
+  const uncapped = forecastExercise({ setLogs, exercise, currentVariationId: "standard", level: "novice", now });
+  const withCeiling = forecastExercise({ setLogs, exercise, currentVariationId: "standard", level: "novice", ceiling: 5, now });
+
+  assert.equal(withCeiling.kind, "reps");
+  assert.equal(withCeiling.ceiling, null);
+  assert.deepEqual(withCeiling.series, uncapped.series);
+});
+
+test("forecastExercise: e1RM-Prognose führt den Deckel am Ergebnis mit und kappt die Serie (§107)", () => {
+  const exercise = EXERCISES.find((e) => e.id === "dumbbell_bench_press");
+  const now = new Date(2026, 5, 15).getTime();
+  const setLogs = [];
+  for (let i = 0; i < 8; i++) {
+    setLogs.push({
+      exercise_id: "dumbbell_bench_press",
+      variation_id: "flat_bench",
+      load_each_kg: 16 + i,
+      reps: 8,
+      rir: 2,
+      technique_score: "good",
+      pain_score: "none",
+      timestamp: new Date(now - (28 - i * 4) * 24 * 60 * 60 * 1000).toISOString(),
+    });
+  }
+  const result = forecastExercise({ setLogs, exercise, currentVariationId: "flat_bench", level: "novice", ceiling: 60, now });
+  assert.equal(result.ceiling, 60);
+  assert.ok(result.series.every((p) => p.upper <= 60));
+});

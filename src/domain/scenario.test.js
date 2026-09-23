@@ -323,3 +323,21 @@ test("buildScenario: ohne heightCm entfällt der bmi-Key, obwohl die Körpergewi
   assert.ok(result.buckets[0].byKey.bodyMass);
   assert.ok(!result.buckets[0].byKey.bmi);
 });
+
+test("buildScenario: übernimmt den §107-Deckel der e1RM-Prognose (forecast.ceiling) auch in der 26-Wochen-Serie (Final-Review M7)", () => {
+  const forecast = { ...exerciseForecast({ kind: "e1rm", y0: 50, slopePerWeek: 1 }), ceiling: 52 };
+  const result = buildScenario({
+    forecasts: { byExercise: { dumbbell_bench_press: forecast }, bodyMass: null },
+    goals: [],
+    athlete: baseAthlete(),
+    exercises: EXERCISES,
+    adherence28d: 0.9,
+    plateauSuspected: false,
+    now: FIXED_NOW,
+  });
+
+  assert.equal(result.status, "OK");
+  for (const bucket of result.buckets) {
+    assert.ok(bucket.byKey["exercise:dumbbell_bench_press"].upper <= 52, `Woche ${bucket.weeksAhead} über dem Deckel`);
+  }
+});

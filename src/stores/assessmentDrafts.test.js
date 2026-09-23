@@ -23,6 +23,9 @@ test("assessmentDrafts: saveResult legt den Entwurf an und eine neue Store-Insta
   assert.deepEqual(Object.keys(draft.results).sort(), ["dumbbell_row", "pushup"]);
   assert.equal(draft.results.pushup.repetitions, 12);
   assert.equal(draft.results.dumbbell_row.load_each_kg, 20);
+  // §19 mehrtägig: jede Kachel trägt ihren eigenen Abschlusszeitpunkt.
+  assert.equal(draft.results.pushup.completedAt, now.toISOString());
+  assert.ok(draft.results.dumbbell_row.completedAt);
 });
 
 test("assessmentDrafts: Entwürfe je kind getrennt, load() ohne Entwurf liefert null (§4.7)", async () => {

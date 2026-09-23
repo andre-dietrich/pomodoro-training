@@ -114,3 +114,31 @@ test("Assessment: erneuter finish()-Versuch aus demselben Entwurf erzeugt identi
   const benchmark = buildCalibrationRecords(FULL_RESULTS, { ...options, kind: "benchmark", now: new Date() });
   assert.notEqual(benchmark[0].session.id, first[0].session.id, "Baseline und Benchmark kollidieren nicht");
 });
+
+test("Assessment: mehrtägige Baseline - Session/SetLog tragen den Abschlusszeitpunkt der Kachel, nicht den des Assessments (§19)", () => {
+  const monday = new Date(2026, 8, 21, 9, 30);
+  const wednesday = new Date(2026, 8, 23, 18, 0);
+  const results = {
+    ...FULL_RESULTS,
+    dumbbell_bench_press: { ...FULL_RESULTS.dumbbell_bench_press, completedAt: monday.toISOString() },
+  };
+  const records = buildCalibrationRecords(results, {
+    kind: "baseline",
+    startedAt: "2026-09-21T07:00:00.000Z",
+    now: wednesday,
+    date: "2026-09-23",
+    exercises: EXERCISES,
+  });
+
+  const bench = records.find((r) => r.session.exercise_id === "dumbbell_bench_press");
+  assert.equal(bench.session.date, "2026-09-21");
+  assert.equal(bench.session.actual_time, monday.toISOString());
+  assert.equal(bench.setLogs[0].timestamp, monday.toISOString());
+  // IDs bleiben deterministisch (Retry-Idempotenz).
+  assert.equal(bench.session.id, "baseline-2026-09-21T07:00:00.000Z-dumbbell_bench_press");
+
+  // Altentwurf ohne completedAt: fällt auf den Abschlusszeitpunkt zurück.
+  const row = records.find((r) => r.session.exercise_id === "dumbbell_row");
+  assert.equal(row.session.date, "2026-09-23");
+  assert.equal(row.setLogs[0].timestamp, wednesday.toISOString());
+});

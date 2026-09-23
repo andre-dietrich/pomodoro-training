@@ -17,7 +17,7 @@ import {
   getPersonalRecords,
 } from "../domain/progress.js";
 import { trendConfidence } from "../domain/metrics.js";
-import { formatKg, formatDelta } from "@/lib/format.js";
+import { formatKg, formatDelta, formatDecimal } from "@/lib/format.js";
 import { confidenceKey } from "@/lib/confidenceKey.js";
 import RestTimer from "../components/training/RestTimer.vue";
 import SetLogger from "../components/training/SetLogger.vue";
@@ -533,7 +533,7 @@ const doneTrendText = computed(() => {
   if (doneTrendSlope.value == null) return null;
   const slope = t("progress.trend.slope", {
     sign: doneTrendSlope.value >= 0 ? "+" : "",
-    value: doneTrendSlope.value.toFixed(2),
+    value: formatDecimal(doneTrendSlope.value, locale.value, { decimals: 2 }),
   });
   return doneTrendConfidence.value ? `${slope} (${t(confidenceKey(doneTrendConfidence.value))})` : slope;
 });

@@ -72,3 +72,10 @@ export function formatPercent(n, locale) {
 export function formatDecimal(n, locale, { decimals = 1 } = {}) {
   return new Intl.NumberFormat(locale, { minimumFractionDigits: decimals, maximumFractionDigits: decimals }).format(n);
 }
+
+// Signed weekly rate: "+0,4 kg/Wo" (de) / "+0.4 kg/wk" (en); without a base unit just "/Wo"/"/wk",
+// joined without a space by formatDelta ("−0,3/Wo"). The one place the per-week suffix is spelled.
+export function formatRatePerWeek(n, locale, unit = "kg", { decimals = 1 } = {}) {
+  const perWeek = isGerman(locale) ? "Wo" : "wk";
+  return formatDelta(n, locale, unit ? `${unit}/${perWeek}` : `/${perWeek}`, { decimals });
+}

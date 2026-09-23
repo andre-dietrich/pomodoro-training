@@ -1,5 +1,5 @@
 <script setup>
-import { reactive, watch } from "vue";
+import { reactive, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { Dumbbell, Layers, Sparkles, HeartPulse } from "@lucide/vue";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet";
@@ -61,17 +61,29 @@ watch(
   },
 );
 
+// Saving guard + destructive toast on failure - same pattern as Onboarding/Assessment.
+const saving = ref(false);
+
 async function save() {
-  await profileStore.update({
-    age: form.age,
-    height_cm: form.height_cm,
-    body_mass_kg: form.body_mass_kg,
-    primary_goal: form.primary_goal,
-    training_experience: form.training_experience,
-    sex_for_reference_data: form.sex_for_reference_data,
-  });
-  toast({ title: t("common.saved"), variant: "success" });
-  emit("update:open", false);
+  if (saving.value) return;
+  saving.value = true;
+  try {
+    await profileStore.update({
+      age: form.age,
+      height_cm: form.height_cm,
+      body_mass_kg: form.body_mass_kg,
+      primary_goal: form.primary_goal,
+      training_experience: form.training_experience,
+      sex_for_reference_data: form.sex_for_reference_data,
+    });
+    toast({ title: t("common.saved"), variant: "success" });
+    emit("update:open", false);
+  } catch (error) {
+    console.error("profile save failed", error);
+    toast({ title: t("common.saveError"), variant: "destructive" });
+  } finally {
+    saving.value = false;
+  }
 }
 </script>
 
@@ -189,7 +201,7 @@ async function save() {
         </div>
       </div>
 
-      <Button type="button" size="lg" class="w-full" @click="save">{{ $t("athlete.edit.save") }}</Button>
+      <Button type="button" size="lg" class="w-full" :disabled="saving" @click="save">{{ $t("athlete.edit.save") }}</Button>
     </SheetContent>
   </Sheet>
 </template>

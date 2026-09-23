@@ -79,3 +79,11 @@ test("formatPercent: rundet auf ganze Prozent, de mit geschütztem Leerzeichen v
 test("formatPercent: englisch ohne Leerzeichen vor %", () => {
   assert.equal(formatPercent(0.42, "en"), "42%");
 });
+
+test("formatRatePerWeek: locale-abhängiges Wochensuffix und Dezimaltrennzeichen", async () => {
+  const { formatRatePerWeek } = await import("./format.js");
+  assert.equal(formatRatePerWeek(0.4, "de"), "+0,4 kg/Wo");
+  assert.equal(formatRatePerWeek(-0.35, "en", "kg", { decimals: 2 }), "−0.35 kg/wk");
+  assert.equal(formatRatePerWeek(-1, "de", ""), "−1,0/Wo");
+  assert.equal(formatRatePerWeek(0, "en"), "±0 kg/wk");
+});
