@@ -623,7 +623,7 @@
   "gamification": {
     "streakMilestone": "{count}-day streak!",
     "levelTitle": "Level & achievements",
-    "levelSummary": "Level {level} · {xp} points total"
+    "levelSummary": "Level {level} · {xp} XP"
   },
   "recovery": {
     "summary": "Recovery check-in (optional)",

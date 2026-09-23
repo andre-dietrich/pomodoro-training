@@ -23,6 +23,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 
 const { t, locale } = useI18n();
 const router = useRouter();
@@ -121,7 +122,25 @@ onMounted(async () => {
       <PageHeader :title="$t('schedule.title')" class="flex-1" />
     </div>
 
-    <Card v-if="!loading">
+    <template v-if="loading">
+      <Card>
+        <CardContent class="flex flex-col gap-1 p-4">
+          <template v-for="n in 7" :key="n">
+            <div class="flex min-h-14 w-full items-center gap-3 py-2">
+              <Skeleton class="h-4 w-8 shrink-0" />
+              <div class="flex min-w-0 flex-1 flex-col gap-1.5">
+                <Skeleton class="h-4 w-24" />
+                <Skeleton class="h-3 w-40" />
+              </div>
+            </div>
+            <Separator v-if="n < 7" />
+          </template>
+        </CardContent>
+      </Card>
+      <span class="sr-only">{{ $t("common.loading") }}</span>
+    </template>
+
+    <Card v-else>
       <CardContent class="flex flex-col gap-1 p-4">
         <template v-for="(day, index) in weekDays" :key="day.date">
           <button
@@ -144,7 +163,7 @@ onMounted(async () => {
       </CardContent>
     </Card>
 
-    <Alert variant="info">
+    <Alert v-if="!loading" variant="info">
       <template #icon><Info /></template>
       <AlertDescription>{{ $t("schedule.rhythmNote") }}</AlertDescription>
     </Alert>

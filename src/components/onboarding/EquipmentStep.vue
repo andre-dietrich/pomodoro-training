@@ -4,7 +4,15 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Toggle } from "@/components/ui/toggle";
 
-const props = defineProps({ modelValue: { type: Object, required: true } });
+// `embedded` (Task 27 review fix round 1): true when this step is reused standalone outside the
+// onboarding flow (views/more/EquipmentView.vue) - suppresses the step's own <h1> so the page isn't
+// left with two stacked headings under that page's own PageHeader. Onboarding itself renders no
+// title of its own around the steps (FlowLayout's title slot is empty there), so it keeps `embedded`
+// at its default (false) and still needs this component's <h1> as the page's only title.
+const props = defineProps({
+  modelValue: { type: Object, required: true },
+  embedded: { type: Boolean, default: false },
+});
 const emit = defineEmits(["update:modelValue", "finish"]);
 
 const form = reactive({
@@ -61,7 +69,7 @@ function submit() {
 </script>
 
 <template>
-  <h1>{{ $t("onboarding.equipment.title") }}</h1>
+  <h1 v-if="!embedded">{{ $t("onboarding.equipment.title") }}</h1>
   <form class="form" @submit.prevent="submit">
     <div class="chip-row">
       <Toggle
