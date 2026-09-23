@@ -1741,7 +1741,7 @@ b = beobachteter Wochentrend, physiologisch begrenzt (Obergrenze je Kraftniveau,
 
 Jede Prognose wird immer als **Bereich** (Konfidenzband) dargestellt, nie als einzelner Zahlenwert.
 
-Beispiel (Fortsetzung des 28-Tage-Trends oben, Details in §92):
+Beispiel für die 12-Wochen-Prognose (eigenes Zahlenbeispiel, Rechenweg in §92):
 
 ```text
 4-Wochen-Projektion:  ca. 52–55 kg
@@ -2736,7 +2736,7 @@ Wochentrend (b):       +0,72 kg/Woche
 Woche 4:  50,9 + 8,3 × (1 − e^-0,35) ≈ 53,3 kg   (Bereich ca. 52–55 kg)
 Woche 12: 50,9 + 8,3 × (1 − e^-1,04) ≈ 56,3 kg   (Bereich ca. 53–59 kg)
 
-lineare Fortschreibung: 50,9 + 0,72 × 12 = 59,6 kg  -> wird NICHT angezeigt
+lineare Fortschreibung: 50,92 + 0,72 × 12 ≈ 59,6 kg  -> wird NICHT angezeigt
 ```
 
 6-Monats-Szenario „Wenn du so weitermachst" (nur bei Konfidenz ≥ MEDIUM und Adherence ≥ 60 %, §51):
@@ -2744,7 +2744,8 @@ lineare Fortschreibung: 50,9 + 0,72 × 12 = 59,6 kg  -> wird NICHT angezeigt
 ```text
 Woche 26: ca. 55–62 kg
 
-Meilenstein: erstes e1RM über 55 kg voraussichtlich Woche 9–14
+Meilenstein: erstes e1RM über 55 kg voraussichtlich Woche 5–8 (Mittelwert Woche 8; spätester
+Zeitpunkt jenseits des Horizonts)
 
 Kennzeichnung: Szenario, keine Vorhersage
 ```
@@ -3124,7 +3125,7 @@ verwendete (begrenzte) Rate: 0,4 % e1RM/Woche
 Input:
 
 ```text
-7-Tage-Mittel-Trend: −0,4 kg/Woche über 4 Wochen
+7-Tage-Mittel fällt 0,45 kg/Woche über 4 Wochen
 Ziel: −3 kg in 10 Wochen
 ```
 
@@ -3132,6 +3133,7 @@ Erwartet:
 
 ```text
 ON_TRACK
+Zieldatum ≈ Woche 9 (Prognose erreicht −3 kg 7 Tage vor target_date, also nicht AHEAD)
 ```
 
 ## Test 14 – Körpergewicht nicht auf Kurs (§106 Test)
@@ -3563,6 +3565,7 @@ Goal:
   start_date:
   created_at:
   achieved_at:      # gesetzt, sobald das Ziel automatisch als erreicht erkannt wird
+  archived_at:      # null | Zeitstempel; Ziel archiviert, wird nicht mehr bewertet
 ```
 
 Beispiele:
@@ -3593,6 +3596,7 @@ Zieldatum       = erster Wochenpunkt der Prognose, der das Ziel erreicht, als Be
 | ON_TRACK | Prognose erreicht das Ziel bis zum `target_date`; ohne `target_date`: innerhalb der nächsten 26 Wochen |
 | BEHIND | sonst — auch wenn kein Zieldatum ermittelt werden kann oder der Trend in die falsche Richtung zeigt |
 | UNKNOWN | Konfidenz LOW (§52) oder kein aktueller Wert vorhanden |
+| UNKNOWN (VARIATION_NOT_REACHED) | `exercise_reps`: aktuelle Variante liegt unter der Zielvariante — Fortschritt = Rang-Fortschritt (aktueller Rang / Zielrang, §63) |
 
 ## Plausibilität
 
@@ -3648,8 +3652,9 @@ rate(h) = b × e^(−λh)                        abflachende Rate nach h Wochen
 λ       = ln(2) / Halbwertszeit
 Prognose(h) = y0 + (b/λ) × (1 − e^(−λh))     (§51)
 
-Band(h) = Prognose(h) ∓ (s × sqrt(1 + h/Wochen_im_Fenster) + 0,5 × |Zuwachs(h)|)
-s       = Residuen-Standardabweichung der Regression
+Band(h) = Prognose(h) ∓ (s × sqrt(1 + h / spanWeeks) + 0,5 × |Zuwachs(h)|)
+s         = Residuen-Standardabweichung der Regression
+spanWeeks = beobachtete Zeitspanne der Regression in Wochen (§50)
 ```
 
 Mindestbreite des Bandes: Körpergewicht 0,3 kg, e1RM 0,5 kg, Wiederholungen 0,5.
