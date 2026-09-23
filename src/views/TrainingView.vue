@@ -287,82 +287,94 @@ function nextRampUp() {
 async function onSetSaved({ load, reps, rir, technique, pain }) {
   // Task 3 fix round 1: reentrancy guard. SetLogger's confirm button is also disabled while
   // `saving` is true, but this is the authoritative guard - the button's `:disabled` binding is
-  // only a UI convenience, not something this handler may rely on for correctness.
+  // only a UI convenience, not something this handler may rely on for correctness. Fix round 2:
+  // released in the outer `finally` below so it's cleared no matter how the function exits
+  // (success, a startSession/logSet failure, or finish() itself rejecting) - resetting it only
+  // after a successful `await finish()` left the button permanently disabled with no way to retry
+  // if finish() ever threw (e.g. a completeSession IndexedDB error).
   if (saving.value) return;
   saving.value = true;
 
-  let log;
   try {
-    // Task 3 (§33/§35.3/§35.4): session is started on the first saved set (not upfront), and each
-    // set is persisted immediately with its own timestamp instead of being batched in finish() -
-    // so nothing is lost if the app closes mid-exercise. logSet's set_index derives from the
-    // in-memory array before its own `put`, so these calls must run sequentially - the `saving`
-    // guard above is what makes that true (onSetSaved can otherwise be re-entered by a second tap
-    // while the first save's awaits are still pending).
-    if (!sessionId) {
-      sessionId = await trainingLog.startSession({
+    let log;
+    try {
+      // Task 3 (§33/§35.3/§35.4): session is started on the first saved set (not upfront), and
+      // each set is persisted immediately with its own timestamp instead of being batched in
+      // finish() - so nothing is lost if the app closes mid-exercise. logSet's set_index derives
+      // from the in-memory array before its own `put`, so these calls must run sequentially - the
+      // `saving` guard above is what makes that true (onSetSaved can otherwise be re-entered by a
+      // second tap while the first save's awaits are still pending).
+      if (!sessionId) {
+        sessionId = await trainingLog.startSession({
+          exercise_id: exercise.value.id,
+          day_type: deloadActive ? "deload" : dayType,
+          prescription: {
+            sets: setsPerBlock,
+            repRange: target.repRange,
+            rirRange: target.rirRange,
+            restSeconds: restSeconds.value,
+            warmupTier: null,
+            reasons: [],
+          },
+        });
+      }
+
+      log = await trainingLog.logSet(sessionId, {
         exercise_id: exercise.value.id,
-        day_type: deloadActive ? "deload" : dayType,
-        prescription: {
-          sets: setsPerBlock,
-          repRange: target.repRange,
-          rirRange: target.rirRange,
-          restSeconds: restSeconds.value,
-          warmupTier: null,
-          reasons: [],
-        },
+        variation_id: currentVariation.value.id,
+        load_each_kg: load ?? null,
+        total_external_load_kg: load != null ? load * 2 : null,
+        reps,
+        rir,
+        technique_score: technique,
+        pain_score: pain,
       });
+    } catch (err) {
+      // §33: leave `phase`/`recordedSets` untouched on failure so the user can just retry the
+      // same set - `recordedSets`/`newLogs` are only appended to once the persistence above
+      // succeeded.
+      console.error("Failed to save set", err);
+      saveError.value = t("training.saveError");
+      return;
     }
 
-    log = await trainingLog.logSet(sessionId, {
-      exercise_id: exercise.value.id,
-      variation_id: currentVariation.value.id,
-      load_each_kg: load ?? null,
-      total_external_load_kg: load != null ? load * 2 : null,
-      reps,
-      rir,
-      technique_score: technique,
-      pain_score: pain,
-    });
-  } catch (err) {
-    // §33: leave `phase`/`recordedSets` untouched on failure so the user can just retry the same
-    // set - `recordedSets`/`newLogs` are only appended to once the persistence above succeeded.
-    console.error("Failed to save set", err);
-    saveError.value = t("training.saveError");
-    saving.value = false;
-    return;
-  }
+    saveError.value = null;
+    newLogs.push(log);
+    recordedSets.value.push({ load, reps, rir, technique, pain });
 
-  saveError.value = null;
-  newLogs.push(log);
-  recordedSets.value.push({ load, reps, rir, technique, pain });
+    const rules = { lowerReps: target.repRange[0], upperReps: target.repRange[1], targetRir: target.rirRange[0] };
+    const points = calculatePointsForSet(
+      { reps, rir, technique, pain },
+      rules,
+      { setIndex: currentSetNumber.value - 1, plannedSets: setsPerBlock },
+    );
+    if (points > 0) {
+      // §98/Redesign-Plan Batch 3: the just-saved set is already in trainingLog.setLogs (persisted
+      // above), so the streak calculation reads the store's array directly instead of a synthetic entry.
+      pointsToastPoints.value = points;
+      pointsToastStreakDays.value = getCurrentStreakDays(trainingLog.setLogs, new Date());
+      pointsToastVisible.value = true;
+    }
 
-  const rules = { lowerReps: target.repRange[0], upperReps: target.repRange[1], targetRir: target.rirRange[0] };
-  const points = calculatePointsForSet(
-    { reps, rir, technique, pain },
-    rules,
-    { setIndex: currentSetNumber.value - 1, plannedSets: setsPerBlock },
-  );
-  if (points > 0) {
-    // §98/Redesign-Plan Batch 3: the just-saved set is already in trainingLog.setLogs (persisted
-    // above), so the streak calculation reads the store's array directly instead of a synthetic entry.
-    pointsToastPoints.value = points;
-    pointsToastStreakDays.value = getCurrentStreakDays(trainingLog.setLogs, new Date());
-    pointsToastVisible.value = true;
-  }
+    // §56: severe pain (Pain>=5) stops the exercise immediately, no further sets/rest - same as
+    // reaching the last planned set, both end the exposure via finish().
+    const isLastSet = currentSetNumber.value >= setsPerBlock;
+    if (pain === "severe" || isLastSet) {
+      try {
+        await finish();
+      } catch (err) {
+        // Task 3 fix round 2: finish() only sets phase.value = "done" at its very end, so a
+        // thrown error (e.g. trainingLog.completeSession rejecting) leaves phase at "set" already
+        // - just surface it the same way a save failure is surfaced, so the user isn't stuck with
+        // a silently-broken done screen and can retry (the outer `finally` re-enables the button).
+        console.error("Failed to complete session", err);
+        saveError.value = t("training.saveError");
+      }
+      return;
+    }
 
-  // §56: severe pain (Pain>=5) stops the exercise immediately, no further sets/rest.
-  if (pain === "severe") {
-    await finish();
-    saving.value = false;
-    return;
-  }
-
-  if (currentSetNumber.value < setsPerBlock) {
     phase.value = "rest";
-    saving.value = false;
-  } else {
-    await finish();
+  } finally {
     saving.value = false;
   }
 }
