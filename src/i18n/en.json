@@ -69,6 +69,7 @@
     "continue": "Continue",
     "estimatedLoadHint": "Estimate — adjust as needed.",
     "maxDifficultyReached": "Maximum difficulty reached – increase volume instead of difficulty (more reps or sets).",
+    "saveError": "Saving failed. Please try again.",
     "lastSet": "Last time: {load} kg × {reps} (RIR {rir})",
     "lastSetNoLoad": "Last time: {reps} reps (RIR {rir})",
     "loadDeltaChange": "{sign}{value} kg",

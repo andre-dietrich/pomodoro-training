@@ -88,6 +88,15 @@ const currentVariation = ref(null);
 // §63/§78: READY_TO_PROGRESS at the top rung (rank 5) has no harder variation to switch to - shown
 // instead of a silent no-op.
 const maxDifficultyReached = ref(false);
+// Task 3 fix round 1: reentrancy guard around onSetSaved's persistence awaits (startSession/logSet)
+// - disables SetLogger's confirm button for that whole window so a double-tap can't fire a second
+// save while the first is still in flight (which would otherwise race trainingLog.logSet's
+// in-memory set_index computation, or start a second session). Stays true through finish() too,
+// since phase is still "set" (SetLogger still mounted) until finish() sets phase to "done".
+const saving = ref(false);
+// Task 3 fix round 1: user-facing message when startSession/logSet rejects - cleared on the next
+// successful save, left in place (with phase unchanged) so the user can just retry.
+const saveError = ref(null);
 
 let dayType = null;
 let target = null;
@@ -276,39 +285,57 @@ function nextRampUp() {
 }
 
 async function onSetSaved({ load, reps, rir, technique, pain }) {
-  recordedSets.value.push({ load, reps, rir, technique, pain });
+  // Task 3 fix round 1: reentrancy guard. SetLogger's confirm button is also disabled while
+  // `saving` is true, but this is the authoritative guard - the button's `:disabled` binding is
+  // only a UI convenience, not something this handler may rely on for correctness.
+  if (saving.value) return;
+  saving.value = true;
 
-  // Task 3 (§33/§35.3/§35.4): session is started on the first saved set (not upfront), and each
-  // set is persisted immediately with its own timestamp instead of being batched in finish() - so
-  // nothing is lost if the app closes mid-exercise. logSet's set_index derives from the in-memory
-  // array before its own `put`, so these calls must stay sequential (never fired concurrently) -
-  // true here since onSetSaved only ever runs once per user-triggered save.
-  if (!sessionId) {
-    sessionId = await trainingLog.startSession({
+  let log;
+  try {
+    // Task 3 (§33/§35.3/§35.4): session is started on the first saved set (not upfront), and each
+    // set is persisted immediately with its own timestamp instead of being batched in finish() -
+    // so nothing is lost if the app closes mid-exercise. logSet's set_index derives from the
+    // in-memory array before its own `put`, so these calls must run sequentially - the `saving`
+    // guard above is what makes that true (onSetSaved can otherwise be re-entered by a second tap
+    // while the first save's awaits are still pending).
+    if (!sessionId) {
+      sessionId = await trainingLog.startSession({
+        exercise_id: exercise.value.id,
+        day_type: deloadActive ? "deload" : dayType,
+        prescription: {
+          sets: setsPerBlock,
+          repRange: target.repRange,
+          rirRange: target.rirRange,
+          restSeconds: restSeconds.value,
+          warmupTier: null,
+          reasons: [],
+        },
+      });
+    }
+
+    log = await trainingLog.logSet(sessionId, {
       exercise_id: exercise.value.id,
-      day_type: deloadActive ? "deload" : dayType,
-      prescription: {
-        sets: setsPerBlock,
-        repRange: target.repRange,
-        rirRange: target.rirRange,
-        restSeconds: restSeconds.value,
-        warmupTier: null,
-        reasons: [],
-      },
+      variation_id: currentVariation.value.id,
+      load_each_kg: load ?? null,
+      total_external_load_kg: load != null ? load * 2 : null,
+      reps,
+      rir,
+      technique_score: technique,
+      pain_score: pain,
     });
+  } catch (err) {
+    // §33: leave `phase`/`recordedSets` untouched on failure so the user can just retry the same
+    // set - `recordedSets`/`newLogs` are only appended to once the persistence above succeeded.
+    console.error("Failed to save set", err);
+    saveError.value = t("training.saveError");
+    saving.value = false;
+    return;
   }
 
-  const log = await trainingLog.logSet(sessionId, {
-    exercise_id: exercise.value.id,
-    variation_id: currentVariation.value.id,
-    load_each_kg: load ?? null,
-    total_external_load_kg: load != null ? load * 2 : null,
-    reps,
-    rir,
-    technique_score: technique,
-    pain_score: pain,
-  });
+  saveError.value = null;
   newLogs.push(log);
+  recordedSets.value.push({ load, reps, rir, technique, pain });
 
   const rules = { lowerReps: target.repRange[0], upperReps: target.repRange[1], targetRir: target.rirRange[0] };
   const points = calculatePointsForSet(
@@ -327,13 +354,16 @@ async function onSetSaved({ load, reps, rir, technique, pain }) {
   // §56: severe pain (Pain>=5) stops the exercise immediately, no further sets/rest.
   if (pain === "severe") {
     await finish();
+    saving.value = false;
     return;
   }
 
   if (currentSetNumber.value < setsPerBlock) {
     phase.value = "rest";
+    saving.value = false;
   } else {
     await finish();
+    saving.value = false;
   }
 }
 
@@ -538,18 +568,21 @@ const showTrendInDeloadAdvisory = computed(() => deloadActive && doneTrendSlope.
       <Button type="button" class="mt-4" @click="nextRampUp">{{ $t("training.continue") }}</Button>
     </template>
 
-    <SetLogger
-      v-else-if="phase === 'set'"
-      :key="currentSetNumber"
-      :set-number="currentSetNumber"
-      :recommended-load="showLoadField ? recommendedLoad : null"
-      :load-label-key="loadLabelKey"
-      :target-reps="target.repRange"
-      :target-rir="target.rirRange"
-      :previous-set="previousSet"
-      :trend-points="trendPoints"
-      @save="onSetSaved"
-    />
+    <template v-else-if="phase === 'set'">
+      <SetLogger
+        :key="currentSetNumber"
+        :set-number="currentSetNumber"
+        :recommended-load="showLoadField ? recommendedLoad : null"
+        :load-label-key="loadLabelKey"
+        :target-reps="target.repRange"
+        :target-rir="target.rirRange"
+        :previous-set="previousSet"
+        :trend-points="trendPoints"
+        :saving="saving"
+        @save="onSetSaved"
+      />
+      <p v-if="saveError" class="save-error">{{ saveError }}</p>
+    </template>
 
     <template v-else-if="phase === 'rest'">
       <p>{{ $t("training.rest") }}</p>
@@ -639,6 +672,15 @@ const showTrendInDeloadAdvisory = computed(() => deloadActive && doneTrendSlope.
   margin: 0 0 var(--space-2);
   font-size: 0.85rem;
   color: var(--color-text-muted);
+}
+
+/* Task 3 fix round 1: startSession/logSet failed - same danger color as SafetyBanner's critical
+   variant, but plain text (no banner chrome) since it's shown right under the still-usable
+   SetLogger, not blocking the whole screen. */
+.save-error {
+  margin: var(--space-2) 0 0;
+  font-size: 0.85rem;
+  color: var(--color-danger);
 }
 
 /* Same card pattern as RestTimer (.rest-timer) — reused here instead of a new component. */

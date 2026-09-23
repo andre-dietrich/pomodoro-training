@@ -19,6 +19,10 @@ const props = defineProps({
   previousSet: { type: Object, default: null }, // { load, reps, rir } | null
   // Recent e1RM points (TrainingView's getE1RMTrendPoints), for the inline sparkline.
   trendPoints: { type: Array, default: () => [] },
+  // Task 3 fix round 1: true while TrainingView's onSetSaved is persisting this set (awaiting
+  // trainingLog.startSession/logSet) - disables the confirm button so a double-tap can't fire a
+  // second save while the first is still in flight (which would race set_index/duplicate sessions).
+  saving: { type: Boolean, default: false },
 });
 const emit = defineEmits(["save"]);
 const { t } = useI18n();
@@ -114,7 +118,7 @@ function step(field, delta, min, max) {
 }
 
 function save() {
-  if (!canSave.value) return;
+  if (!canSave.value || props.saving) return;
   emit("save", {
     load: load.value,
     reps: reps.value,
@@ -258,7 +262,7 @@ function save() {
       {{ $t("training.painStop") }}
     </SafetyBanner>
 
-    <button type="button" class="set-logger__confirm" :disabled="!canSave" @click="save">✓</button>
+    <button type="button" class="set-logger__confirm" :disabled="!canSave || saving" @click="save">✓</button>
   </Card>
 </template>
 

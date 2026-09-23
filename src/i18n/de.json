@@ -69,6 +69,7 @@
     "continue": "Weiter",
     "estimatedLoadHint": "Schätzwert – bei Bedarf direkt anpassen.",
     "maxDifficultyReached": "Maximalstufe erreicht – Volumen statt Schwierigkeit steigern (mehr Wiederholungen oder Sätze).",
+    "saveError": "Speichern fehlgeschlagen. Bitte erneut versuchen.",
     "lastSet": "Letztes Mal: {load} kg × {reps} (RIR {rir})",
     "lastSetNoLoad": "Letztes Mal: {reps} Wdh (RIR {rir})",
     "loadDeltaChange": "{sign}{value} kg",
