@@ -1,7 +1,7 @@
 import { openDB } from "idb";
 
 export const DB_NAME = "microstrength";
-export const DB_VERSION = 4;
+export const DB_VERSION = 5;
 
 export async function openDatabase() {
   // Ohne blocking/blocked-Handler hängt ein Versions-Upgrade lautlos für immer, wenn eine
@@ -63,6 +63,21 @@ export async function openDatabase() {
       if (oldVersion < 4) {
         db.createObjectStore("favorites", { keyPath: "exercise_id" });
         db.createObjectStore("exerciseAvailability", { keyPath: "exercise_id" });
+      }
+
+      // Athlete-Model/Projections/UI-Redesign (SPEC 2026-09-23): profileHistory protokolliert
+      // Änderungen am Profil (README §103), goals sind Zielwerte pro Kennzahl mit Index nach
+      // Zieltyp (README §106); assessmentDrafts speichert unfertige Erhebungen (Benchmark/Baseline
+      // etc., ein Draft pro Art), damit ein abgebrochener Assessment-Flow fortgesetzt werden kann
+      // (SPEC Phase 4 §4.7).
+      if (oldVersion < 5) {
+        const profileHistory = db.createObjectStore("profileHistory", { keyPath: "id" });
+        profileHistory.createIndex("by_changed_at", "changed_at");
+
+        const goals = db.createObjectStore("goals", { keyPath: "id" });
+        goals.createIndex("by_type", "type");
+
+        db.createObjectStore("assessmentDrafts", { keyPath: "kind" });
       }
     },
   });
