@@ -1,7 +1,6 @@
 {
   "nav": {
     "today": "Heute",
-    "training": "Training",
     "exercises": "Übungen",
     "progress": "Fortschritt",
     "more": "Mehr"
@@ -210,7 +209,6 @@
     }
   },
   "progress": {
-    "placeholder": "Deine Fortschritts-Trends erscheinen hier.",
     "notEnoughData": "Noch nicht genug Daten.",
     "tabs": {
       "overview": "Übersicht",
@@ -227,9 +225,6 @@
       "all": "Alle"
     },
     "trend": {
-      "confidenceLow": "Sicherheit der Schätzung: niedrig",
-      "confidenceMedium": "Sicherheit der Schätzung: mittel",
-      "confidenceHigh": "Sicherheit der Schätzung: hoch",
       "slope": "Trend: {sign}{value} kg pro Woche"
     },
     "records": {
@@ -244,8 +239,6 @@
       "weight": "Körpergewicht",
       "bmiLabel": "BMI",
       "rollingAverageLabel": "7-Tage-Mittel",
-      "bodyFat": "Körperfett",
-      "water": "Körperwasser",
       "noData": "Noch keine Körperdaten erfasst."
     },
     "overview": {
@@ -354,7 +347,6 @@
     "back": "Zurück",
     "finish": "Fertig",
     "stepOf": "Schritt {current} von {total}",
-    "comingSoon": "Bald verfügbar",
     "close": "Schließen",
     "today": "Heute",
     "saved": "Gespeichert.",
@@ -463,10 +455,6 @@
     "done": {
       "title": "Benchmark abgeschlossen",
       "text": "Dein Fortschritt wurde erfasst."
-    },
-    "plateau": {
-      "title": "Plateau vermutet",
-      "text": "Seit 4 Wochen kaum Veränderung trotz guter Adherence. Vor mehr Volumen prüfen: Schlaf, RIR-Einhaltung, zu große Laststeigerung, Technik, Körpergewicht, ausgefallene Einheiten, Wochenvolumen, Schmerzen, Ernährung."
     },
     "deload": {
       "title": "Entlastungswoche empfohlen",
@@ -640,7 +628,6 @@
     },
     "similar": {
       "show": "Ähnliche Übungen anzeigen",
-      "title": "Ähnliche Übungen",
       "empty": "Keine ähnlichen Übungen gefunden."
     }
   },
@@ -650,7 +637,6 @@
     "levelSummary": "Level {level} · {xp} XP"
   },
   "recovery": {
-    "summary": "Erholungs-Check-in (optional)",
     "sleepQuality": "Schlafqualität",
     "generalFatigue": "Allgemeine Erschöpfung",
     "muscleSoreness": "Muskelkater",
@@ -658,15 +644,13 @@
     "motivation": "Motivation",
     "save": "Speichern",
     "hint": "Bitte alle 5 Werte auswählen, um zu speichern.",
-    "saved": "Gespeichert.",
     "pausedReason": "Pausentag markieren",
     "pausedReasons": {
       "pain": "Schmerz",
       "illness": "Krankheit",
       "deload": "Deload",
       "travel": "Reise"
-    },
-    "pausedReasonSaved": "Als Pausentag markiert."
+    }
   },
   "readiness": {
     "reason": {
@@ -743,9 +727,6 @@
   },
   "prescription": {
     "reason": {
-      "rampInWeek1": "Einstiegswoche 1",
-      "rampInWeek2": "Einstiegswoche 2",
-      "rampInWeek3": "Einstiegswoche 3",
       "readinessLow": "Tagesform niedrig",
       "deload": "Entlastungswoche",
       "blockedByPain": "Wegen Schmerz pausiert",
@@ -792,7 +773,6 @@
         "relative_strength": "× Körpergewicht"
       },
       "exercise": "Übung",
-      "target": "Zielwert",
       "targetUnit": {
         "body_mass": "Zielwert (kg)",
         "exercise_e1rm": "Geschätztes Maximum (kg, beide Hanteln)",

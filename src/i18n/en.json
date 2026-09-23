@@ -1,7 +1,6 @@
 {
   "nav": {
     "today": "Today",
-    "training": "Training",
     "exercises": "Exercises",
     "progress": "Progress",
     "more": "More"
@@ -210,7 +209,6 @@
     }
   },
   "progress": {
-    "placeholder": "Your progress trends appear here.",
     "notEnoughData": "Not enough data yet.",
     "tabs": {
       "overview": "Overview",
@@ -227,9 +225,6 @@
       "all": "All"
     },
     "trend": {
-      "confidenceLow": "Estimate reliability: low",
-      "confidenceMedium": "Estimate reliability: medium",
-      "confidenceHigh": "Estimate reliability: high",
       "slope": "Trend: {sign}{value} kg per week"
     },
     "records": {
@@ -244,8 +239,6 @@
       "weight": "Body weight",
       "bmiLabel": "BMI",
       "rollingAverageLabel": "7-day average",
-      "bodyFat": "Body fat",
-      "water": "Body water",
       "noData": "No body data recorded yet."
     },
     "overview": {
@@ -354,7 +347,6 @@
     "back": "Back",
     "finish": "Finish",
     "stepOf": "Step {current} of {total}",
-    "comingSoon": "Coming soon",
     "close": "Close",
     "today": "Today",
     "saved": "Saved.",
@@ -463,10 +455,6 @@
     "done": {
       "title": "Benchmark complete",
       "text": "Your progress has been recorded."
-    },
-    "plateau": {
-      "title": "Plateau suspected",
-      "text": "Barely any change in 4 weeks despite good adherence. Before adding volume, check: sleep, RIR accuracy, too-large load jumps, technique, body weight, missed sessions, weekly volume, pain, nutrition."
     },
     "deload": {
       "title": "Deload week recommended",
@@ -640,7 +628,6 @@
     },
     "similar": {
       "show": "Show similar exercises",
-      "title": "Similar Exercises",
       "empty": "No similar exercises found."
     }
   },
@@ -650,7 +637,6 @@
     "levelSummary": "Level {level} · {xp} XP"
   },
   "recovery": {
-    "summary": "Recovery check-in (optional)",
     "sleepQuality": "Sleep quality",
     "generalFatigue": "General fatigue",
     "muscleSoreness": "Muscle soreness",
@@ -658,15 +644,13 @@
     "motivation": "Motivation",
     "save": "Save",
     "hint": "Select all 5 values to save.",
-    "saved": "Saved.",
     "pausedReason": "Mark as rest day",
     "pausedReasons": {
       "pain": "Pain",
       "illness": "Illness",
       "deload": "Deload",
       "travel": "Travel"
-    },
-    "pausedReasonSaved": "Marked as rest day."
+    }
   },
   "readiness": {
     "reason": {
@@ -743,9 +727,6 @@
   },
   "prescription": {
     "reason": {
-      "rampInWeek1": "Ramp-in week 1",
-      "rampInWeek2": "Ramp-in week 2",
-      "rampInWeek3": "Ramp-in week 3",
       "readinessLow": "Low readiness",
       "deload": "Deload week",
       "blockedByPain": "Paused due to pain",
@@ -792,7 +773,6 @@
         "relative_strength": "× body weight"
       },
       "exercise": "Exercise",
-      "target": "Target",
       "targetUnit": {
         "body_mass": "Target (kg)",
         "exercise_e1rm": "Estimated max (kg, both dumbbells)",
