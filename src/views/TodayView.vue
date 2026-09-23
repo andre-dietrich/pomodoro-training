@@ -1,91 +1,246 @@
+<script>
+// Streak-Meilenstein (7/30/100 Tage) als einmaliger Toast statt Dauer-Badge (§3.1 "Entfernt:
+// StreakMilestoneBadge (→ einmaliger Toast)"). Nichts wird persistiert: "heute ist Meilenstein-Tag"
+// ergibt sich aus getStreakMilestone(streakDays). Modul-Variable, damit ein erneutes Öffnen von Heute
+// in derselben App-Sitzung nicht noch einmal toastet.
+let lastMilestoneToastKey = null;
+</script>
+
 <script setup>
-import { onMounted, ref, computed } from "vue";
+// Spec Phase 4 §4.1 (Heute, Rewrite): EIN dominantes Element (NextUnitCard) + EIN Motivationselement
+// (OnTrackCard). Sichtbare Zahlen: Streak, Last, Wdh-Bereich, RIR, Letztes Mal, Uhrzeit. Punkte-Chip,
+// Schnellübersicht-Kacheln, Wochen-Punkteringe/Krone und das Meilenstein-Badge sind entfallen (§3.1).
+import { computed, h, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRouter } from "vue-router";
+import { Check, Circle, CircleCheck, CircleDot, Info, Leaf, TriangleAlert } from "@lucide/vue";
 import { useEquipmentStore } from "../stores/equipment.js";
 import { usePlanStore } from "../stores/plan.js";
 import { useTrainingLogStore } from "../stores/trainingLog.js";
 import { useAthleteStore } from "../stores/athlete.js";
+import { useProfileStore } from "../stores/profile.js";
+import { useProjectionsStore } from "../stores/projections.js";
+import { useScheduleStore } from "../stores/schedule.js";
+import { useExerciseAvailabilityStore } from "../stores/exerciseAvailability.js";
 import { EXERCISES } from "../data/exercises.js";
-import { getDayType, getTargetForExercise, BASE_SETS_PER_BLOCK } from "../domain/planGenerator.js";
+import { getDayType, getTargetForExercise } from "../domain/planGenerator.js";
+import { planForDate } from "../domain/calendar.js";
 import { prescribeSession } from "../domain/athlete/prescribeSession.js";
 import { isBenchmarkDue } from "../domain/benchmark.js";
-import { evaluateExercise } from "../domain/progression.js";
+import { evaluateExercise, resolveCurrentVariation } from "../domain/progression.js";
 import {
   isDeloadActiveForExercise,
   getDeloadReasonForExercise,
   excludeDeloadSessions,
   getCurrentStreakDays,
   isStreakPaused,
-  getPersonalRecords,
-  getTrainedDaysInWeek,
-  getBestRepsInRange,
 } from "../domain/progress.js";
-import { getStreakMilestone, getPointsForDate } from "../domain/gamification.js";
+import { getStreakMilestone } from "../domain/gamification.js";
 import { getRecommendedLoad, groupSetLogsIntoExposures, resolveStartingLoadKg } from "../domain/loadRecommendation.js";
 import { toLocalDateString, startOfWeek } from "../domain/date.js";
-import LoadingSpinner from "../components/LoadingSpinner.vue";
-import RecoveryCheckIn from "../components/RecoveryCheckIn.vue";
-import StreakBadge from "../components/gamification/StreakBadge.vue";
-import StreakMilestoneBadge from "../components/gamification/StreakMilestoneBadge.vue";
-import ProgressRing from "../components/ProgressRing.vue";
+import { getHeroImageUrl } from "../assets/exerciseImages.js";
+import { formatDate, formatKg } from "@/lib/format.js";
+import PageHeader from "../components/PageHeader.vue";
+import StreakChip from "../components/StreakChip.vue";
+import EmptyState from "../components/EmptyState.vue";
+import WeekStrip from "../components/today/WeekStrip.vue";
+import DaySheet from "../components/today/DaySheet.vue";
+import NextUnitCard from "../components/today/NextUnitCard.vue";
+import OnTrackCard from "../components/today/OnTrackCard.vue";
+import RecoveryCheckInSheet from "../components/training/RecoveryCheckInSheet.vue";
+import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
-import { Clock, ChartNoAxesColumn, TrendingUp, Crown, ArrowUp, ArrowDown, TriangleAlert } from "@lucide/vue";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useToast } from "@/components/ui/toast";
+
+// Spec §4.1 Punkt 4: Dauer = restSeconds·(sets−1) + sets·45 s (45 s ≈ ein Arbeitssatz).
+const SECONDS_PER_SET = 45;
 
 const { t, locale } = useI18n();
 const router = useRouter();
+const { toast } = useToast();
 const equipmentStore = useEquipmentStore();
 const planStore = usePlanStore();
 const trainingLog = useTrainingLogStore();
 const athleteStore = useAthleteStore();
+const profileStore = useProfileStore();
+const projectionsStore = useProjectionsStore();
+const scheduleStore = useScheduleStore();
+const availabilityStore = useExerciseAvailabilityStore();
+
+const now = new Date();
+const todayDateStr = toLocalDateString(now);
 
 const loading = ref(true);
 const lastPerformance = ref(null);
 const benchmarkDue = ref(false);
 const deloadActive = ref(false);
 const deloadReason = ref(null); // "FATIGUE" | "JOINT_PAIN" | null
-const recommendedLoadKg = ref(null); // null: exercise is pure bodyweight, no weight to show (§81)
-const todayDateStr = toLocalDateString(new Date());
-const todayRecoveryLog = ref(null); // §54: today's recovery check-in, if already logged
-const streakDays = ref(0); // Redesign-Plan Batch 3: reine Motivationsanzeige, keine Trainingslogik
-// Mockup-Brief 2026-08-28, Batch 2 Punkt 3: "pausiert" statt "gebrochen" nach 14 durchgehend
-// geschützten Tagen ohne Training.
+const recommendedLoadKg = ref(null); // null: reine Körpergewichtsübung, keine Last (§81)
+// Fix round 1 (Task 12 Review): Status der letzten Exposition (§56/§79) und der aktuellen
+// Lastempfehlung (§30) - prescribeSession braucht beide für §105 Vorrang 1.
+const lastExposureStatus = ref(null);
+const loadStatus = ref(null);
+const streakDays = ref(0);
 const streakPaused = ref(false);
-// Batch 2 Punkt 4: nur an dem Tag gesetzt, an dem streakDays exakt 7/30/100 erreicht.
-const streakMilestone = ref(null);
-// Mockup-Brief 2026-08-28, Finaler Batch-1-Umsetzungsplan Punkt 7: Summe aus calculatePointsForSet
-// über heutige setLogs (kein Ring/Hero, nur eine einfache Zahl neben dem Streak-Badge).
-const pointsToday = ref(0);
-// Batch-4-Umsetzungsplan Punkt 1: Status je heutigem Mikro-Workout-Slot (planStore.blocks), reine
-// Anzeige - Herleitung identisch zu planStore.loadToday's internem completedExerciseIds.
-const todayCompletedExerciseIds = ref([]);
-// Batch-4-Umsetzungsplan Punkt 2: { date, label, points, isToday } je Tag der laufenden Kalenderwoche.
-const weeklyPoints = ref([]);
-// "X von N Tagen" (reine Zähllogik, kein §58-Adherence-%-Duplikat, siehe Trainer-Reibungspunkt 8) -
-// N ist bewusst NICHT der feste Mockup-Wert 6, sondern die Zahl der tatsächlich geplanten
-// A/B-Trainingstage dieser Woche (getDayType, aktuell Mo-Fr -> 5): ein fixes "6" wäre mit dem
-// bestehenden Wochenschema nie erreichbar (siehe Abschlussbericht).
-const trainedDaysThisWeek = ref(0);
-const plannedTrainingDaysThisWeek = ref(0);
-// Batch-4-Umsetzungsplan Punkt 3: 3 Kacheln (Liegestütz/Klimmzug/Körpergewicht), je { key, label,
-// valueText, delta, deltaText }.
-const quickStats = ref([]);
+
+const daySheetDate = ref(null);
+const checkInOpen = ref(false);
+
+function dateFromStr(dateStr) {
+  return new Date(`${dateStr}T00:00:00`);
+}
+
+function weekdayLong(date) {
+  return new Intl.DateTimeFormat(locale.value, { weekday: "long" }).format(date);
+}
+
+// ---- Kopf ----------------------------------------------------------------------------------
+
+const dateLine = computed(() => formatDate(now, locale.value, { style: "weekday" }));
+
+const greeting = computed(() => {
+  const hour = now.getHours();
+  const part = hour < 12 ? "morning" : hour < 18 ? "afternoon" : "evening";
+  return t(`today.greeting.${part}`);
+});
+
+const streakState = computed(() => {
+  if (deloadActive.value) return "deload";
+  if (streakPaused.value) return "paused";
+  return "active";
+});
+
+// ---- Woche / Tagesblöcke ---------------------------------------------------------------------
+
+// Heute: planStore.blocks (inkl. Overrides + Ausschlüsse); andere Tage: dieselbe Pipeline über
+// domain/calendar.planForDate.
+function blocksForDate(dateStr) {
+  if (dateStr === todayDateStr) return planStore.blocks;
+  return planForDate(dateFromStr(dateStr), equipmentStore.data, scheduleStore.overrides, [
+    ...availabilityStore.excluded.keys(),
+  ]);
+}
+
+const weekDays = computed(() => {
+  const weekStart = startOfWeek(now);
+  const letterFormatter = new Intl.DateTimeFormat(locale.value, { weekday: "narrow" });
+  return Array.from({ length: 7 }, (_, i) => {
+    const date = new Date(weekStart);
+    date.setDate(weekStart.getDate() + i);
+    const dateStr = toLocalDateString(date);
+    const blocks = getDayType(date) === null ? [] : blocksForDate(dateStr);
+    const completed = trainingLog.completedExerciseIdsFor(dateStr);
+    const done = blocks.filter((b) => completed.includes(b.exercise_id)).length;
+    let state = "planned";
+    if (blocks.length === 0) state = "rest";
+    else if (done === blocks.length) state = "done";
+    else if (done > 0) state = "partial";
+    return {
+      date: dateStr,
+      letter: letterFormatter.format(date),
+      label: weekdayLong(date),
+      state,
+      isToday: dateStr === todayDateStr,
+    };
+  });
+});
+
+function blockStatus(block, dateStr) {
+  if (trainingLog.completedExerciseIdsFor(dateStr).includes(block.exercise_id)) return "done";
+  if (dateStr === todayDateStr && block.exercise_id === planStore.nextBlock?.exercise_id) return "current";
+  return "upcoming";
+}
+
+const todaySlots = computed(() =>
+  planStore.blocks.map((block) => ({ ...block, status: blockStatus(block, todayDateStr) })),
+);
+
+const SLOT_ICON = { done: CircleCheck, current: CircleDot, upcoming: Circle };
+
+// Getrennt von daySheetDate, damit der Inhalt während der Schließ-Animation stehen bleibt.
+const daySheetOpen = ref(false);
+
+const daySheet = computed(() => {
+  if (!daySheetDate.value) return { title: "", description: "", blocks: [] };
+  const date = dateFromStr(daySheetDate.value);
+  const dayType = getDayType(date);
+  const blocks = dayType === null ? [] : blocksForDate(daySheetDate.value);
+  return {
+    title: formatDate(date, locale.value, { style: "weekday" }),
+    description: dayType ? t(`today.dayType.${dayType}`) : t("today.daySheet.restTitle"),
+    blocks: blocks.map((block) => ({ ...block, status: blockStatus(block, daySheetDate.value) })),
+  };
+});
+
+function openDaySheet(dateStr) {
+  daySheetDate.value = dateStr;
+  daySheetOpen.value = true;
+}
+
+async function changeTime({ exerciseId, time }) {
+  const dateStr = daySheetDate.value;
+  if (!dateStr) return;
+  await scheduleStore.setOverride(dateStr, exerciseId, time);
+  if (dateStr === todayDateStr) {
+    await planStore.loadToday(equipmentStore.data);
+    await loadNextUnit();
+  }
+}
+
+// Nächster Trainingstag nach heute (für Ruhetag/"alles erledigt"): erster Tag mit Blöcken + dessen
+// früheste Uhrzeit.
+const nextTrainingDay = computed(() => {
+  for (let i = 1; i <= 7; i++) {
+    const date = new Date(now);
+    date.setDate(now.getDate() + i);
+    if (getDayType(date) === null) continue;
+    const blocks = blocksForDate(toLocalDateString(date));
+    if (blocks.length === 0) continue;
+    const time = blocks.map((b) => b.scheduled_time).sort()[0];
+    return { isTomorrow: i === 1, day: weekdayLong(date), time };
+  }
+  return null;
+});
+
+const restDayText = computed(() => {
+  const next = nextTrainingDay.value;
+  if (!next) return null;
+  return next.isTomorrow
+    ? t("today.nextSession.tomorrow", { time: next.time })
+    : t("today.nextSession.onDay", { day: next.day, time: next.time });
+});
+
+const allDoneText = computed(() => {
+  const total = planStore.blocks.length;
+  const done = todaySlots.value.filter((b) => b.status === "done").length;
+  const parts = [t("today.allDoneSummary", { done, total })];
+  const next = nextTrainingDay.value;
+  if (next) {
+    parts.push(
+      next.isTomorrow
+        ? t("today.againTomorrow", { time: next.time })
+        : t("today.againOn", { day: next.day, time: next.time }),
+    );
+  }
+  return parts.join(" · ");
+});
+
+// CircleCheck mit einmaligem "check-pop" (motion.css) für den Alles-erledigt-Zustand.
+function PoppingCheck(_, { attrs }) {
+  return h(CircleCheck, { ...attrs, class: [attrs.class, "check-pop text-primary"] });
+}
+PoppingCheck.inheritAttrs = false;
+
+// ---- Nächste Einheit -------------------------------------------------------------------------
 
 const nextExercise = computed(() =>
   planStore.nextBlock ? EXERCISES.find((e) => e.id === planStore.nextBlock.exercise_id) : null,
 );
 
-// Fix round 1 (Review): letzte-Exposition-Status (§56/§79) und aktuelle Lastempfehlung (§30),
-// beide unten in onMounted berechnet (die Daten dafür sind ohnehin schon geladen/berechnet) -
-// vorher blieben diese immer null, sodass die Startseite eine Schmerz-/Lastreduktions-Blockade
-// nie zeigte, obwohl TrainingView sie für dieselbe Übung bereits anwendet.
-const lastExposureStatus = ref(null);
-const loadStatus = ref(null);
-
 // §103/§105: prescribeSession bündelt Rampe (§23) und Tagesform (§105) auf die reguläre
-// Plan-Vorgabe - Startseite zeigt nur `display` (angepasste Anzeige) und `reasons`,
-// `evaluationRules` bleiben unten für getRecommendedLoad die reinen Basisregeln (§105 Punkt 4).
+// Plan-Vorgabe - Heute zeigt nur `display` und `reasons`.
 const prescription = computed(() =>
   nextExercise.value
     ? prescribeSession({
@@ -99,35 +254,63 @@ const prescription = computed(() =>
     : null,
 );
 
-const target = computed(() => prescription.value?.display ?? null);
-
-const setsPerBlock = computed(() => prescription.value?.display.sets ?? BASE_SETS_PER_BLOCK);
-
 const prescriptionReasonsText = computed(() => {
   const reasons = prescription.value?.reasons ?? [];
   if (reasons.length === 0) return null;
   return t("training.prescriptionWhy", { reasons: reasons.map((key) => t(key)).join(" · ") });
 });
 
-// Batch-4-Umsetzungsplan Punkt 1: gleiches Dot-Pattern wie der Block-Fortschritt in TrainingView.vue
-// (Batch 1), hier auf planStore.blocks angewendet statt fest auf den aktuellen Block.
-const timelineBlocks = computed(() =>
-  planStore.blocks.map((block) => ({
-    ...block,
-    status: todayCompletedExerciseIds.value.includes(block.exercise_id)
-      ? "done"
-      : block.exercise_id === planStore.nextBlock?.exercise_id
-        ? "current"
-        : "upcoming",
-  })),
-);
+function kgNumber(kg) {
+  // formatKg liefert "20 kg" - KpiValue zeigt Zahl und Einheit getrennt (Einheit kleiner).
+  return formatKg(kg, locale.value).replace(/\s*kg$/, "");
+}
 
-// §81: Startseite listet Zielgewicht als Pflichtinfo neben Zielwiederholungen/Ziel-RIR.
-const targetRepsText = computed(() => {
-  if (!target.value) return "";
-  const repArgs = { sets: setsPerBlock.value, repMin: target.value.repRange[0], repMax: target.value.repRange[1] };
-  if (recommendedLoadKg.value === null) return t("today.targetReps", repArgs);
-  return t("today.targetRepsWithLoad", { ...repArgs, load: recommendedLoadKg.value });
+const currentVariationName = computed(() => {
+  const exercise = nextExercise.value;
+  if (!exercise || exercise.variations.length <= 1) return null;
+  const variationId =
+    athleteStore.profile?.strength?.byExercise?.[exercise.id]?.currentVariationId ??
+    resolveCurrentVariation(exercise, trainingLog.setLogsByExercise.get(exercise.id) ?? []).id;
+  const variation = exercise.variations.find((v) => v.id === variationId);
+  return variation?.nameKey ? t(variation.nameKey) : null;
+});
+
+const nextUnit = computed(() => {
+  const exercise = nextExercise.value;
+  const display = prescription.value?.display;
+  if (!exercise || !display) return null;
+
+  const [repMin, repMax] = display.repRange;
+  const sets = display.sets;
+  const [rirMin, rirMax] = display.rirRange;
+  // §81: Körpergewichtsübungen (keine Last oder Leiter-Übung ohne Zusatzlast) zeigen den
+  // Wdh-Bereich als dominanten Wert statt "0 kg".
+  const bodyweight =
+    recommendedLoadKg.value == null || (exercise.progression_type !== "load" && recommendedLoadKg.value === 0);
+
+  const last = lastPerformance.value;
+  let lastText = t("today.noPreviousData");
+  if (last) {
+    lastText =
+      last.load_each_kg > 0
+        ? t("today.lastTimeLoad", { load: formatKg(last.load_each_kg, locale.value), reps: last.reps, rir: last.rir })
+        : t("today.lastTimeReps", { reps: last.reps, rir: last.rir });
+  }
+
+  const heroImage = exercise.variations[0]?.heroImage;
+  return {
+    exerciseName: t(`exercises.${exercise.id}.name`),
+    variationName: currentVariationName.value,
+    imageUrl: heroImage ? getHeroImageUrl(heroImage, profileStore.data?.sex_for_reference_data) : null,
+    time: planStore.nextBlock?.scheduled_time ?? null,
+    durationMin: Math.ceil((display.restSeconds * (sets - 1) + sets * SECONDS_PER_SET) / 60),
+    kpiValue: bodyweight ? t("today.repRange", { repMin, repMax }) : kgNumber(recommendedLoadKg.value),
+    kpiUnit: bodyweight ? t("today.repsUnit") : t("today.load"),
+    setsText: bodyweight ? t("today.sets", { sets }, sets) : t("today.setsReps", { sets, repMin, repMax }, sets),
+    rirText: t("today.rir", { rir: rirMin === rirMax ? `${rirMin}` : `${rirMin}–${rirMax}` }),
+    lastText,
+    reasonsText: prescriptionReasonsText.value,
+  };
 });
 
 const deloadTextKey = computed(() => {
@@ -136,558 +319,271 @@ const deloadTextKey = computed(() => {
   return "benchmark.deload.text";
 });
 
-onMounted(async () => {
-  try {
-    // §103: athleteStore.ensure() loads profile/equipment/trainingLog together. The router guard
-    // (requiresProfile/requiresBaseline on this route, see src/router/index.js) already guarantees a
-    // complete profile and at least one benchmark before this view is ever reached, so there's no
-    // redirect to do here anymore - just read what the guard's bootstrap store already loaded.
-    await athleteStore.ensure();
-    benchmarkDue.value = isBenchmarkDue(trainingLog.benchmarks, new Date());
+async function loadNextUnit() {
+  lastPerformance.value = null;
+  deloadActive.value = false;
+  deloadReason.value = null;
+  recommendedLoadKg.value = null;
+  lastExposureStatus.value = null;
+  loadStatus.value = null;
+  if (!planStore.nextBlock) return;
 
-    await planStore.loadToday(equipmentStore.data);
+  const setLogs = trainingLog.setLogs;
+  const sessions = trainingLog.sessions;
+  const recoveryLogs = trainingLog.recoveryLogs;
+  const exerciseId = planStore.nextBlock.exercise_id;
+  const exercise = nextExercise.value;
 
-    const recoveryLogs = trainingLog.recoveryLogs;
-    todayRecoveryLog.value = trainingLog.todayRecoveryLog(todayDateStr);
+  lastPerformance.value = await planStore.getLastPerformance(exerciseId);
+  deloadActive.value = isDeloadActiveForExercise({ setLogs, exerciseId, recoveryLogs, sessions, now: new Date() });
+  deloadReason.value = getDeloadReasonForExercise({ setLogs, exerciseId, recoveryLogs, sessions });
 
-    // Unabhängig von nextBlock berechnet - die Streak soll auch an einem Ruhetag sichtbar bleiben.
-    const setLogs = trainingLog.setLogs;
-    const sessions = trainingLog.sessions;
-    streakDays.value = getCurrentStreakDays(setLogs, new Date(), recoveryLogs);
-    streakPaused.value = isStreakPaused(recoveryLogs, new Date());
-    streakMilestone.value = getStreakMilestone(streakDays.value);
+  // §105 Punkt 4: Basis-Bewertungsregeln (unabhängig von Rampe/Tagesform), vorab gebraucht für die
+  // letzte-Exposition-Auswertung UND die Lastempfehlung.
+  const base = getTargetForExercise(exercise, planStore.dayType, deloadActive.value);
+  const baseRules = { lowerReps: base.repRange[0], upperReps: base.repRange[1], targetRir: base.rirRange[0] };
 
-    // Rules pro Log rekonstruiert aus dem jeweiligen Kalendertag (getDayType) + der jeweiligen
-    // Session's day_type ("deload" oder nicht) - beides ist für vergangene Logs bereits bekannt/
-    // geloggt, kein erneutes isDeloadActiveForExercise nötig (das wäre eine live Neubewertung, nicht
-    // der historische Stand zum Logging-Zeitpunkt). getPointsForDate kapselt das (Batch-4-
-    // Umsetzungsplan Punkt 2) - wiederverwendet hier für "heute" und unten für die Wochenübersicht.
-    pointsToday.value = getPointsForDate({ setLogs, sessions, exercises: EXERCISES, date: new Date() });
+  const exerciseNonDeloadLogs = excludeDeloadSessions(
+    setLogs.filter((log) => log.exercise_id === exerciseId),
+    sessions,
+  );
+  lastExposureStatus.value = evaluateExercise(groupSetLogsIntoExposures(exerciseNonDeloadLogs), baseRules).status;
 
-    // Batch-4-Umsetzungsplan Punkt 1: Status je heutigem Mikro-Workout-Slot, identisch zu
-    // planStore.loadToday's interner completedExerciseIds-Herleitung.
-    todayCompletedExerciseIds.value = sessions
-      .filter((s) => s.date === todayDateStr && s.completed)
-      .map((s) => s.exercise_id);
-
-    // Batch-4-Umsetzungsplan Punkt 2: 7-Tage-Punktereihe + "X von N Tagen"-Fortschritt für die
-    // laufende (Mo-So-)Kalenderwoche.
-    const weekStart = startOfWeek(new Date());
-    const weekdayFormatter = new Intl.DateTimeFormat(locale.value, { weekday: "short" });
-    const days = [];
-    for (let i = 0; i < 7; i++) {
-      const date = new Date(weekStart);
-      date.setDate(date.getDate() + i);
-      days.push({
-        date: toLocalDateString(date),
-        label: weekdayFormatter.format(date),
-        points: getPointsForDate({ setLogs, sessions, exercises: EXERCISES, date }),
-        isToday: toLocalDateString(date) === todayDateStr,
+  // §81: gleiche Lastempfehlung wie TrainingView.vue (onMounted).
+  if (exercise.load_mode !== "bodyweight") {
+    const currentLoadKg = resolveStartingLoadKg(
+      lastPerformance.value?.load_each_kg,
+      exercise.progression_type,
+      equipmentStore.data?.dumbbells,
+    );
+    if (exercise.progression_type === "load") {
+      const recommendation = getRecommendedLoad({
+        setLogs: exerciseNonDeloadLogs,
+        currentLoadKg,
+        movementPattern: exercise.movement_pattern,
+        targetRules: baseRules,
+        equipment: equipmentStore.data?.dumbbells,
       });
+      recommendedLoadKg.value = recommendation.loadKg;
+      loadStatus.value = recommendation.status;
+    } else {
+      recommendedLoadKg.value = currentLoadKg;
     }
-    const maxDayPoints = Math.max(0, ...days.map((d) => d.points));
-    // Batch 13 (catchier): Krone auf dem Bestwert-Tag der Woche (Mockup-Brief Seite 1), nur wenn
-    // überhaupt Punkte erzielt wurden - sonst würde ein leerer 0-Punkte-Tag "gekrönt".
-    weeklyPoints.value = days.map((d) => ({
-      ...d,
-      percent: maxDayPoints > 0 ? d.points / maxDayPoints : 0,
-      isBest: maxDayPoints > 0 && d.points === maxDayPoints,
-    }));
-    trainedDaysThisWeek.value = getTrainedDaysInWeek(setLogs, weekStart);
-    plannedTrainingDaysThisWeek.value = days.filter((d) => getDayType(new Date(d.date)) !== null).length;
-
-    // Batch-4-Umsetzungsplan Punkt 3: Schnellübersicht-Kacheln, Deltas aus bereits vorhandenen
-    // Funktionen (getPersonalRecords, bodyMeasurements) - kein neues Domain-Konzept.
-    const measurements = trainingLog.bodyMeasurements;
-    const personalRecords = getPersonalRecords(setLogs);
-    const weekAgo = new Date(weekStart);
-    weekAgo.setDate(weekAgo.getDate() - 7);
-    const tiles = [];
-    for (const exerciseId of ["push_up", "pull_up"]) {
-      const currentReps = personalRecords[exerciseId]?.maxReps ?? null;
-      if (currentReps === null) continue;
-      const thisWeekBest = getBestRepsInRange(setLogs, exerciseId, weekStart, new Date());
-      const lastWeekBest = getBestRepsInRange(setLogs, exerciseId, weekAgo, weekStart);
-      const delta = thisWeekBest != null && lastWeekBest != null ? thisWeekBest - lastWeekBest : null;
-      tiles.push({
-        key: exerciseId,
-        label: t(`exercises.${exerciseId}.name`),
-        valueText: t("today.quickStats.reps", { value: currentReps }),
-        delta,
-        deltaText: delta != null ? t("today.quickStats.delta", { sign: delta > 0 ? "+" : "", value: delta }) : null,
-      });
-    }
-    const latestMeasurement = [...measurements].sort((a, b) => b.date.localeCompare(a.date))[0];
-    if (latestMeasurement?.body_mass_kg != null) {
-      const weekAgoStr = toLocalDateString(weekAgo);
-      const previousMeasurement = [...measurements]
-        .filter((m) => m.date <= weekAgoStr && m.body_mass_kg != null)
-        .sort((a, b) => b.date.localeCompare(a.date))[0];
-      const delta = previousMeasurement ? latestMeasurement.body_mass_kg - previousMeasurement.body_mass_kg : null;
-      tiles.push({
-        key: "body_mass_kg",
-        label: t("more.bodyData.bodyMass"),
-        valueText: t("today.quickStats.weight", { value: latestMeasurement.body_mass_kg }),
-        delta,
-        deltaText:
-          delta != null
-            ? t("today.quickStats.delta", { sign: delta > 0 ? "+" : "", value: delta.toFixed(1) })
-            : null,
-      });
-    }
-    quickStats.value = tiles;
-
-    if (planStore.nextBlock) {
-      lastPerformance.value = await planStore.getLastPerformance(planStore.nextBlock.exercise_id);
-
-      const exerciseId = planStore.nextBlock.exercise_id;
-      deloadActive.value = isDeloadActiveForExercise({ setLogs, exerciseId, recoveryLogs, sessions, now: new Date() });
-      deloadReason.value = getDeloadReasonForExercise({ setLogs, exerciseId, recoveryLogs, sessions });
-
-      // §105 Punkt 4: Basis-Bewertungsregeln (unabhängig von Rampe/Tagesform) - identisch zu dem, was
-      // prescribeSession() unten selbst als `evaluationRules` liefern würde, hier aber schon vorab
-      // gebraucht, um die letzte-Exposition-Auswertung UND die Lastempfehlung zu berechnen, bevor
-      // prescribeSession() aufgerufen wird (siehe loadStatus/lastExposureStatus-Fix unten).
-      const base = getTargetForExercise(nextExercise.value, planStore.dayType, deloadActive.value);
-      const baseRules = { lowerReps: base.repRange[0], upperReps: base.repRange[1], targetRir: base.rirRange[0] };
-
-      // Fix round 1 (Review): §105 Vorrang 1 braucht den Status der letzten Exposition dieser Übung -
-      // dieselben nonDeload-Sätze, mit den Basisregeln ausgewertet, wie TrainingView es tut.
-      const exerciseNonDeloadLogs = excludeDeloadSessions(
-        setLogs.filter((log) => log.exercise_id === exerciseId),
-        sessions,
-      );
-      lastExposureStatus.value = evaluateExercise(groupSetLogsIntoExposures(exerciseNonDeloadLogs), baseRules).status;
-
-      // §81: same load-recommendation call as TrainingView.vue (onMounted) — mirrored here so the
-      // Startseite can show the target weight instead of only reps/RIR.
-      if (nextExercise.value.load_mode !== "bodyweight") {
-        const currentLoadKg = resolveStartingLoadKg(
-          lastPerformance.value?.load_each_kg,
-          nextExercise.value.progression_type,
-          equipmentStore.data?.dumbbells,
-        );
-        if (nextExercise.value.progression_type === "load") {
-          // Fix round 1 (Review): Status der aktuellen Lastempfehlung ebenfalls an prescribeSession
-          // weiterreichen (§105 Vorrang 1) - dieselbe Empfehlung, die ohnehin schon für die
-          // Gewichtsanzeige berechnet wird.
-          const recommendation = getRecommendedLoad({
-            setLogs: exerciseNonDeloadLogs,
-            currentLoadKg,
-            movementPattern: nextExercise.value.movement_pattern,
-            targetRules: baseRules,
-            equipment: equipmentStore.data?.dumbbells,
-          });
-          recommendedLoadKg.value = recommendation.loadKg;
-          loadStatus.value = recommendation.status;
-        } else {
-          recommendedLoadKg.value = currentLoadKg;
-        }
-      }
-    }
-  } finally {
-    loading.value = false;
   }
-});
+}
 
 function startTraining() {
   router.push({ path: "/training", query: { exercise: planStore.nextBlock.exercise_id } });
 }
 
+// ---- OnTrackCard (§4.1 Punkt 6, Daten aus projectionsStore.todayChip, §107) -------------------
+
+function goalTitle(goal) {
+  const exercise = goal.exercise_id ? t(`exercises.${goal.exercise_id}.name`) : "";
+  let value;
+  if (goal.type === "body_mass" || goal.type === "exercise_e1rm") value = formatKg(goal.target_value, locale.value);
+  else if (goal.type === "relative_strength")
+    value = new Intl.NumberFormat(locale.value, { minimumFractionDigits: 1, maximumFractionDigits: 2 }).format(
+      goal.target_value,
+    );
+  else value = String(goal.target_value);
+  return t(`goals.title.${goal.type}`, { exercise, value });
+}
+
+function missingPointsFor(goal) {
+  const forecast = goal.type === "body_mass" ? projectionsStore.bodyMass : projectionsStore.byExercise[goal.exercise_id];
+  return forecast?.missing?.points ?? null;
+}
+
+const onTrack = computed(() => {
+  const headline = projectionsStore.todayChip?.headline;
+  if (!headline) {
+    return { status: "SET_GOAL", statusText: t("today.onTrack.setGoal"), sentence: t("today.onTrack.setGoalText") };
+  }
+
+  const statusText = t(`today.onTrack.status.${headline.status}`);
+  const goal = goalTitle(headline.goal);
+  if (headline.status === "ACHIEVED") {
+    return { status: headline.status, statusText, sentence: t("today.onTrack.achieved", { goal }) };
+  }
+  if (headline.projectedDate) {
+    const date = formatDate(dateFromStr(headline.projectedDate), locale.value, { style: "medium" });
+    return { status: headline.status, statusText, sentence: t("today.onTrack.forecast", { goal, date }) };
+  }
+  if (headline.reason === "NOT_ENOUGH_DATA") {
+    const count = missingPointsFor(headline.goal);
+    const sentence =
+      count > 0 ? t("today.onTrack.needData", { count }, count) : t("today.onTrack.needDataNoCount");
+    return { status: "NEED_DATA", statusText, sentence };
+  }
+  return { status: headline.status, statusText, sentence: t("today.onTrack.goalOnly", { goal }) };
+});
+
+// ---- Check-in (§54) --------------------------------------------------------------------------
+
+const todayRecoveryLog = computed(() => trainingLog.todayRecoveryLog(todayDateStr));
+// Nur ein vollständiger Check-in zählt als "erledigt" - eine reine Pausentag-Markierung nicht.
+const checkInDone = computed(() => todayRecoveryLog.value?.sleep_quality_1_to_5 != null);
+
 async function saveRecoveryLog(record) {
   await trainingLog.saveRecoveryLog(record);
-  todayRecoveryLog.value = record;
 }
+
+// ---- Laden -----------------------------------------------------------------------------------
+
+onMounted(async () => {
+  try {
+    // §103: athleteStore.ensure() lädt profile/equipment/trainingLog. Profil-/Baseline-Redirects
+    // übernimmt der Router-Guard (requiresProfile/requiresBaseline).
+    await athleteStore.ensure();
+    await Promise.all([availabilityStore.load(), scheduleStore.load()]);
+    benchmarkDue.value = isBenchmarkDue(trainingLog.benchmarks, new Date());
+
+    await planStore.loadToday(equipmentStore.data);
+
+    const setLogs = trainingLog.setLogs;
+    const recoveryLogs = trainingLog.recoveryLogs;
+    streakDays.value = getCurrentStreakDays(setLogs, new Date(), recoveryLogs);
+    streakPaused.value = isStreakPaused(recoveryLogs, new Date());
+
+    await loadNextUnit();
+
+    try {
+      await projectionsStore.recompute();
+    } catch (error) {
+      // Prognosen sind Zusatzinfo - ein Fehler dort darf Heute nicht blockieren (OnTrackCard fällt
+      // auf "Ziel setzen" zurück).
+      console.error("projections recompute failed", error);
+    }
+
+    const milestone = getStreakMilestone(streakDays.value);
+    const milestoneKey = milestone ? `${todayDateStr}:${milestone}` : null;
+    if (milestoneKey && milestoneKey !== lastMilestoneToastKey) {
+      lastMilestoneToastKey = milestoneKey;
+      toast({ title: t("gamification.streakMilestone", { count: milestone }), variant: "success" });
+    }
+  } finally {
+    loading.value = false;
+  }
+});
 </script>
 
 <template>
-  <div class="today-header">
-    <h1>{{ $t("nav.today") }}</h1>
-    <div class="today-header__gamification">
-      <span class="points-chip metric-value">{{ $t("gamification.pointsToday", { count: pointsToday }) }}</span>
-      <StreakBadge :streak-days="streakDays" :deload-active="deloadActive" :paused="streakPaused" />
-      <StreakMilestoneBadge v-if="streakMilestone" :milestone="streakMilestone" />
-    </div>
-  </div>
-
-  <LoadingSpinner v-if="loading" />
-
-  <template v-if="!loading">
-    <!-- Batch-4-Umsetzungsplan Punkt 1: gleiches Dot-Pattern wie der Block-Fortschritt in
-         TrainingView.vue (Batch 1) - reine Anzeige aus planStore.blocks, keine neue Logik.
-         Batch 13 (catchier): additiver Card-Wrapper + Section-Icon, kein neues Datenmodell. -->
-    <section v-if="timelineBlocks.length" class="today-timeline rounded-xl border bg-card text-card-foreground shadow">
-      <h3 class="section-title">
-        <Clock class="section-title__icon" aria-hidden="true" />
-        {{ $t("today.timeline.title", { count: timelineBlocks.length }) }}
-      </h3>
-      <ol class="today-timeline__list">
-        <li v-for="block in timelineBlocks" :key="block.exercise_id" class="today-timeline__item">
-          <span
-            class="today-timeline__dot"
-            :class="{
-              'today-timeline__dot--done': block.status === 'done',
-              'today-timeline__dot--current': block.status === 'current',
-            }"
-          />
-          <span class="today-timeline__time">{{ block.scheduled_time }}</span>
-        </li>
-      </ol>
-    </section>
-
-    <div v-if="benchmarkDue" class="benchmark-banner">
-      <strong>{{ $t("benchmark.due") }}</strong>
-      <p>{{ $t("benchmark.dueText") }}</p>
-      <router-link to="/benchmark">{{ $t("benchmark.start") }}</router-link>
-    </div>
-
-    <Alert v-if="deloadActive" variant="warning">
-      <template #icon><TriangleAlert /></template>
-      <AlertTitle>{{ $t("benchmark.deload.title") }}</AlertTitle>
-      <AlertDescription>{{ $t(deloadTextKey) }}</AlertDescription>
-    </Alert>
-
-    <p v-if="planStore.dayType === null">{{ $t("today.restDay") }}</p>
-
-    <template v-else-if="nextExercise">
-      <div class="today-next rounded-xl border bg-card text-card-foreground shadow transition-transform duration-100 active:translate-y-px active:scale-[0.99] motion-reduce:transition-none">
-        <span class="today-next__label metric-label">{{ $t("today.nextLabel") }}</span>
-        <h2 class="today-next__title">{{ $t(`exercises.${nextExercise.id}.name`) }}</h2>
-
-        <div class="today-target">
-          <p class="today-target__reps">{{ targetRepsText }}</p>
-          <p class="today-target__rir">
-            {{ $t("today.targetRir", { rirMin: target.rirRange[0], rirMax: target.rirRange[1] }) }}
-          </p>
+  <div class="flex flex-col gap-5">
+    <template v-if="loading">
+      <div class="flex items-start justify-between gap-3" aria-hidden="true">
+        <div class="flex flex-col gap-2">
+          <Skeleton class="h-4 w-40" />
+          <Skeleton class="h-8 w-52" />
         </div>
-
-        <!-- §103/§105: nur sichtbar, wenn prescribeSession Rampe/Tagesform/Deload/Blockade angewendet
-             hat - reasons ist sonst ein leeres Array. -->
-        <p v-if="prescriptionReasonsText" class="today-prescription-why">{{ prescriptionReasonsText }}</p>
-
-        <p v-if="lastPerformance" class="today-last">
-          {{ $t("today.lastTime", { reps: lastPerformance.reps, rir: lastPerformance.rir }) }}
-        </p>
-        <p v-else class="today-last">{{ $t("today.noPreviousData") }}</p>
-
-        <Button type="button" @click="startTraining">{{ $t("today.start") }}</Button>
+        <Skeleton class="h-8 w-24 rounded-full" />
       </div>
+      <Skeleton class="h-14 w-full rounded-lg" />
+      <Skeleton class="h-96 w-full rounded-xl" />
+      <Skeleton class="h-16 w-full rounded-xl" />
+      <span class="sr-only">{{ $t("common.loading") }}</span>
     </template>
 
-    <p v-else>{{ $t("today.allDone") }}</p>
+    <template v-else>
+      <PageHeader :eyebrow="dateLine" :title="greeting">
+        <StreakChip :days="streakDays" :state="streakState" />
+      </PageHeader>
 
-    <!-- Batch-4-Umsetzungsplan Punkt 3: Deltas aus getPersonalRecords/bodyMeasurements, kein neues
-         Domain-Konzept. Batch 13 (catchier): Icon je Kachel + Tap-Feedback, gleiche Daten. -->
-    <section v-if="quickStats.length" class="today-quickstats">
-      <h3 class="section-title">
-        <ChartNoAxesColumn class="section-title__icon" aria-hidden="true" />
-        {{ $t("today.quickStats.title") }}
-      </h3>
-      <div class="today-quickstats__grid">
-        <div v-for="stat in quickStats" :key="stat.key" class="today-quickstats__tile rounded-xl border bg-card text-card-foreground shadow transition-transform duration-100 active:translate-y-px active:scale-[0.99] motion-reduce:transition-none">
-          <span class="metric-label">{{ stat.label }}</span>
-          <span class="today-quickstats__value metric-value">{{ stat.valueText }}</span>
-          <span
-            v-if="stat.deltaText"
-            class="today-quickstats__delta"
-            :class="{
-              'today-quickstats__delta--positive': stat.delta > 0,
-              'today-quickstats__delta--negative': stat.delta < 0,
-            }"
+      <WeekStrip :days="weekDays" @select="openDaySheet" />
+
+      <Alert v-if="deloadActive" variant="warning">
+        <template #icon><TriangleAlert /></template>
+        <AlertTitle>{{ $t("benchmark.deload.title") }}</AlertTitle>
+        <AlertDescription>{{ $t(deloadTextKey) }}</AlertDescription>
+      </Alert>
+
+      <Alert v-if="benchmarkDue" variant="info">
+        <template #icon><Info /></template>
+        <AlertTitle>{{ $t("benchmark.due") }}</AlertTitle>
+        <AlertDescription>{{ $t("benchmark.dueText") }}</AlertDescription>
+        <Button type="button" size="sm" class="mt-3 min-h-11" @click="router.push('/assessment/benchmark')">
+          {{ $t("benchmark.start") }}
+        </Button>
+      </Alert>
+
+      <Card v-if="planStore.dayType === null">
+        <CardContent class="p-4">
+          <EmptyState
+            :icon="Leaf"
+            :title="$t('today.restDay')"
+            :text="restDayText"
+            :action-label="$t('today.browseExercises')"
+            @action="router.push('/exercises')"
+          />
+        </CardContent>
+      </Card>
+
+      <NextUnitCard v-else-if="nextUnit" v-bind="nextUnit" @start="startTraining" />
+
+      <Card v-else>
+        <CardContent class="p-4">
+          <EmptyState :icon="PoppingCheck" :title="$t('today.allDone')" :text="allDoneText" />
+        </CardContent>
+      </Card>
+
+      <ul v-if="todaySlots.length" class="flex gap-2 overflow-x-auto pb-1" :aria-label="$t('today.slots.label')">
+        <li v-for="slot in todaySlots" :key="slot.exercise_id" class="shrink-0">
+          <button
+            type="button"
+            :class="[
+              'inline-flex min-h-11 items-center gap-1.5 rounded-full border px-3 text-sm metric-value transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring',
+              slot.status === 'current' ? 'border-primary font-semibold text-foreground' : 'text-muted-foreground',
+            ]"
+            :aria-label="`${slot.scheduled_time} ${$t(`exercises.${slot.exercise_id}.name`)}: ${$t(`today.slots.status.${slot.status}`)}`"
+            @click="openDaySheet(todayDateStr)"
           >
-            <ArrowUp v-if="stat.delta > 0" class="today-quickstats__delta-arrow" aria-hidden="true" />
-            <ArrowDown v-else-if="stat.delta < 0" class="today-quickstats__delta-arrow" aria-hidden="true" />
-            {{ stat.deltaText }}
-          </span>
-        </div>
-      </div>
-    </section>
+            <component
+              :is="SLOT_ICON[slot.status]"
+              :class="['h-4 w-4 shrink-0', slot.status === 'upcoming' ? '' : 'text-primary']"
+              aria-hidden="true"
+            />
+            {{ slot.scheduled_time }}
+          </button>
+        </li>
+      </ul>
 
-    <!-- Batch-4-Umsetzungsplan Punkt 2: 7-Tage-Reihe (calculatePointsForSet je Tag statt nur heute)
-         + reine Zähllogik "X von N Tagen", bewusst kein §58-Adherence-%-Duplikat. Batch 13
-         (catchier): Card-Wrapper + Krone auf dem Bestwert-Tag (Mockup-Brief Seite 1 sieht das
-         explizit vor, war bisher nicht umgesetzt). -->
-    <section v-if="weeklyPoints.length" class="today-week rounded-xl border bg-card text-card-foreground shadow">
-      <h3 class="section-title">
-        <TrendingUp class="section-title__icon" aria-hidden="true" />
-        {{ $t("today.week.title") }}
-      </h3>
-      <div class="today-week__days">
-        <div
-          v-for="day in weeklyPoints"
-          :key="day.date"
-          class="today-week__day"
-          :class="{ 'today-week__day--today': day.isToday }"
-        >
-          <Crown v-if="day.isBest" class="today-week__crown" fill="currentColor" aria-hidden="true" />
-          <ProgressRing :percent="day.percent" :size="32" :stroke-width="4">
-            <span class="today-week__day-points">{{ day.points }}</span>
-          </ProgressRing>
-          <span class="today-week__day-label">{{ day.label }}</span>
-        </div>
-      </div>
-      <p class="today-week__goal">
-        {{ $t("today.week.goal", { count: trainedDaysThisWeek, total: plannedTrainingDaysThisWeek }) }}
-      </p>
-      <div class="today-week__goal-bar">
-        <div
-          class="today-week__goal-fill"
-          :style="{
-            width: `${plannedTrainingDaysThisWeek > 0 ? Math.min(100, (trainedDaysThisWeek / plannedTrainingDaysThisWeek) * 100) : 0}%`,
-          }"
-        />
-      </div>
-    </section>
+      <OnTrackCard :status="onTrack.status" :status-text="onTrack.statusText" :sentence="onTrack.sentence" />
 
-    <RecoveryCheckIn :date="todayDateStr" :initial-record="todayRecoveryLog" @save="saveRecoveryLog" />
-  </template>
+      <Card>
+        <CardContent class="p-2">
+          <Button
+            v-if="checkInDone"
+            type="button"
+            variant="ghost"
+            class="w-full justify-start text-base"
+            @click="checkInOpen = true"
+          >
+            <Check class="text-primary" aria-hidden="true" />
+            {{ $t("today.checkIn.done") }}
+          </Button>
+          <div v-else class="flex min-h-11 items-center justify-between gap-3 pl-2">
+            <span class="text-base font-medium">{{ $t("today.checkIn.prompt") }}</span>
+            <Button type="button" variant="secondary" size="sm" class="min-h-11 px-4" @click="checkInOpen = true">
+              {{ $t("today.checkIn.button") }}
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+    </template>
+
+    <DaySheet
+      v-model:open="daySheetOpen"
+      :title="daySheet.title"
+      :description="daySheet.description"
+      :blocks="daySheet.blocks"
+      @change-time="changeTime"
+    />
+
+    <RecoveryCheckInSheet
+      v-model:open="checkInOpen"
+      :date="todayDateStr"
+      :initial-record="todayRecoveryLog"
+      @save="saveRecoveryLog"
+    />
+  </div>
 </template>
-
-<style scoped>
-.today-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-}
-
-.today-header__gamification {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.points-chip {
-  padding: var(--space-1) var(--space-3);
-  border-radius: var(--radius-pill);
-  border: 1px solid var(--color-border);
-  background: var(--color-surface);
-  font-size: 0.9rem;
-}
-
-.benchmark-banner {
-  margin-bottom: var(--space-4);
-  padding: var(--space-3);
-  border-radius: var(--radius);
-  background: var(--color-surface);
-  border: 1px solid var(--color-accent);
-}
-
-.today-target {
-  display: flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  column-gap: var(--space-3);
-  row-gap: var(--space-1);
-  margin: var(--space-2) 0;
-}
-
-.today-target__reps {
-  margin: 0;
-  font-size: 2rem;
-  font-weight: 700;
-  line-height: 1.1;
-}
-
-.today-target__rir {
-  margin: 0;
-  font-size: 1.15rem;
-  font-weight: 600;
-  color: var(--color-accent);
-}
-
-.today-last {
-  margin: 0;
-  font-size: 0.85rem;
-  color: var(--color-text-muted);
-}
-
-/* §103/§105: gleiches gedämpfte Hinweiszeile-Muster wie .today-last, eigener Klassenname für die
-   Rampe/Tagesform/Deload/Blockade-Begründung aus prescribeSession. */
-.today-prescription-why {
-  margin: 0 0 var(--space-1);
-  font-size: 0.85rem;
-  color: var(--color-text-muted);
-}
-
-/* Batch 13 (catchier): .section-title/.section-title__icon sind jetzt globale Utilities in
-   base.css (dritte Nutzstelle war MoreView.vue) - hier keine lokale Kopie mehr. */
-
-.today-next {
-  padding: var(--space-4);
-  margin: var(--space-2) 0;
-}
-
-.today-next__label {
-  display: block;
-}
-
-.today-next__title {
-  margin: var(--space-1) 0 0;
-}
-
-.today-timeline {
-  margin-bottom: var(--space-4);
-  padding: var(--space-3) var(--space-4);
-}
-
-.today-timeline__list {
-  display: flex;
-  justify-content: space-between;
-  gap: var(--space-1);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.today-timeline__item {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--space-1);
-}
-
-/* Same dot pattern as .block-progress__dot in TrainingView.vue (Batch 1), reused here per
-   Batch-4-Umsetzungsplan Punkt 1 instead of a second implementation of the same idea. */
-.today-timeline__dot {
-  width: 8px;
-  height: 8px;
-  border-radius: var(--radius-pill);
-  background: var(--color-border);
-}
-
-.today-timeline__dot--done {
-  background: var(--color-accent);
-}
-
-.today-timeline__dot--current {
-  background: transparent;
-  border: 2px solid var(--color-accent);
-}
-
-.today-timeline__time {
-  font-size: 0.75rem;
-  color: var(--color-text-muted);
-  font-variant-numeric: tabular-nums;
-}
-
-.today-quickstats {
-  margin-top: var(--space-6);
-}
-
-.today-quickstats__grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
-  gap: var(--space-2);
-}
-
-.today-quickstats__tile {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  padding: var(--space-3);
-}
-
-.today-quickstats__value {
-  font-size: var(--font-size-xl);
-}
-
-.today-quickstats__delta {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  font-size: 0.8rem;
-  color: var(--color-text-muted);
-}
-
-.today-quickstats__delta-arrow {
-  width: 11px;
-  height: 11px;
-  flex-shrink: 0;
-}
-
-.today-quickstats__delta--positive {
-  color: var(--color-success);
-}
-
-.today-quickstats__delta--negative {
-  color: var(--color-danger);
-}
-
-.today-week {
-  margin-top: var(--space-6);
-  padding: var(--space-4);
-}
-
-/* Batch 13 (catchier): Krone auf dem Bestwert-Tag der Woche (Mockup-Brief Seite 1), --color-gold
-   war seit Batch 2 im Token-System reserviert, hier der zweite echte Einsatzort nach dem
-   Streak-Meilenstein-Badge. */
-.today-week__crown {
-  position: absolute;
-  top: -2px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 14px;
-  height: 14px;
-  color: var(--color-gold);
-}
-
-.today-week__days {
-  display: flex;
-  justify-content: space-between;
-  gap: var(--space-1);
-}
-
-.today-week__day {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--space-1);
-  padding-top: var(--space-3);
-}
-
-.today-week__day--today .today-week__day-label {
-  color: var(--color-accent);
-  font-weight: var(--font-weight-semibold);
-}
-
-.today-week__day-points {
-  font-size: 0.7rem;
-  font-variant-numeric: tabular-nums;
-}
-
-.today-week__day-label {
-  font-size: 0.7rem;
-  color: var(--color-text-muted);
-}
-
-.today-week__goal {
-  margin: var(--space-3) 0 var(--space-1);
-  font-size: 0.85rem;
-  color: var(--color-text-muted);
-}
-
-.today-week__goal-bar {
-  height: 8px;
-  border-radius: var(--radius-pill);
-  background: var(--color-border);
-  overflow: hidden;
-}
-
-.today-week__goal-fill {
-  height: 100%;
-  background: var(--color-accent);
-  transition: width 200ms ease-out;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .today-week__goal-fill {
-    transition: none;
-  }
-}
-
-button {
-  margin-top: var(--space-4);
-}
-</style>

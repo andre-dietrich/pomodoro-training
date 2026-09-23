@@ -8,33 +8,88 @@
     "more": "More"
   },
   "today": {
-    "placeholder": "Your next training block appears here.",
-    "restDay": "Today is a rest day / active recovery.",
-    "allDone": "All of today's blocks are done.",
-    "targetReps": "{sets} × {repMin}–{repMax} reps",
-    "targetRepsWithLoad": "{load} kg × {sets} × {repMin}–{repMax} reps",
-    "targetRir": "RIR {rirMin}–{rirMax}",
-    "lastTime": "Last time: {reps} / RIR {rir}",
+    "greeting": {
+      "morning": "Good morning",
+      "afternoon": "Good afternoon",
+      "evening": "Good evening"
+    },
+    "restDay": "Today is for recovery",
+    "allDone": "All done",
+    "allDoneSummary": "{done} of {total} sessions",
+    "againTomorrow": "back tomorrow at {time}",
+    "againOn": "back {day} at {time}",
+    "nextSession": {
+      "tomorrow": "Next session tomorrow at {time}",
+      "onDay": "Next session on {day} at {time}"
+    },
+    "browseExercises": "Browse exercises",
+    "nextUnit": {
+      "eyebrow": "Next session",
+      "duration": "~{minutes} min"
+    },
+    "load": "kg",
+    "repsUnit": "reps",
+    "repRange": "{repMin}–{repMax}",
+    "setsReps": "{sets} set · {repMin}–{repMax} reps | {sets} sets · {repMin}–{repMax} reps",
+    "sets": "{sets} set | {sets} sets",
+    "rir": "RIR {rir}",
+    "lastTimeLoad": "Last time {load} × {reps} · RIR {rir}",
+    "lastTimeReps": "Last time {reps} reps · RIR {rir}",
+    "startTraining": "Start training",
+    "slots": {
+      "label": "Today's sessions",
+      "status": {
+        "done": "Done",
+        "current": "Up next",
+        "upcoming": "Planned"
+      }
+    },
+    "onTrack": {
+      "status": {
+        "ON_TRACK": "On track",
+        "AHEAD": "Ahead",
+        "BEHIND": "Off track",
+        "ACHIEVED": "Achieved",
+        "UNKNOWN": "Not clear yet"
+      },
+      "setGoal": "Set a goal",
+      "setGoalText": "Pick a goal and see when you'll reach it.",
+      "forecast": "{goal} expected by {date}",
+      "achieved": "{goal} reached",
+      "goalOnly": "Goal: {goal}",
+      "needData": "{count} more session until the first forecast | {count} more sessions until the first forecast",
+      "needDataNoCount": "A little more training until the first forecast"
+    },
+    "checkIn": {
+      "prompt": "How are you feeling today?",
+      "button": "Check-in",
+      "done": "Check-in done",
+      "title": "How are you feeling today?",
+      "description": "Helps adapt your training to how you feel today."
+    },
+    "weekStrip": {
+      "label": "This week",
+      "state": {
+        "done": "done",
+        "partial": "partly done",
+        "planned": "planned",
+        "rest": "rest day"
+      }
+    },
+    "daySheet": {
+      "restTitle": "Rest day",
+      "restText": "No training is planned for this day.",
+      "timeFor": "Time for {exercise}"
+    },
+    "dayType": {
+      "A": "Strength day",
+      "B": "Volume day"
+    },
     "noPreviousData": "No previous performance yet.",
-    "start": "Start training",
-    "nextLabel": "Next session",
     "streak": {
       "days": "{count} days",
       "deload": "Deload week",
       "paused": "Paused"
-    },
-    "timeline": {
-      "title": "Today's micro-workouts ({count})"
-    },
-    "week": {
-      "title": "Week at a glance",
-      "goal": "{count} of {total} days"
-    },
-    "quickStats": {
-      "title": "Quick stats",
-      "reps": "{value} reps",
-      "weight": "{value} kg",
-      "delta": "{sign}{value} this week"
     }
   },
   "training": {
@@ -518,7 +573,6 @@
     }
   },
   "gamification": {
-    "pointsToday": "{count} points today",
     "pointsToast": "Set logged! +{points} points, streak: {streak} days",
     "streakMilestone": "{count}-day streak!",
     "levelTitle": "Level & achievements",
@@ -560,6 +614,14 @@
       "deload": "Deload week",
       "blockedByPain": "Paused due to pain",
       "blockedByLoadReduction": "Paused due to load reduction"
+    }
+  },
+  "goals": {
+    "title": {
+      "body_mass": "Body weight {value}",
+      "exercise_e1rm": "{exercise} {value}",
+      "exercise_reps": "{value} × {exercise}",
+      "relative_strength": "{exercise} {value} × body weight"
     }
   }
 }
