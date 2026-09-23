@@ -130,12 +130,14 @@ export const useTrainingLogStore = defineStore("trainingLog", {
 
     // Baseline/Benchmark flows already build a fully-formed session + setLogs (own ids, dates,
     // day_type "calibration"/"benchmark") - this just persists them as given (README §35.3).
+    // Replaced by id (not pushed) so a retried AssessmentView.finish() with the same deterministic
+    // ids doesn't duplicate records in memory either.
     async saveCalibrationResult({ session, setLogs }) {
       await put("sessions", session);
-      this.sessions.push(session);
+      replaceByKey(this.sessions, session, "id");
       for (const log of setLogs) {
         await put("setLogs", log);
-        this.setLogs.push(log);
+        replaceByKey(this.setLogs, log, "id");
       }
     },
   },

@@ -71,14 +71,13 @@ test("Assessment: Benchmark-Datensatz aus vollständigem Entwurf (§35.6)", () =
 });
 
 test("Assessment: je Hantelübung eine abgeschlossene Session + ein SetLog, Gesamtlast = je Hand × 2 (§35.3/§35.4)", () => {
-  let n = 0;
   const now = new Date("2026-09-23T10:00:00Z");
   const records = buildCalibrationRecords(FULL_RESULTS, {
     kind: "baseline",
+    startedAt: "2026-09-20T08:00:00.000Z",
     now,
     date: "2026-09-23",
     exercises: EXERCISES,
-    newId: () => `id-${n++}`,
   });
 
   assert.equal(records.length, 5);
@@ -96,7 +95,22 @@ test("Assessment: je Hantelübung eine abgeschlossene Session + ein SetLog, Gesa
 });
 
 test("Assessment: Benchmark-Lauf schreibt day_type benchmark, unbekannte Art wirft (§35.3)", () => {
-  const records = buildCalibrationRecords(FULL_RESULTS, { kind: "benchmark", now: new Date(), date: "2026-09-23", exercises: EXERCISES });
+  const records = buildCalibrationRecords(FULL_RESULTS, { kind: "benchmark", startedAt: "2026-09-20T08:00:00.000Z", now: new Date(), date: "2026-09-23", exercises: EXERCISES });
   assert.ok(records.every((r) => r.session.day_type === "benchmark"));
   assert.throws(() => buildCalibrationRecords(FULL_RESULTS, { kind: "other", now: new Date(), date: "x", exercises: EXERCISES }));
+});
+
+test("Assessment: erneuter finish()-Versuch aus demselben Entwurf erzeugt identische IDs (kein Duplikat beim Fortsetzen, §19)", () => {
+  const options = { kind: "baseline", startedAt: "2026-09-20T08:00:00.000Z", date: "2026-09-23", exercises: EXERCISES };
+  const first = buildCalibrationRecords(FULL_RESULTS, { ...options, now: new Date("2026-09-23T10:00:00Z") });
+  const retry = buildCalibrationRecords(FULL_RESULTS, { ...options, now: new Date("2026-09-23T10:05:00Z") });
+
+  const ids = (records) => records.flatMap(({ session, setLogs }) => [session.id, ...setLogs.map((l) => l.id)]);
+  assert.deepEqual(ids(retry), ids(first));
+  assert.equal(new Set(ids(first)).size, 10, "5 Sessions + 5 SetLogs mit eindeutigen IDs");
+  assert.equal(first[0].session.id, "baseline-2026-09-20T08:00:00.000Z-dumbbell_bench_press");
+  assert.equal(first[0].setLogs[0].id, "baseline-2026-09-20T08:00:00.000Z-dumbbell_bench_press-set-0");
+
+  const benchmark = buildCalibrationRecords(FULL_RESULTS, { ...options, kind: "benchmark", now: new Date() });
+  assert.notEqual(benchmark[0].session.id, first[0].session.id, "Baseline und Benchmark kollidieren nicht");
 });

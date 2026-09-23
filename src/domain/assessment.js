@@ -60,14 +60,19 @@ export function buildBenchmarkRecord(results, { date, bodyMassKg = null }) {
 // §35.3/§35.4: je Hantelübung eine abgeschlossene Session (day_type calibration|benchmark) mit
 // genau einem SetLog. total_external_load_kg folgt derselben Regel wie TrainingView (nur
 // external_each_hand verdoppelt die Last je Hand, Task-8-Ruling). `exercises` = EXERCISES-Liste.
-export function buildCalibrationRecords(results, { kind, now, date, exercises, newId = () => crypto.randomUUID() }) {
+// Die IDs sind deterministisch aus dem Entwurf abgeleitet (`${kind}-${startedAt}-${exercise_id}`),
+// damit ein erneuter finish()-Versuch nach einem Fehler mitten in der Schleife dieselben Schlüssel
+// per put() überschreibt statt Sessions/SetLogs zu verdoppeln. Der Benchmark selbst hat keyPath
+// `date` und ist damit am selben Tag ebenfalls idempotent; ein Retry erst an einem Folgetag würde
+// einen zweiten Benchmark-Datensatz anlegen - bewusst außerhalb des Scopes.
+export function buildCalibrationRecords(results, { kind, startedAt, now, date, exercises }) {
   const dayType = DAY_TYPE_BY_KIND[kind];
   if (!dayType) throw new Error(`unknown assessment kind: ${kind}`);
 
   return ASSESSMENT_DUMBBELL_EXERCISE_IDS.filter((id) => results[id] != null).map((exerciseId) => {
     const result = results[exerciseId];
     const exercise = exercises.find((e) => e.id === exerciseId);
-    const sessionId = newId();
+    const sessionId = `${kind}-${startedAt}-${exerciseId}`;
     const session = {
       id: sessionId,
       date,
@@ -79,7 +84,7 @@ export function buildCalibrationRecords(results, { kind, now, date, exercises, n
       duration_seconds: null,
     };
     const setLog = {
-      id: newId(),
+      id: `${sessionId}-set-0`,
       session_id: sessionId,
       set_index: 0,
       exercise_id: exerciseId,

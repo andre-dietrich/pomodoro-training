@@ -186,7 +186,13 @@ async function finish() {
     const snapshot = JSON.parse(JSON.stringify(results.value));
 
     await trainingLog.saveBenchmark(buildBenchmarkRecord(snapshot, { date, bodyMassKg: profileStore.data?.body_mass_kg ?? null }));
-    for (const record of buildCalibrationRecords(snapshot, { kind: kind.value, now, date, exercises: EXERCISES })) {
+    for (const record of buildCalibrationRecords(snapshot, {
+      kind: kind.value,
+      startedAt: draft.value.startedAt,
+      now,
+      date,
+      exercises: EXERCISES,
+    })) {
       await trainingLog.saveCalibrationResult(record);
     }
     await draftsStore.clear(kind.value);

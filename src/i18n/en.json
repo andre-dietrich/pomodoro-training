@@ -913,7 +913,7 @@
       "finishBenchmark": "Finish"
     },
     "tile": {
-      "open": "Open",
+      "open": "To do",
       "resultReps": "{reps} reps",
       "resultSet": "{load} × {reps} · RIR {rir}"
     },

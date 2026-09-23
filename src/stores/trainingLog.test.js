@@ -3,6 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { setActivePinia, createPinia } from "pinia";
 import { useTrainingLogStore } from "./trainingLog.js";
+import { getAll } from "../db/index.js";
 
 function set(overrides = {}) {
   return {
@@ -237,4 +238,19 @@ test("TrainingLog-Store: saveCalibrationResult schreibt Session und SetLogs wie 
   await reloaded.load();
   assert.equal(reloaded.sessions.some((s) => s.id === sessionId), true);
   assert.equal(reloaded.setLogs.some((l) => l.id === "log-calibration-1"), true);
+});
+
+test("TrainingLog-Store: saveCalibrationResult zweimal mit denselben IDs dupliziert nichts (Assessment-Retry, §19)", async () => {
+  setActivePinia(createPinia());
+  const trainingLog = useTrainingLogStore();
+  const session = { id: "baseline-retry-session", date: "2026-09-23", day_type: "calibration", exercise_id: "dumbbell_row", completed: true };
+  const setLogs = [{ id: "baseline-retry-session-set-0", session_id: session.id, exercise_id: "dumbbell_row", load_each_kg: 20, total_external_load_kg: 40, reps: 8, rir: 2 }];
+
+  await trainingLog.saveCalibrationResult({ session, setLogs });
+  await trainingLog.saveCalibrationResult({ session, setLogs });
+
+  assert.equal(trainingLog.sessions.filter((s) => s.id === session.id).length, 1);
+  assert.equal(trainingLog.setLogs.filter((l) => l.id === setLogs[0].id).length, 1);
+  const stored = (await getAll("setLogs")).filter((l) => l.id === setLogs[0].id);
+  assert.equal(stored.length, 1);
 });
