@@ -18,6 +18,7 @@ import {
 } from "../domain/progress.js";
 import { trendConfidence } from "../domain/metrics.js";
 import { formatKg, formatDelta } from "@/lib/format.js";
+import { confidenceKey } from "@/lib/confidenceKey.js";
 import RestTimer from "../components/training/RestTimer.vue";
 import SetLogger from "../components/training/SetLogger.vue";
 import ExerciseSheet from "../components/training/ExerciseSheet.vue";
@@ -527,10 +528,6 @@ const comparisonText = computed(() => {
     delta: formatDelta(current - previous, locale.value, "kg"),
   });
 });
-
-function confidenceKey(confidence) {
-  return `progress.trend.confidence${confidence.charAt(0)}${confidence.slice(1).toLowerCase()}`;
-}
 
 const doneTrendText = computed(() => {
   if (doneTrendSlope.value == null) return null;

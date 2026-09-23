@@ -1,5 +1,4 @@
-// README §23 Einstieg für untrainierte Nutzer:innen (+ Ergänzung, Abschnitt zum Zeitpunkt dieses
-// Tasks noch nicht geschrieben - siehe SDD-Plan Task 9): die Sätze/RIR-Rampe gilt nur für
+// README §23 Einstieg für untrainierte Nutzer:innen (+ Ergänzung in §103): die Sätze/RIR-Rampe gilt nur für
 // `training_experience` "none"/"beginner" (§6 Nutzerprofil) - "returning" hat zwar Trainingslücken,
 // aber schon Technik-/Belastungserfahrung, und startet daher wie erfahrene Nutzer:innen direkt
 // mit dem vollen Plan.

@@ -10,6 +10,7 @@ import { trendConfidence } from "../domain/metrics.js";
 import { getReadiness } from "../domain/athlete/readiness.js";
 import { getWarmupPlan } from "../domain/warmup.js";
 import { prescribeSession } from "../domain/athlete/prescribeSession.js";
+import { confidenceKey } from "../lib/confidenceKey.js";
 
 // Spec 2026-09-23-athlete-model-projections-ui-design.md, Phase 5 (i18n-Sweep): de.json/en.json
 // (and exercises.de.json/exercises.en.json) must stay in lockstep - a key added to one locale and
@@ -225,12 +226,8 @@ test("i18n: alle von getReadiness() erzeugten reason-Keys existieren in de.json 
 });
 
 // (b) progress.trend.confidence{Low,Medium,High} - built by capitalizing the runtime enum value
-// trendConfidence() returns (see TrainingView.vue's confidenceKey()); replicated here since that
-// transform lives in a .vue file this test can't import.
+// trendConfidence() returns, via the same src/lib/confidenceKey.js helper TrainingView.vue uses.
 test("i18n: progress.trend.confidence{Low,Medium,High} existieren für jeden trendConfidence()-Wert", () => {
-  function confidenceKey(confidence) {
-    return `progress.trend.confidence${confidence.charAt(0)}${confidence.slice(1).toLowerCase()}`;
-  }
   const values = [trendConfidence(0), trendConfidence(4), trendConfidence(8)];
   assert.deepEqual(new Set(values), new Set(["LOW", "MEDIUM", "HIGH"]), "trendConfidence() deckt nicht mehr alle 3 Stufen ab");
   assertReasonKeysExistInBoth(values.map(confidenceKey), "progress.trend.confidence");

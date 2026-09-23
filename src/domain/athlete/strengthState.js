@@ -46,8 +46,7 @@ function pickBestSet(candidateLogs, exercise) {
   };
 }
 
-// README §103 (Abschnitt zum Zeitpunkt dieses Tasks noch nicht geschrieben, siehe SDD-Plan Task 9)
-// + §37-§41/§65: abgeleiteter Kraftstatus einer einzelnen Übung. null, wenn die Übung noch nie
+// README §103 + §37-§41/§65: abgeleiteter Kraftstatus einer einzelnen Übung. null, wenn die Übung noch nie
 // geloggt wurde (kein einziger roher setLog-Eintrag) - dann taucht sie gar nicht in byExercise auf.
 function getExerciseState({ exercise, setLogs, validNonDeloadLogs, now, body, staticInfo }) {
   const rawLogs = setLogs.filter((log) => log.exercise_id === exercise.id);
@@ -195,8 +194,7 @@ function medianLevel(levels) {
   return sorted[Math.floor((sorted.length - 1) / 2)];
 }
 
-// README §103 (Abschnitt zum Zeitpunkt dieses Tasks noch nicht geschrieben, siehe SDD-Plan Task 9)
-// + §37-§41/§55/§65: abgeleiteter Kraftstatus für das Athletenmodell - pro Übung, pro
+// README §103 + §37-§41/§55/§65: abgeleiteter Kraftstatus für das Athletenmodell - pro Übung, pro
 // Bewegungsmuster und ein Gesamtlevel. Rein lesend/pure, `now` injiziert.
 //
 // `benchmarks` ist Teil der gemeinsamen Eingabe-"Bag", die das Athletenmodell (Task 9) an alle

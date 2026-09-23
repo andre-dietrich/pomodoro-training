@@ -18,8 +18,7 @@ function latestByDate(records) {
   return [...records].sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0))[0] ?? null;
 }
 
-// README §103 (Athletenmodell - Abschnitt zum Zeitpunkt dieses Tasks noch nicht geschrieben,
-// siehe SDD-Plan Task 9): Quelle für das aktuelle Körpergewicht mit fester Priorität - eine
+// README §103 (Athletenmodell): Quelle für das aktuelle Körpergewicht mit fester Priorität - eine
 // explizite Messung (§35.5) schlägt einen Benchmark-Eintrag (§35.6, `body_mass_kg` dort optional),
 // der wiederum den einmaligen Profilwert aus dem Onboarding schlägt (§12 Baseline Körperdaten).
 function resolveMass({ profile, bodyMeasurements, benchmarks, now }) {

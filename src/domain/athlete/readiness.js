@@ -1,8 +1,7 @@
 import { toLocalDateString } from "../date.js";
 import { MAX_REST_SECONDS } from "../timer.js";
 
-// README §105 Tagesform-Anpassung (Abschnitt zum Zeitpunkt dieses Tasks noch nicht geschrieben -
-// siehe SDD-Plan Task 9), Schwellen aus dem heutigen Recovery-Log (§54 Erholungsmonitoring).
+// README §105 Tagesform-Anpassung, Schwellen aus dem heutigen Recovery-Log (§54 Erholungsmonitoring).
 const SLEEP_POOR_MAX = 2;
 const FATIGUE_HIGH_MIN = 4;
 const SORENESS_HIGH_MIN = 7; // gleiche Schwelle wie die Deload-Logik (§55)

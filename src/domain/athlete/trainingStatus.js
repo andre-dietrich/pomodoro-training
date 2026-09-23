@@ -16,8 +16,7 @@ function daysBetween(fromDateStr, toDateStr) {
   return Math.round((new Date(toDateStr).getTime() - new Date(fromDateStr).getTime()) / DAY_MS);
 }
 
-// README §103 (Athletenmodell, Abschnitt zum Zeitpunkt dieses Tasks noch nicht geschrieben, siehe
-// SDD-Plan Task 9): erste reguläre A/B/deload-Session - Kalibrierung/Benchmark zählen nicht als
+// README §103 (Athletenmodell): erste reguläre A/B/deload-Session - Kalibrierung/Benchmark zählen nicht als
 // Trainingsbeginn (§23-Ergänzung).
 function getFirstTrainingDate(sessions) {
   const dates = sessions.filter((s) => TRAINING_DAY_TYPES.includes(s.day_type)).map((s) => s.date);
@@ -57,7 +56,7 @@ export function getTrainingStatus({ profile, sessions, setLogs, exercises, equip
   const rampIn = getRampInPhase({ trainingExperience: profile?.training_experience ?? null, trainingAgeWeeks });
 
   // calculateAdherence's `completed` count runs over the whole `sessions` array it's given (by
-  // design - ProgressView relies on that for its own, already-bounded callers), so the 28-day
+  // design - the Progress overview relies on that for its own, already-bounded callers), so the 28-day
   // window has to be enforced here by pre-filtering sessions to that window before calling it -
   // otherwise a long-lived user's entire history of completed sessions gets counted against a
   // 28-day `planned` figure.

@@ -7,8 +7,7 @@ const STORE_NAME = "profile";
 const RECORD_ID = "profile";
 
 // Handgeschrieben statt createSingletonRecordStore(), weil update() zusätzlich zum Profil-Record
-// selbst ein profileHistory-Log führen muss (README §103 Athletenmodell, Abschnitt noch nicht
-// geschrieben - Zitat gemäß SDD-Plan für dieses Feature) und bei body_mass_kg/age noch eine
+// selbst ein profileHistory-Log führen muss (README §103 Athletenmodell) und bei body_mass_kg/age noch eine
 // zweite Persistenzquelle (bodyMeasurements bzw. age_recorded_at) mitschreibt. load/save/isComplete
 // bleiben bewusst semantisch identisch zur Factory, damit bestehende Aufrufer unverändert bleiben.
 export const useProfileStore = defineStore("profile", {
@@ -40,8 +39,7 @@ export const useProfileStore = defineStore("profile", {
       this.loaded = true;
     },
 
-    // README §103 Athletenmodell (Zitat gemäß Plan, Abschnitt existiert im Spec-Stand dieses
-    // Features noch nicht): partielles Update mit revisionssicherem Änderungsprotokoll. Nur
+    // README §103 Athletenmodell: partielles Update mit revisionssicherem Änderungsprotokoll. Nur
     // tatsächlich geänderte Felder (Wert weicht vom aktuellen Profil ab) landen im Diff; ein Diff
     // ohne Einträge ist ein No-Op (kein Profil-Write, kein History-Record) - sonst würde jeder
     // Aufruf mit unveränderten Werten eine bedeutungslose History-Zeile erzeugen.

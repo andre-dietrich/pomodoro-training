@@ -22,7 +22,7 @@ citation in the test name so the traceability stays intact.
 ```bash
 npm run dev      # parcel serve src/index.html --port 5551 --open
 npm run build     # parcel build src/index.html
-npm test          # node --test src/**/*.test.js  (relies on zsh/bash globstar for recursion)
+npm test          # node --test "src/**/*.test.js"  (glob is quoted, Node's test runner expands it)
 ```
 
 Run a single test file directly (faster than the full suite):
@@ -64,12 +64,14 @@ Strict layering, data flows one direction: **domain → stores → views/compone
   before they hit IndexedDB's structured clone (a `DataCloneError` here means a reactive object leaked in
   — see the regression tests in `db/index.test.js`). Views never import `db/index.js` directly.
 
-- **`src/stores/`** — Pinia stores, the only layer allowed to call both `db/` and `domain/`. Most
-  single-record entities (`profile`, `equipment`, `settings`, `schedule` overrides, `gamification` xp
-  events) are generated via `createSingletonRecordStore(storeName, recordId)` in
-  `singletonRecordStore.js` rather than hand-written — reuse that factory for any new one-record-per-store
-  data (`load()` is memoized after the first call). `plan.js` calls into `domain/planGenerator.js` to
-  build/distribute today's blocks and tracks `nextBlock`. `trainingLog.js` is the single source for
+- **`src/stores/`** — Pinia stores, the only layer allowed to call both `db/` and `domain/`. The
+  single-record stores `equipment` and `settings` are generated via
+  `createSingletonRecordStore(storeName, recordId)` in `singletonRecordStore.js` — reuse that factory for
+  any new one-record-per-store data (`load()` is memoized after the first call). `profile` is hand-written
+  (singleton plus `update()`/`profileHistory`); `schedule` (overrides) and `gamification` (xp events) are
+  multi-record stores. `plan.js` calls into `domain/planGenerator.js` to build/distribute today's blocks,
+  tracks `nextBlock`, and owns `resolveSessionPlan(exerciseId, { now })` — the single resolver for a
+  unit's variation, load, statuses and prescription that both Today and Training call. `trainingLog.js` is the single source for
   `sessions`/`setLogs`/`recoveryLogs`/`bodyMeasurements`/`benchmarks` — views read/write these through it,
   not `db/index.js` directly. `profile.js` adds `update()` + `profileHistory` (append-only). `athlete.js`
   exposes the Athletenmodell as a getter over `profile` + `equipment` + `trainingLog`. `goals.js` and
@@ -91,7 +93,8 @@ Strict layering, data flows one direction: **domain → stores → views/compone
   NumberField, RadioGroup, …) — no native `<dialog>`/`<input type="number|radio|checkbox|date|time">`/
   `window.alert`/`<details>` anywhere in `src/**/*.vue`, no raw card/pill class-string duplication (use
   the composites below or `cn()`), no scoped `font-size: …rem` literals (use the `--font-size-*` tokens),
-  numbers and dates always formatted via `src/lib/format.js`, never ad hoc. App-level composites (not
+  numbers, units and dates formatted via `src/lib/format.js` (`formatKg`, `formatDecimal`, `formatDelta`,
+  `formatRatePerWeek`, `formatDate`) — no `toFixed()` or hard-coded unit strings in views. App-level composites (not
   shadcn wrappers) live flat in `src/components/`: `PageHeader`, `SectionHeader`, `EmptyState`,
   `StatTile`/`KpiValue`, `RirPicker`, charts, etc. `App.vue` owns the global due-block notification poll
   (60s interval, gated by `settingsStore.data.notificationsEnabled` and the Notification API permission).
@@ -106,7 +109,7 @@ Strict layering, data flows one direction: **domain → stores → views/compone
   `localStorage` first, then `navigator.language`, defaulting to `en`. `i18n/index.test.js` asserts
   de/en (and exercises.de/en) have identical key sets and no empty-string values — keep both files in
   sync when adding/removing a key, including dynamic-prefix keys (`training.status.*`,
-  `warmup.reason.*`, `goals.status.*`, etc.) referenced via template literals rather than a literal key.
+  `training.warmup.reason.*`, `goals.status.*`, etc.) referenced via template literals rather than a literal key.
 
 - **`src/data/exercises.js`** — static exercise library (movement pattern, equipment requirements,
   load mode, rep ranges, RIR targets, difficulty-ranked variations). This is config data, not domain

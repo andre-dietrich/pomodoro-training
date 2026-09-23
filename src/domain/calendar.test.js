@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { applyScheduleOverrides, buildWeekEvents, getDailyAdherenceMap, planForDate } from "./calendar.js";
+import { applyScheduleOverrides, getDailyAdherenceMap, planForDate } from "./calendar.js";
 
 const EQUIPMENT = {
   dumbbells: { available: true },
@@ -37,39 +37,6 @@ test("planForDate: wendet nur die Overrides des Datums an und respektiert ausges
   const withExclusion = planForDate(wednesday, EQUIPMENT, [], ["dumbbell_shoulder_press"]);
   assert.ok(!withExclusion.some((b) => b.exercise_id === "dumbbell_shoulder_press"));
   assert.deepEqual(planForDate(new Date("2026-09-26T00:00:00"), EQUIPMENT, []), []); // Samstag frei
-});
-
-test("buildWeekEvents: erzeugt Events für Trainingstage, keine für freie Tage (§20)", () => {
-  // Montag 2026-08-24 (A) bis Sonntag 2026-08-30 (frei)
-  const weekStart = new Date("2026-08-24T00:00:00");
-  const events = buildWeekEvents({ weekStart, equipment: EQUIPMENT, overrides: [], sessions: [] });
-
-  const dates = new Set(events.map((e) => e.date));
-  assert.ok(dates.has("2026-08-24")); // Montag A
-  assert.ok(dates.has("2026-08-25")); // Dienstag B
-  assert.ok(!dates.has("2026-08-29")); // Samstag frei
-  assert.ok(!dates.has("2026-08-30")); // Sonntag frei
-
-  const monday = events.filter((e) => e.date === "2026-08-24");
-  assert.equal(monday.length, 6);
-});
-
-test("buildWeekEvents: markiert bereits abgeschlossene Blöcke", () => {
-  const weekStart = new Date("2026-08-24T00:00:00");
-  const sessions = [{ date: "2026-08-24", exercise_id: "dumbbell_bench_press", completed: true }];
-  const events = buildWeekEvents({ weekStart, equipment: EQUIPMENT, overrides: [], sessions });
-  const benchEvent = events.find((e) => e.date === "2026-08-24" && e.exercise_id === "dumbbell_bench_press");
-  assert.equal(benchEvent.completed, true);
-  const rowEvent = events.find((e) => e.date === "2026-08-24" && e.exercise_id === "dumbbell_row");
-  assert.equal(rowEvent.completed, false);
-});
-
-test("buildWeekEvents: berücksichtigt eine Verschiebung für den richtigen Tag", () => {
-  const weekStart = new Date("2026-08-24T00:00:00");
-  const overrides = [{ date: "2026-08-25", exercise_id: "push_up", time: "16:00" }];
-  const events = buildWeekEvents({ weekStart, equipment: EQUIPMENT, overrides, sessions: [] });
-  const pushup = events.find((e) => e.date === "2026-08-25" && e.exercise_id === "push_up");
-  assert.equal(pushup.time, "16:00");
 });
 
 test("getDailyAdherenceMap: liefert pro Tag das Verhältnis erledigt/geplant (§58)", () => {
