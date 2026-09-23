@@ -9,9 +9,10 @@ import { useTrainingLogStore } from "../stores/trainingLog.js";
 import { useAthleteStore } from "../stores/athlete.js";
 import { loadBenchmarksOrRedirect } from "../router/index.js";
 import { EXERCISES } from "../data/exercises.js";
-import { getDayType, BASE_SETS_PER_BLOCK } from "../domain/planGenerator.js";
+import { getDayType, getTargetForExercise, BASE_SETS_PER_BLOCK } from "../domain/planGenerator.js";
 import { prescribeSession } from "../domain/athlete/prescribeSession.js";
 import { isBenchmarkDue } from "../domain/benchmark.js";
+import { evaluateExercise } from "../domain/progression.js";
 import {
   isDeloadActiveForExercise,
   getDeloadReasonForExercise,
@@ -23,7 +24,7 @@ import {
   getBestRepsInRange,
 } from "../domain/progress.js";
 import { getStreakMilestone, getPointsForDate } from "../domain/gamification.js";
-import { getRecommendedLoad, resolveStartingLoadKg } from "../domain/loadRecommendation.js";
+import { getRecommendedLoad, groupSetLogsIntoExposures, resolveStartingLoadKg } from "../domain/loadRecommendation.js";
 import { toLocalDateString, startOfWeek } from "../domain/date.js";
 import SafetyBanner from "../components/SafetyBanner.vue";
 import LoadingSpinner from "../components/LoadingSpinner.vue";
@@ -77,12 +78,16 @@ const nextExercise = computed(() =>
   planStore.nextBlock ? EXERCISES.find((e) => e.id === planStore.nextBlock.exercise_id) : null,
 );
 
+// Fix round 1 (Review): letzte-Exposition-Status (§56/§79) und aktuelle Lastempfehlung (§30),
+// beide unten in onMounted berechnet (die Daten dafür sind ohnehin schon geladen/berechnet) -
+// vorher blieben diese immer null, sodass die Startseite eine Schmerz-/Lastreduktions-Blockade
+// nie zeigte, obwohl TrainingView sie für dieselbe Übung bereits anwendet.
+const lastExposureStatus = ref(null);
+const loadStatus = ref(null);
+
 // §103/§105: prescribeSession bündelt Rampe (§23) und Tagesform (§105) auf die reguläre
 // Plan-Vorgabe - Startseite zeigt nur `display` (angepasste Anzeige) und `reasons`,
 // `evaluationRules` bleiben unten für getRecommendedLoad die reinen Basisregeln (§105 Punkt 4).
-// `loadStatus` bleibt hier bewusst null - die Startseite kennt (anders als TrainingView) noch keine
-// aktuelle Lastempfehlung, wenn die Vorgabe berechnet wird (die hängt selbst von `evaluationRules`
-// ab, siehe recommendedLoadKg unten).
 const prescription = computed(() =>
   nextExercise.value
     ? prescribeSession({
@@ -90,7 +95,8 @@ const prescription = computed(() =>
         exercise: nextExercise.value,
         dayType: planStore.dayType,
         deloadActive: deloadActive.value,
-        loadStatus: null,
+        loadStatus: loadStatus.value,
+        lastExposureStatus: lastExposureStatus.value,
       })
     : null,
 );
@@ -248,6 +254,21 @@ onMounted(async () => {
       deloadActive.value = isDeloadActiveForExercise({ setLogs, exerciseId, recoveryLogs, sessions, now: new Date() });
       deloadReason.value = getDeloadReasonForExercise({ setLogs, exerciseId, recoveryLogs, sessions });
 
+      // §105 Punkt 4: Basis-Bewertungsregeln (unabhängig von Rampe/Tagesform) - identisch zu dem, was
+      // prescribeSession() unten selbst als `evaluationRules` liefern würde, hier aber schon vorab
+      // gebraucht, um die letzte-Exposition-Auswertung UND die Lastempfehlung zu berechnen, bevor
+      // prescribeSession() aufgerufen wird (siehe loadStatus/lastExposureStatus-Fix unten).
+      const base = getTargetForExercise(nextExercise.value, planStore.dayType, deloadActive.value);
+      const baseRules = { lowerReps: base.repRange[0], upperReps: base.repRange[1], targetRir: base.rirRange[0] };
+
+      // Fix round 1 (Review): §105 Vorrang 1 braucht den Status der letzten Exposition dieser Übung -
+      // dieselben nonDeload-Sätze, mit den Basisregeln ausgewertet, wie TrainingView es tut.
+      const exerciseNonDeloadLogs = excludeDeloadSessions(
+        setLogs.filter((log) => log.exercise_id === exerciseId),
+        sessions,
+      );
+      lastExposureStatus.value = evaluateExercise(groupSetLogsIntoExposures(exerciseNonDeloadLogs), baseRules).status;
+
       // §81: same load-recommendation call as TrainingView.vue (onMounted) — mirrored here so the
       // Startseite can show the target weight instead of only reps/RIR.
       if (nextExercise.value.load_mode !== "bodyweight") {
@@ -257,19 +278,18 @@ onMounted(async () => {
           equipmentStore.data?.dumbbells,
         );
         if (nextExercise.value.progression_type === "load") {
-          const exerciseLogs = excludeDeloadSessions(
-            setLogs.filter((log) => log.exercise_id === exerciseId),
-            sessions,
-          );
-          recommendedLoadKg.value = getRecommendedLoad({
-            setLogs: exerciseLogs,
+          // Fix round 1 (Review): Status der aktuellen Lastempfehlung ebenfalls an prescribeSession
+          // weiterreichen (§105 Vorrang 1) - dieselbe Empfehlung, die ohnehin schon für die
+          // Gewichtsanzeige berechnet wird.
+          const recommendation = getRecommendedLoad({
+            setLogs: exerciseNonDeloadLogs,
             currentLoadKg,
             movementPattern: nextExercise.value.movement_pattern,
-            // §105 Punkt 4: immer die Basis-Bewertungsregeln aus prescribeSession, nie die evtl.
-            // rampen-/tagesform-angepasste Anzeige-Vorgabe (target.value).
-            targetRules: prescription.value.evaluationRules,
+            targetRules: baseRules,
             equipment: equipmentStore.data?.dumbbells,
-          }).loadKg;
+          });
+          recommendedLoadKg.value = recommendation.loadKg;
+          loadStatus.value = recommendation.status;
         } else {
           recommendedLoadKg.value = currentLoadKg;
         }

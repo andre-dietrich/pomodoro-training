@@ -109,6 +109,44 @@ test("prescribeSession: Tagesform LOW -> 1 Satz, RIR-Zielband +1, Pause 180s, ev
   assert.equal(result.adaptations.readiness, "LOW");
 });
 
+// Fix round 1 (Review): applyReadiness kennt das Bewegungsmuster nicht und würde blind +30s
+// aufaddieren - §103 verlangt aber, dass Accessory-Übungen IMMER 90s bekommen, auch unter
+// Tagesform LOW. RIR/Sätze werden trotzdem ganz normal angepasst (nur restSeconds ist die Ausnahme).
+test("prescribeSession: Accessory-Uebung bleibt bei 90s Pause auch unter Tagesform LOW (§103/§105)", () => {
+  const athlete = athleteWith({
+    readiness: { score: "LOW", todayLogged: true, reasons: ["readiness.reason.jointPain"] },
+  });
+  const result = prescribeSession({ athlete, exercise: accessoryExercise, dayType: "A", deloadActive: false });
+  assert.equal(result.display.restSeconds, 90);
+  // RIR-Zielband/Sätze werden trotzdem ganz normal angepasst - nur die Pause bleibt fix.
+  assert.deepEqual(result.display.rirRange, [2, 3]);
+  assert.equal(result.display.sets, 1);
+  assert.equal(result.adaptations.readiness, "LOW");
+});
+
+// Fix round 1 (Review): Pausen-Cap bei Tagesform LOW je nach Kraftlevel des Bewegungsmusters.
+test("prescribeSession: Pausen-Cap bei Tagesform LOW haengt vom Kraftlevel ab (§103/§105)", () => {
+  const readinessLow = { score: "LOW", todayLogged: true, reasons: ["readiness.reason.jointPain"] };
+  const intermediate = athleteWith({
+    strength: { byPattern: { horizontal_push: { level: "intermediate" } }, overallLevel: null },
+    readiness: readinessLow,
+  });
+  const untrained = athleteWith({
+    strength: { byPattern: { horizontal_push: { level: "untrained" } }, overallLevel: null },
+    readiness: readinessLow,
+  });
+  // intermediate: Basis 180s + 30s, gedeckelt bei 180s (§103 Cap).
+  assert.equal(
+    prescribeSession({ athlete: intermediate, exercise, dayType: "A", deloadActive: false }).display.restSeconds,
+    180,
+  );
+  // untrained: Basis 120s + 30s = 150s (kein Cap noetig).
+  assert.equal(
+    prescribeSession({ athlete: untrained, exercise, dayType: "A", deloadActive: false }).display.restSeconds,
+    150,
+  );
+});
+
 // Pflicht-Test aus dem Task-Brief: evaluationRules bleiben unter Rampe UND Tagesform LOW invariant.
 test("prescribeSession: evaluationRules unveraendert unter Tagesform LOW und Rampe (§105 Punkt 4)", () => {
   const athlete = athleteWith({

@@ -89,7 +89,11 @@ export function prescribeSession({
       repRange: display.repRange,
       rirRange: readinessResult.rirRange,
       sets: readinessResult.sets,
-      restSeconds: readinessResult.restSeconds,
+      // Fix round 1: `applyReadiness` doesn't know the movement pattern, so its +30s would also
+      // apply to Accessory-Übungen (§103: "unabhängig von Kraftlevel und Tagesform IMMER 90s") -
+      // recompute via `getRestSeconds` (which already exempts accessory before ever adding the
+      // readiness bump) instead of taking `readinessResult.restSeconds` at face value.
+      restSeconds: getRestSeconds(exercise.movement_pattern, { strengthLevel, readiness: readiness.score }),
     };
     adaptations.readiness = "LOW";
     reasons.push("prescription.reason.readinessLow", ...readinessResult.reasons);
