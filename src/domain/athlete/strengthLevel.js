@@ -89,3 +89,24 @@ export function nextLevelThreshold({ pattern, level, sex, age }) {
 
   return { level: nextLevel, relativeStrength: relativeStrengthValue };
 }
+
+// Gegenstück zu nextLevelThreshold für Körpergewichtsübungen (§103 "Körpergewichtsübungen"): die
+// nächste Wiederholungs-Schwelle einer Übung wie push_up/pull_up, für die Progress-UI-Popover
+// (Task 25, "Nächste Stufe ab {x} Wdh"). Wie nextLevelThreshold null bei unbekannter Übung oder
+// bereits "advanced". Die Schwelle wird aufgerundet (>=-Untergrenze; ein Alters-Abschlag darf nie in
+// einen konkreten Bruchteil einer Wiederholung münden, README §103 "rät keine Lasten"/keine
+// erfundene Präzision).
+export function nextBodyweightRepsThreshold({ exerciseId, level, sex, age }) {
+  const standardsForExercise = BODYWEIGHT_STANDARDS[exerciseId];
+  if (!standardsForExercise) return null;
+
+  const currentIndex = STRENGTH_LEVELS.indexOf(level);
+  if (currentIndex === -1 || currentIndex === STRENGTH_LEVELS.length - 1) return null;
+
+  const nextLevel = STRENGTH_LEVELS[currentIndex + 1];
+  const thresholds = scaledThresholds(standardsForExercise, sex, age);
+  const repsValue = thresholds[nextLevel];
+  if (repsValue === undefined) return null;
+
+  return { level: nextLevel, reps: Math.ceil(repsValue) };
+}

@@ -171,10 +171,12 @@ function getExerciseState({ exercise, setLogs, validNonDeloadLogs, now, body, st
   };
 }
 
-// §39: beste Übung eines Bewegungsmusters nach e1rmTotalKg; Muster deren einzige trainierte
+// §39/§103: beste Übung eines Bewegungsmusters nach e1rmTotalKg; Muster deren einzige trainierte
 // Übung(en) bodyweight-only sind (z. B. vertical_pull -> pull_up) fallen auf den Bodyweight-Level
-// der besten dieser Übungen zurück, mit e1rmTotalKg: null. Ohne jede Klassifikation bleibt
-// level: null (nicht "untrained" - das wäre eine erfundene Aussage ohne Datenbasis).
+// der besten dieser Übungen zurück, mit e1rmTotalKg/relativeStrength: null. Ohne jede Klassifikation
+// bleibt level: null (nicht "untrained" - das wäre eine erfundene Aussage ohne Datenbasis).
+// relativeStrength wird 1:1 vom gewählten byExercise-Eintrag übernommen (dort bereits als
+// e1rmTotalKg/massKg berechnet, §39) - Task 25 (Fortschritt > Du) zeigt sie je Muster an.
 function pickPatternBest(patternExercises, byExercise) {
   const withE1rm = patternExercises.filter((exercise) => byExercise[exercise.id].e1rmTotalKg != null);
   if (withE1rm.length > 0) {
@@ -182,6 +184,7 @@ function pickPatternBest(patternExercises, byExercise) {
     return {
       sourceExerciseId: best.id,
       e1rmTotalKg: byExercise[best.id].e1rmTotalKg,
+      relativeStrength: byExercise[best.id].relativeStrength,
       level: byExercise[best.id].level,
     };
   }
@@ -191,10 +194,10 @@ function pickPatternBest(patternExercises, byExercise) {
     const best = withLevel.reduce((a, b) =>
       STRENGTH_LEVELS.indexOf(byExercise[b.id].level) > STRENGTH_LEVELS.indexOf(byExercise[a.id].level) ? b : a,
     );
-    return { sourceExerciseId: best.id, e1rmTotalKg: null, level: byExercise[best.id].level };
+    return { sourceExerciseId: best.id, e1rmTotalKg: null, relativeStrength: null, level: byExercise[best.id].level };
   }
 
-  return { sourceExerciseId: patternExercises[0].id, e1rmTotalKg: null, level: null };
+  return { sourceExerciseId: patternExercises[0].id, e1rmTotalKg: null, relativeStrength: null, level: null };
 }
 
 // §103: Median der (nicht-null) Pattern-Level, geordnet nach STRENGTH_LEVELS. Bei gerader Anzahl

@@ -66,3 +66,9 @@ export function formatDelta(n, locale, unit = "", { decimals = 1 } = {}) {
 export function formatPercent(n, locale) {
   return new Intl.NumberFormat(locale, { style: "percent", maximumFractionDigits: 0 }).format(n);
 }
+
+// Plain locale-aware decimal, no unit (BMI, relative-strength multiplier "0,62x Körpergewicht" -
+// the "x Körpergewicht"/"kg/lb"-style suffix is added by the caller's i18n string, not here).
+export function formatDecimal(n, locale, { decimals = 1 } = {}) {
+  return new Intl.NumberFormat(locale, { minimumFractionDigits: decimals, maximumFractionDigits: decimals }).format(n);
+}

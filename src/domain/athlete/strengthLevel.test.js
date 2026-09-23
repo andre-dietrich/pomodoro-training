@@ -6,6 +6,7 @@ import {
   classifyRelativeStrength,
   classifyBodyweightReps,
   nextLevelThreshold,
+  nextBodyweightRepsThreshold,
 } from "./strengthLevel.js";
 
 test("STRENGTH_LEVELS: exakt vier Stufen in aufsteigender Reihenfolge", () => {
@@ -191,6 +192,47 @@ test("nextLevelThreshold: advanced hat keine höhere Stufe -> null", () => {
 test("nextLevelThreshold: unbekanntes Bewegungsmuster -> null", () => {
   const result = nextLevelThreshold({
     pattern: "core",
+    level: "novice",
+    sex: "male",
+    age: null,
+  });
+  assert.equal(result, null);
+});
+
+test("nextBodyweightRepsThreshold: untrained -> novice-Schwelle Klimmzug Mann (§103)", () => {
+  const result = nextBodyweightRepsThreshold({
+    exerciseId: "pull_up",
+    level: "untrained",
+    sex: "male",
+    age: null,
+  });
+  assert.deepEqual(result, { level: "novice", reps: 3 });
+});
+
+test("nextBodyweightRepsThreshold: rundet die alters-skalierte Schwelle auf (§103)", () => {
+  // push_up novice Frau 5 * ageFactor(55) 0,925 = 4,625 -> aufgerundet 5.
+  const result = nextBodyweightRepsThreshold({
+    exerciseId: "push_up",
+    level: "untrained",
+    sex: "female",
+    age: 55,
+  });
+  assert.deepEqual(result, { level: "novice", reps: 5 });
+});
+
+test("nextBodyweightRepsThreshold: advanced hat keine höhere Stufe -> null", () => {
+  const result = nextBodyweightRepsThreshold({
+    exerciseId: "pull_up",
+    level: "advanced",
+    sex: "male",
+    age: null,
+  });
+  assert.equal(result, null);
+});
+
+test("nextBodyweightRepsThreshold: unbekannte Übung -> null", () => {
+  const result = nextBodyweightRepsThreshold({
+    exerciseId: "goblet_squat",
     level: "novice",
     sex: "male",
     age: null,

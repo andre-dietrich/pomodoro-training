@@ -379,6 +379,10 @@ test("getStrengthState: byPattern wählt innerhalb eines Musters die Übung mit 
   });
   assert.equal(state.byPattern.knee_dominant.sourceExerciseId, "goblet_squat");
   assert.equal(state.byPattern.knee_dominant.e1rmTotalKg, state.byExercise.goblet_squat.e1rmTotalKg);
+  // Review-Fund Task 25 (§103): byPattern trug bislang kein relativeStrength, obwohl die
+  // README-§103-Tabelle (und das Fortschritt-›-Du-Screen) es als Teil des Vertrags dokumentiert -
+  // hier 1:1 vom gewählten byExercise-Eintrag übernommen.
+  assert.equal(state.byPattern.knee_dominant.relativeStrength, state.byExercise.goblet_squat.relativeStrength);
 });
 
 test("getStrengthState: byPattern nutzt für ein reines Bodyweight-Muster (vertical_pull via pull_up) den Bodyweight-Level, e1rmTotalKg null", () => {
@@ -395,6 +399,7 @@ test("getStrengthState: byPattern nutzt für ein reines Bodyweight-Muster (verti
   assert.deepEqual(state.byPattern.vertical_pull, {
     sourceExerciseId: "pull_up",
     e1rmTotalKg: null,
+    relativeStrength: null,
     level: "advanced",
   });
 });
