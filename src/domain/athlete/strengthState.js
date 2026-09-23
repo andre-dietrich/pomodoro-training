@@ -17,23 +17,24 @@ function toValidSet(log) {
   return isValidSet({ technique: log.technique_score, pain: log.pain_score });
 }
 
-// §37: "each"-Basislast eines Satzes, je nach load_mode aus einem anderen setLog-Feld gelesen -
-// external_each_hand trägt sie pro Hand (load_each_kg), external_total als Gesamtlast
-// (total_external_load_kg, z. B. eine einzeln gehaltene Kurzhantel beim Goblet Squat).
-function unitLoadKg(log, loadMode) {
-  if (loadMode === "external_each_hand") return log.load_each_kg;
-  if (loadMode === "external_total") return log.total_external_load_kg;
-  return null;
+// §37 (Controller-Ruling, review round 1): jeder Writer in dieser Codebase (TrainingView,
+// Baseline, Benchmark) speichert `load_each_kg` als die vom Nutzer eingegebene Einheitslast - pro
+// Kurzhantel bei `external_each_hand`, die einzeln gehaltene Kurzhantel bei `external_total` (z. B.
+// Goblet Squat). `total_external_load_kg` ist ein abgeleitetes Duplikat auf Writer-Seite (aktuell
+// fehlerhaft für `external_total`, wird dort separat behoben) und darf hier NIEMALS gelesen werden -
+// `load_each_kg` ist für beide kg-Load-Modes gleichermaßen die korrekte Einheitslast fürs e1RM.
+function unitLoadKg(log) {
+  return log.load_each_kg;
 }
 
 // §38: bester Satz nach e1RM aus den übergebenen Kandidaten (bereits auf das 28-Tage-Fenster und
 // - wenn vorhanden - den 3-10-Wdh-Bereich eingeschränkt). null ohne brauchbaren Kandidaten.
-function pickBestSet(candidateLogs, loadMode) {
+function pickBestSet(candidateLogs) {
   let best = null;
   let bestE1rm = null;
 
   for (const log of candidateLogs) {
-    const load = unitLoadKg(log, loadMode);
+    const load = unitLoadKg(log);
     if (load == null) continue;
     const e1rm = estimatedOneRepMax(load, log.reps);
     if (bestE1rm === null || e1rm > bestE1rm) {
@@ -44,13 +45,9 @@ function pickBestSet(candidateLogs, loadMode) {
 
   if (!best) return null;
 
-  const load = unitLoadKg(best, loadMode);
+  const load = unitLoadKg(best);
   return {
     e1rmEachKg: bestE1rm,
-    // `load_each_kg` here is generic "unit load" per unitLoadKg() above, not literally the raw
-    // setLog field for external_total exercises (those store it under total_external_load_kg) -
-    // it's the same value e1rmEachKg/e1rmTotalKg are built from, kept under one field name across
-    // both kg-based load_modes.
     bestSet: {
       load_each_kg: load,
       reps: best.reps,
@@ -88,7 +85,20 @@ function getExerciseState({ exercise, setLogs, validNonDeloadLogs, now, body, st
     return t >= windowStart && t <= nowMs;
   });
 
-  const maxReps28d = windowValidLogs.length > 0 ? Math.max(...windowValidLogs.map((log) => log.reps)) : null;
+  // §31/§103 (review round 1 fix): eine Ladder-Übung wechselt über die Zeit die Variante - Wdh.
+  // einer leichteren/schwereren Variante sind nicht mit der aktuell trainierten Variante
+  // vergleichbar (z. B. 15 Wdh in der stark assistierten "regression" vs. 10 Wdh in der
+  // unassistierten "pronated"). maxReps28d (und damit die Klassifikationsbasis) zählt deshalb nur
+  // Sätze der von resolveCurrentVariation bestimmten aktuellen Variante. Für Übungen mit nur einer
+  // Variante (alle "load"-Übungen aktuell) ist das ein No-op, da dort ohnehin jeder Log dieselbe
+  // variation_id trägt.
+  const windowValidLogsForCurrentVariation = windowValidLogs.filter(
+    (log) => log.variation_id === currentVariation.id,
+  );
+  const maxReps28d =
+    windowValidLogsForCurrentVariation.length > 0
+      ? Math.max(...windowValidLogsForCurrentVariation.map((log) => log.reps))
+      : null;
 
   const isKgMode = KG_LOAD_MODES.includes(exercise.load_mode);
 
@@ -107,7 +117,7 @@ function getExerciseState({ exercise, setLogs, validNonDeloadLogs, now, body, st
     // §38: bevorzugt 3-10 Wdh; ohne solche Sätze fällt es auf einen beliebigen gültigen Satz im
     // Fenster zurück - dessen trendConfidence(0) ergibt automatisch "LOW".
     const candidateSets = preferredSets.length > 0 ? preferredSets : windowValidLogs;
-    const picked = pickBestSet(candidateSets, exercise.load_mode);
+    const picked = pickBestSet(candidateSets);
 
     if (picked) {
       e1rmEachKg = picked.e1rmEachKg;
@@ -140,6 +150,10 @@ function getExerciseState({ exercise, setLogs, validNonDeloadLogs, now, body, st
     });
   }
 
+  // getE1RMTrendPoints reads load_each_kg, so with the ruling above it now also works for
+  // external_total, not just external_each_hand (§37); for bodyweight_plus_load/bodyweight it stays
+  // null by design (§41: no kg-based e1RM trend there) - unweighted bodyweight sets store
+  // load_each_kg 0, which getE1RMTrendPoints' truthy filter already excludes.
   const trendSlopePerWeek = getExerciseTrendSlopePerWeek(getE1RMTrendPoints(validNonDeloadLogs, exercise.id));
 
   return {

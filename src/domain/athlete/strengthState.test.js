@@ -165,7 +165,7 @@ test("getStrengthState: Gesamtlast = 2x e1rmEachKg bei external_each_hand (§37)
 });
 
 test("getStrengthState: Gesamtlast = 1x e1rmEachKg bei external_total (§37)", () => {
-  const setLogs = [setLog({ exerciseId: "goblet_squat", total_external_load_kg: 30, reps: 8 })];
+  const setLogs = [setLog({ exerciseId: "goblet_squat", load_each_kg: 30, reps: 8 })];
   const state = getStrengthState({
     setLogs,
     sessions: [normalSession],
@@ -181,7 +181,7 @@ test("getStrengthState: Gesamtlast = 1x e1rmEachKg bei external_total (§37)", (
 
 test("getStrengthState: relative Kraft 55/80 = 0,6875 (§39)", () => {
   // externalTotal: e1RM = 50 * (1 + 3/30) = 55, e1rmTotalKg = 55 (x1 bei external_total)
-  const setLogs = [setLog({ exerciseId: "goblet_squat", total_external_load_kg: 50, reps: 3 })];
+  const setLogs = [setLog({ exerciseId: "goblet_squat", load_each_kg: 50, reps: 3 })];
   const state = getStrengthState({
     setLogs,
     sessions: [normalSession],
@@ -196,8 +196,33 @@ test("getStrengthState: relative Kraft 55/80 = 0,6875 (§39)", () => {
   assert.ok(Math.abs(exercise.relativeStrength - 0.6875) < 1e-9);
 });
 
+test("getStrengthState: total_external_load_kg wird nie gelesen - load_each_kg ist immer die Einheitslast (§37, Review-Ruling)", () => {
+  // Writer-Ruling: load_each_kg ist die vom Nutzer eingegebene Einheitslast (auch bei
+  // external_total), total_external_load_kg ein (aktuell fehlerhaftes) Writer-Duplikat - hier
+  // absichtlich auf einen falschen/irreführenden Wert (40) gesetzt, der NICHT ins Ergebnis
+  // einfließen darf.
+  const setLogs = [
+    setLog({ exerciseId: "goblet_squat", load_each_kg: 20, total_external_load_kg: 40, reps: 8 }),
+  ];
+  const state = getStrengthState({
+    setLogs,
+    sessions: [normalSession],
+    benchmarks: [],
+    exercises: EXERCISES,
+    body: body80,
+    static: staticInfo,
+    now,
+  });
+  const exercise = state.byExercise.goblet_squat;
+  // e1RM = 20 * (1 + 8/30) ≈ 25.33; external_total -> e1rmTotalKg = e1rmEachKg (x1), NICHT
+  // aus total_external_load_kg (das würde ≈ 50.67 ergeben)
+  assert.ok(Math.abs(exercise.e1rmEachKg - 25.333333333333332) < 1e-9);
+  assert.ok(Math.abs(exercise.e1rmTotalKg - 25.333333333333332) < 1e-9);
+  assert.equal(exercise.bestSet.load_each_kg, 20);
+});
+
 test("getStrengthState: relativeStrength ist null ohne bekannte Körpermasse (§39)", () => {
-  const setLogs = [setLog({ exerciseId: "goblet_squat", total_external_load_kg: 50, reps: 3 })];
+  const setLogs = [setLog({ exerciseId: "goblet_squat", load_each_kg: 50, reps: 3 })];
   const state = getStrengthState({
     setLogs,
     sessions: [normalSession],
@@ -244,10 +269,12 @@ test("getStrengthState: RIR-adjustiertes e1RM nur für rir <= 3, sonst Rückfall
 
 test("getStrengthState: pull_up hat kein kg-e1RM (§41), aber maxReps28d und aktuelle Variante", () => {
   const setLogs = [
-    // höchste Wiederholungszahl in einer ANDEREN Variante als der zuletzt trainierten
+    // andere (leichtere, stark assistierte) Variante als die zuletzt trainierte - darf NICHT in
+    // maxReps28d/Klassifikation der aktuellen Variante einfließen (§31/§103, Review-Fix Runde 1)
     setLog({ exerciseId: "pull_up", variationId: "regression", reps: 15, daysAgo: 10 }),
     setLog({ exerciseId: "pull_up", variationId: "base", reps: 8, daysAgo: 5 }),
-    // zuletzt trainierte Variante (bestimmt currentVariationId/variationRank), rank 4 (kein Assist-Deckel)
+    // zuletzt trainierte Variante (bestimmt currentVariationId/variationRank UND maxReps28d), rank 4
+    // (kein Assist-Deckel)
     setLog({ exerciseId: "pull_up", variationId: "pronated", reps: 10, load_each_kg: 5, daysAgo: 1 }),
   ];
   const state = getStrengthState({
@@ -265,11 +292,37 @@ test("getStrengthState: pull_up hat kein kg-e1RM (§41), aber maxReps28d und akt
   assert.equal(exercise.relativeStrength, null);
   assert.equal(exercise.bestSet, null);
   assert.equal(exercise.e1rmConfidence, null);
-  assert.equal(exercise.maxReps28d, 15);
+  // maxReps28d zählt NUR die aktuelle Variante ("pronated", 10 Wdh) - nicht die 15 Wdh aus der
+  // leichteren "regression"-Variante.
+  assert.equal(exercise.maxReps28d, 10);
   assert.equal(exercise.currentVariationId, "pronated");
   assert.equal(exercise.variationRank, 4);
-  // männlich, 30 Jahre: novice 3 / intermediate 8 / advanced 13 -> 15 Wdh = advanced
-  assert.equal(exercise.level, "advanced");
+  // männlich, 30 Jahre: novice 3 / intermediate 8 / advanced 13 -> 10 Wdh = intermediate
+  assert.equal(exercise.level, "intermediate");
+});
+
+test("getStrengthState: maxReps28d/Level sind auf die aktuell trainierte Variante beschränkt (§31/§103, Review-Fix Runde 1)", () => {
+  // Repro aus dem Review: 15 Wdh in "regression" (rank 1), 10 Wdh in "pronated" (rank 4, aktuell) -
+  // vor dem Fix ergab das fälschlich maxReps28d: 15 mit variationRank: 4 -> "advanced" (statt
+  // "intermediate" für die tatsächlich trainierte Variante).
+  const setLogs = [
+    setLog({ exerciseId: "pull_up", variationId: "regression", reps: 15, daysAgo: 5 }),
+    setLog({ exerciseId: "pull_up", variationId: "pronated", reps: 10, daysAgo: 1 }),
+  ];
+  const state = getStrengthState({
+    setLogs,
+    sessions: [normalSession],
+    benchmarks: [],
+    exercises: EXERCISES,
+    body: body80,
+    static: staticInfo,
+    now,
+  });
+  const exercise = state.byExercise.pull_up;
+  assert.equal(exercise.maxReps28d, 10);
+  assert.equal(exercise.currentVariationId, "pronated");
+  assert.equal(exercise.variationRank, 4);
+  assert.equal(exercise.level, "intermediate");
 });
 
 test("getStrengthState: Sätze außerhalb des 28-Tage-Fensters zählen nicht für maxReps28d/e1RM (Fenster-Regel)", () => {
@@ -313,7 +366,7 @@ test("getStrengthState: byPattern wählt innerhalb eines Musters die Übung mit 
     // bulgarian_split_squat (external_each_hand, knee_dominant): e1rmTotal = 2 * 22 = 44
     setLog({ exerciseId: "bulgarian_split_squat", load_each_kg: 20, reps: 3 }),
     // goblet_squat (external_total, knee_dominant): e1rmTotal = 66
-    setLog({ exerciseId: "goblet_squat", total_external_load_kg: 60, reps: 3 }),
+    setLog({ exerciseId: "goblet_squat", load_each_kg: 60, reps: 3 }),
   ];
   const state = getStrengthState({
     setLogs,
@@ -353,7 +406,7 @@ test("getStrengthState: overallLevel ist der Median der Pattern-Level, gerade An
     // horizontal_pull: e1rmTotal = 2 * 25 = 50 -> rel 0.50 -> novice (>=0.45 <0.8)
     setLog({ exerciseId: "dumbbell_row", load_each_kg: 20.833333333333332, reps: 6 }),
     // knee_dominant: e1rmTotal = 70 (external_total, x1) -> rel 0.70 -> intermediate (>=0.6 <0.85)
-    setLog({ exerciseId: "goblet_squat", total_external_load_kg: 58.333333333333336, reps: 6 }),
+    setLog({ exerciseId: "goblet_squat", load_each_kg: 58.333333333333336, reps: 6 }),
     // hip_hinge: e1rmTotal = 2 * 70 = 140 -> rel 1.40 -> advanced (>=1.35)
     setLog({ exerciseId: "dumbbell_romanian_deadlift", load_each_kg: 58.333333333333336, reps: 6 }),
   ];
@@ -378,7 +431,7 @@ test("getStrengthState: overallLevel ist der Median der Pattern-Level, ungerade 
   const setLogs = [
     setLog({ exerciseId: "dumbbell_bench_press", load_each_kg: 12.5, reps: 6 }), // horizontal_push: untrained
     setLog({ exerciseId: "dumbbell_row", load_each_kg: 20.833333333333332, reps: 6 }), // horizontal_pull: novice
-    setLog({ exerciseId: "goblet_squat", total_external_load_kg: 58.333333333333336, reps: 6 }), // knee_dominant: intermediate
+    setLog({ exerciseId: "goblet_squat", load_each_kg: 58.333333333333336, reps: 6 }), // knee_dominant: intermediate
     setLog({ exerciseId: "dumbbell_romanian_deadlift", load_each_kg: 58.333333333333336, reps: 6 }), // hip_hinge: advanced
     // vertical_push: e1rmTotal = 2 * 35 = 70 -> rel 0.70 -> intermediate (>=0.63 <0.85)
     setLog({ exerciseId: "dumbbell_shoulder_press", load_each_kg: 29.166666666666668, reps: 6 }),
@@ -410,4 +463,44 @@ test("getStrengthState: overallLevel ist null bei weniger als 2 Mustern mit Leve
   });
   assert.equal(Object.keys(state.byPattern).length, 1);
   assert.equal(state.overallLevel, null);
+});
+
+test("getStrengthState: trendSlopePerWeek funktioniert auch für external_total, seit load_each_kg gelesen wird (§37)", () => {
+  const setLogs = [
+    setLog({ exerciseId: "goblet_squat", load_each_kg: 20, reps: 8, daysAgo: 21 }),
+    setLog({ exerciseId: "goblet_squat", load_each_kg: 20.5, reps: 8, daysAgo: 14 }),
+    setLog({ exerciseId: "goblet_squat", load_each_kg: 21, reps: 8, daysAgo: 7 }),
+    setLog({ exerciseId: "goblet_squat", load_each_kg: 21.5, reps: 8, daysAgo: 0 }),
+  ];
+  const state = getStrengthState({
+    setLogs,
+    sessions: [normalSession],
+    benchmarks: [],
+    exercises: EXERCISES,
+    body: body80,
+    static: staticInfo,
+    now,
+  });
+  const trendSlopePerWeek = state.byExercise.goblet_squat.trendSlopePerWeek;
+  assert.notEqual(trendSlopePerWeek, null);
+  assert.ok(trendSlopePerWeek > 0, `got ${trendSlopePerWeek}`);
+});
+
+test("getStrengthState: trendSlopePerWeek bleibt für bodyweight-Übungen null, selbst mit genug Datenpunkten", () => {
+  const setLogs = [
+    setLog({ exerciseId: "push_up", variationId: "standard", reps: 10, daysAgo: 21 }),
+    setLog({ exerciseId: "push_up", variationId: "standard", reps: 11, daysAgo: 14 }),
+    setLog({ exerciseId: "push_up", variationId: "standard", reps: 12, daysAgo: 7 }),
+    setLog({ exerciseId: "push_up", variationId: "standard", reps: 13, daysAgo: 0 }),
+  ];
+  const state = getStrengthState({
+    setLogs,
+    sessions: [normalSession],
+    benchmarks: [],
+    exercises: EXERCISES,
+    body: body80,
+    static: staticInfo,
+    now,
+  });
+  assert.equal(state.byExercise.push_up.trendSlopePerWeek, null);
 });
