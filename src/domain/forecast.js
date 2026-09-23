@@ -13,9 +13,10 @@
 // time to weeks-relative-to-now first (x <= 0, x = 0 at "now") so the resulting intercept is
 // directly y0 (§50: "Regressionswert heute") and the slope is already per week (§92).
 
-import { estimatedOneRepMax, linearTrend, trendConfidence } from "./metrics.js";
-import { isValidSet } from "./progression.js";
+import { estimatedOneRepMax, linearTrend, trendConfidence, bmi } from "./metrics.js";
+import { isValidSet, chooseNextDifficultyVariation } from "./progression.js";
 import { toLocalDateString } from "./date.js";
+import { getRollingAverage } from "./bodyData.js";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const WEEK_MS = 7 * DAY_MS;
@@ -248,4 +249,142 @@ export function weeksUntil(series, target, direction) {
   }
 
   return { center, earliest, latest };
+}
+
+// §31/§63: Datenreihe für die Wiederholungsprognose der Körpergewichtsleiter. Kein Rep/RIR-Filter
+// über isValidSet hinaus - Wiederholungsserien sind Maximalversuche, jede gültige (Technik sauber,
+// Schmerz höchstens leicht) Wiederholungszahl zählt. Nur Sätze DERSELBEN Variante zählen: ein
+// Variantenwechsel erzeugt laut §31 eine neue Messserie, Sätze anderer Varianten werden hier
+// stillschweigend ignoriert (nicht etwa umgerechnet). Mehrere Sätze desselben Kalendertags zählen
+// als ein Datenpunkt (bester - höchster - Wiederholungswert gewinnt, analog §52 bei e1RM).
+export function getRepsSeries(setLogs, exercise, variationId) {
+  const perDay = new Map();
+
+  for (const log of setLogs) {
+    if (log.exercise_id !== exercise.id) continue;
+    if (log.variation_id !== variationId) continue;
+    if (!isValidSet({ technique: log.technique_score, pain: log.pain_score })) continue;
+
+    const dateStr = toLocalDateString(new Date(log.timestamp));
+    const existing = perDay.get(dateStr);
+    if (!existing || log.reps > existing.value) {
+      perDay.set(dateStr, { t: localMidnight(dateStr), value: log.reps });
+    }
+  }
+
+  return [...perDay.values()].sort((a, b) => a.t - b.t);
+}
+
+// §70/§107: Datenreihe für die Körpergewichtsprognose - je Messtag der 7-Tage-Mittelwert (nicht
+// der Rohwert), um Tagesschwankungen nicht überzuinterpretieren. Eine Messung ohne body_mass_kg
+// (z. B. reine Umfangsmessung) liefert keinen Punkt.
+export function getBodyMassSeries(measurements, windowDays = 7) {
+  return measurements
+    .filter((m) => m.body_mass_kg != null)
+    .map((m) => ({ t: localMidnight(m.date), value: getRollingAverage(measurements, m.date, windowDays) }))
+    .sort((a, b) => a.t - b.t);
+}
+
+// §107: gemeinsamer Prognose-Baustein für eine einzelne Übung. `kind` wird aus dem
+// progression_type der Übung abgeleitet (bodyweight_ladder -> Wiederholungen, sonst e1RM). Für
+// Körpergewichtsübungen (kind "reps") wird zusätzlich angezeigt, wann voraussichtlich die obere
+// Wiederholungsgrenze der aktuellen Variante erreicht wird ("nächste Variante", §63) - auf der
+// obersten Sprosse der Leiter entfällt diese Angabe (§63).
+export function forecastExercise({ setLogs, exercise, currentVariationId, level, ceiling = null, now = new Date() }) {
+  const kind = exercise.progression_type === "bodyweight_ladder" ? "reps" : "e1rm";
+  const history =
+    kind === "e1rm" ? getReliableE1rmSeries(setLogs, exercise) : getRepsSeries(setLogs, exercise, currentVariationId);
+
+  const priors = priorsForLevel(level);
+  const fit = fitTrend(history, now);
+  const status = fit.status;
+
+  const result = {
+    exerciseId: exercise.id,
+    kind,
+    status,
+    fit,
+    confidence: status === "OK" ? projectionConfidence(fit.n, fit.residualStd / Math.abs(fit.y0)) : "LOW",
+    history,
+    series: status === "OK" ? projectSeries({ fit, horizonWeeks: FORECAST_HORIZON_WEEKS, priors, kind, ceiling, now }) : [],
+  };
+  if (status !== "OK") result.missing = fit.missing;
+
+  if (kind === "reps") {
+    const next = chooseNextDifficultyVariation(exercise, currentVariationId);
+    const atTopRung = next == null;
+    const targetReps = exercise.rep_range_volume[1];
+
+    let weeks = null;
+    if (status === "OK" && !atTopRung) {
+      const series26 = projectSeries({ fit, horizonWeeks: SCENARIO_HORIZON_WEEKS, priors, kind, ceiling, now });
+      weeks = weeksUntil(series26, targetReps, "up");
+    }
+
+    result.nextVariation = { variationId: next?.id ?? null, targetReps, weeks, atTopRung };
+  }
+
+  return result;
+}
+
+// §70/§107: Prognose des Körpergewichts, plus daraus abgeleiteter BMI-Verlauf (nicht separat
+// gefittet - bmi() ist in weightKg streng monoton, daher bleibt die Ordnung lower <= value <= upper
+// beim Abbilden erhalten). Ohne heightCm kann kein BMI berechnet werden -> bmiSeries null.
+export function forecastBodyMass({ measurements, heightCm, now = new Date() }) {
+  const history = getBodyMassSeries(measurements);
+  const fit = fitTrend(history, now, { windowDays: 28, minPoints: 4, minSpanDays: 14 });
+  const status = fit.status;
+
+  const series =
+    status === "OK" ? projectSeries({ fit, horizonWeeks: FORECAST_HORIZON_WEEKS, priors: PRIORS.bodyMass, kind: "bodyMass", now }) : [];
+
+  const result = {
+    status,
+    fit,
+    confidence: status === "OK" ? projectionConfidence(fit.n, fit.residualStd / Math.abs(fit.y0)) : "LOW",
+    history,
+    series,
+    bmiSeries: heightCm == null ? null : series.map((p) => ({ ...p, value: bmi(p.value, heightCm), lower: bmi(p.lower, heightCm), upper: bmi(p.upper, heightCm) })),
+  };
+  if (status !== "OK") result.missing = fit.missing;
+
+  return result;
+}
+
+// §39: relative Kraft = e1RM ÷ Körpergewicht, je Woche der e1RM-Prognose gepaart mit der
+// Körpergewichtsprognose derselben Woche (weeksAhead). Nur für Lastübungen (kind "e1rm") mit
+// erfolgreicher e1RM-Prognose sinnvoll. Kreuzgrenzen: die optimistische Grenze teilt den besten
+// e1RM-Fall durch den ungünstigsten (höchsten) Körpergewichtsfall und umgekehrt (§107 Bandlogik).
+// Ohne Körpergewichtsprognose (kein Profil, keine Messungen, NOT_ENOUGH_DATA) wird stattdessen
+// durch die konstante aktuelle Körpermasse geteilt - null/0 liefert keine sinnvolle Prognose (leere
+// Serie statt Division durch 0).
+export function forecastRelativeStrength({ exerciseForecast, bodyMassForecast, currentBodyMassKg }) {
+  if (exerciseForecast?.kind !== "e1rm" || exerciseForecast?.status !== "OK") return [];
+
+  if (bodyMassForecast?.status === "OK") {
+    const byWeek = new Map(bodyMassForecast.series.map((p) => [p.weeksAhead, p]));
+    const result = [];
+    for (const e of exerciseForecast.series) {
+      const bm = byWeek.get(e.weeksAhead);
+      if (!bm) continue;
+      result.push({
+        t: e.t,
+        weeksAhead: e.weeksAhead,
+        value: e.value / bm.value,
+        lower: e.lower / bm.upper,
+        upper: e.upper / bm.lower,
+      });
+    }
+    return result;
+  }
+
+  if (!(currentBodyMassKg > 0)) return [];
+
+  return exerciseForecast.series.map((e) => ({
+    t: e.t,
+    weeksAhead: e.weeksAhead,
+    value: e.value / currentBodyMassKg,
+    lower: e.lower / currentBodyMassKg,
+    upper: e.upper / currentBodyMassKg,
+  }));
 }

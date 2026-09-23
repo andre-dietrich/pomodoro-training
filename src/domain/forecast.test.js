@@ -12,8 +12,16 @@ import {
   projectionConfidence,
   getReliableE1rmSeries,
   weeksUntil,
+  getRepsSeries,
+  getBodyMassSeries,
+  forecastExercise,
+  forecastBodyMass,
+  forecastRelativeStrength,
 } from "./forecast.js";
 import { toLocalDateString } from "./date.js";
+import { getRollingAverage } from "./bodyData.js";
+import { bmi } from "./metrics.js";
+import { EXERCISES } from "../data/exercises.js";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const WEEK_MS = 7 * DAY_MS;
@@ -417,4 +425,294 @@ test("weeksUntil: Ziel außerhalb der Serie -> null je nicht kreuzendem Bein", (
 
   const result = weeksUntil(series, 100, "up");
   assert.deepEqual(result, { center: null, earliest: null, latest: null });
+});
+
+// ---------------------------------------------------------------------------------------------
+// §107 Composite-Forecasts: getRepsSeries, getBodyMassSeries, forecastExercise, forecastBodyMass,
+// forecastRelativeStrength.
+// ---------------------------------------------------------------------------------------------
+
+const PUSH_UP = EXERCISES.find((e) => e.id === "push_up");
+const STANDARD_RANK = PUSH_UP.variations.find((v) => v.id === "standard").difficulty_rank;
+const TOP_VARIATION = [...PUSH_UP.variations].sort((a, b) => b.difficulty_rank - a.difficulty_rank)[0];
+
+function makeRepsLog({ variationId, timestamp, reps, technique_score = "good", pain_score = "none" }) {
+  return {
+    exercise_id: PUSH_UP.id,
+    variation_id: variationId,
+    timestamp,
+    reps,
+    technique_score,
+    pain_score,
+  };
+}
+
+// Fünf wöchentliche Maximalversuche (9/10/11/12/13 Wdh, letzter Punkt = "now") - ein klarer,
+// unkomprimierter Aufwärtstrend Richtung der oberen Wiederholungsgrenze (§63/§107).
+function buildRisingRepsLogs(now, variationId) {
+  const values = [9, 10, 11, 12, 13];
+  return values.map((reps, weekIndex) => ({
+    reps,
+    weekIndex,
+    log: makeRepsLog({
+      variationId,
+      timestamp: new Date(now - (4 - weekIndex) * WEEK_MS).toISOString(),
+      reps,
+    }),
+  })).map((x) => x.log);
+}
+
+test("getRepsSeries: bündelt je Kalendertag den besten Wiederholungswert, ohne Rep/RIR-Filter (§37/§52)", () => {
+  const now = FIXED_NOW;
+  const setLogs = [
+    makeRepsLog({ variationId: "standard", timestamp: "2026-01-01T09:00:00.000Z", reps: 10 }),
+    // besserer Satz am selben Tag -> gewinnt
+    makeRepsLog({ variationId: "standard", timestamp: "2026-01-01T18:00:00.000Z", reps: 13 }),
+    // schlechte Technik -> raus
+    makeRepsLog({ variationId: "standard", timestamp: "2026-01-02T10:00:00.000Z", reps: 20, technique_score: "failed" }),
+    // zu starker Schmerz -> raus
+    makeRepsLog({ variationId: "standard", timestamp: "2026-01-03T10:00:00.000Z", reps: 20, pain_score: "severe" }),
+    // andere Variante -> raus (§31)
+    makeRepsLog({ variationId: "progression_1", timestamp: "2026-01-04T10:00:00.000Z", reps: 1 }),
+    // anderer Übungsdatensatz -> raus
+    { ...makeRepsLog({ variationId: "standard", timestamp: "2026-01-05T10:00:00.000Z", reps: 20 }), exercise_id: "other" },
+    // gültiger zweiter Tag
+    makeRepsLog({ variationId: "standard", timestamp: "2026-01-06T10:00:00.000Z", reps: 14 }),
+  ];
+
+  const series = getRepsSeries(setLogs, PUSH_UP, "standard");
+
+  assert.equal(series.length, 2);
+  assert.equal(series[0].value, 13);
+  assert.equal(series[1].value, 14);
+  assert.ok(series[0].t < series[1].t);
+});
+
+test("forecastExercise (reps): nextVariation.weeks ist ein Bereich für eine steigende Serie Richtung rep_range_volume[1] (§63/§107)", () => {
+  const now = FIXED_NOW;
+  const setLogs = buildRisingRepsLogs(now, "standard");
+
+  const result = forecastExercise({ setLogs, exercise: PUSH_UP, currentVariationId: "standard", level: "novice", now });
+
+  assert.equal(result.kind, "reps");
+  assert.equal(result.status, "OK");
+  assert.equal(result.nextVariation.atTopRung, false);
+  assert.equal(result.nextVariation.targetReps, PUSH_UP.rep_range_volume[1]);
+  assert.equal(result.nextVariation.variationId, "progression_1");
+  assert.ok(result.nextVariation.weeks !== null, "weeks muss gesetzt sein");
+  const { center, earliest, latest } = result.nextVariation.weeks;
+  assert.ok(typeof center === "number" && center >= 0 && center <= SCENARIO_HORIZON_WEEKS, `center war ${center}`);
+  assert.ok(earliest !== null && earliest <= center, `earliest (${earliest}) sollte <= center (${center}) sein`);
+  assert.ok(latest === null || latest >= center, `latest (${latest}) sollte >= center (${center}) sein, falls gesetzt`);
+});
+
+test("forecastExercise (reps): auf der obersten Sprosse der Leiter entfällt der Variantenwechsel - atTopRung true, weeks/variationId null (§63)", () => {
+  const now = FIXED_NOW;
+  const setLogs = buildRisingRepsLogs(now, TOP_VARIATION.id);
+
+  const result = forecastExercise({
+    setLogs,
+    exercise: PUSH_UP,
+    currentVariationId: TOP_VARIATION.id,
+    level: "novice",
+    now,
+  });
+
+  assert.equal(result.status, "OK", "die oberste Sprosse hat weiterhin eine normale e1RM/Wdh-Prognose");
+  assert.deepEqual(result.nextVariation, {
+    variationId: null,
+    targetReps: PUSH_UP.rep_range_volume[1],
+    weeks: null,
+    atTopRung: true,
+  });
+});
+
+test("forecastExercise (reps): ein Variantenwechsel startet eine neue Messserie - Sätze der anderen Variante werden ignoriert (§31)", () => {
+  const now = FIXED_NOW;
+  const standardLogs = buildRisingRepsLogs(now, "standard");
+  const otherVariationLogs = buildRisingRepsLogs(now, "progression_1").map((log) => ({
+    ...log,
+    reps: 1,
+    timestamp: new Date(new Date(log.timestamp).getTime() + DAY_MS).toISOString(),
+  }));
+
+  const onlyStandard = forecastExercise({
+    setLogs: standardLogs,
+    exercise: PUSH_UP,
+    currentVariationId: "standard",
+    level: "novice",
+    now,
+  });
+  const mixed = forecastExercise({
+    setLogs: [...standardLogs, ...otherVariationLogs],
+    exercise: PUSH_UP,
+    currentVariationId: "standard",
+    level: "novice",
+    now,
+  });
+
+  assert.deepEqual(mixed.history, onlyStandard.history, "Sätze der anderen Variante dürfen die Serie nicht verändern");
+  assert.deepEqual(mixed.fit, onlyStandard.fit);
+});
+
+test("forecastExercise: NOT_ENOUGH_DATA propagiert mit missing, series leer, Konfidenz LOW (§52)", () => {
+  const now = FIXED_NOW;
+  const setLogs = buildRisingRepsLogs(now, "standard").slice(0, 2); // nur 2 Punkte, zu wenig (§52)
+
+  const result = forecastExercise({ setLogs, exercise: PUSH_UP, currentVariationId: "standard", level: "novice", now });
+
+  assert.equal(result.status, "NOT_ENOUGH_DATA");
+  assert.ok(result.missing);
+  assert.deepEqual(result.series, []);
+  assert.equal(result.confidence, "LOW");
+});
+
+// 15 tägliche Messungen (Spanne 14 Tage), Gewichtsverlust exakt 0,2 kg/Tag - deutlich über der
+// Kappungsgrenze min(1 kg, 1 %)/Woche (§107).
+function buildLosingMassMeasurements(now) {
+  const measurements = [];
+  for (let i = 0; i <= 14; i++) {
+    const t = now - (14 - i) * DAY_MS;
+    measurements.push({ date: toLocalDateString(new Date(t)), body_mass_kg: 80 - 0.2 * i });
+  }
+  return measurements;
+}
+
+test("getBodyMassSeries: Werte entsprechen dem 7-Tage-Mittel (getRollingAverage) je Messtag (§70)", () => {
+  const now = FIXED_NOW;
+  const measurements = buildLosingMassMeasurements(now);
+
+  const series = getBodyMassSeries(measurements);
+
+  assert.equal(series.length, measurements.length);
+  // Jeder Punkt muss exakt getRollingAverage(measurements, date, 7) entsprechen, in aufsteigender
+  // Reihenfolge parallel zu den (bereits aufsteigend sortierten) measurements.
+  measurements.forEach((m, i) => {
+    assert.equal(series[i].value, getRollingAverage(measurements, m.date, 7));
+  });
+});
+
+test("forecastBodyMass: Gewichtsverlust 0,2 kg/Tag wird auf min(1 kg, 1 %)/Woche gekappt (§107)", () => {
+  const now = FIXED_NOW;
+  const measurements = buildLosingMassMeasurements(now);
+
+  const result = forecastBodyMass({ measurements, heightCm: null, now });
+  assert.equal(result.status, "OK");
+
+  const { bEff, maxRate } = effectiveRate({ fit: result.fit, priors: PRIORS.bodyMass, kind: "bodyMass" });
+  const expectedCap = Math.min(PRIORS.bodyMass.maxLossKg, (PRIORS.bodyMass.maxLossPct / 100) * result.fit.y0);
+
+  assert.ok(Math.abs(result.fit.slopePerWeek) > expectedCap, "der beobachtete Trend muss über der Kappung liegen");
+  assert.ok(Math.abs(maxRate - expectedCap) < 1e-9, `maxRate war ${maxRate}, erwartet ${expectedCap}`);
+  assert.ok(Math.abs(bEff + maxRate) < 1e-9, "bEff sollte auf -maxRate gekappt sein (Gewichtsverlust)");
+  assert.equal(result.bmiSeries, null, "ohne heightCm gibt es keine BMI-Serie");
+});
+
+test("forecastBodyMass: Mindestbandbreite 0,3 kg bei minimalem Trend/Rauschen (§107)", () => {
+  const now = FIXED_NOW;
+  const measurements = [];
+  for (let i = 0; i <= 14; i++) {
+    const t = now - (14 - i) * DAY_MS;
+    measurements.push({ date: toLocalDateString(new Date(t)), body_mass_kg: 70 + (i % 2 === 0 ? 0.01 : -0.01) });
+  }
+
+  const result = forecastBodyMass({ measurements, heightCm: null, now });
+  assert.equal(result.status, "OK");
+
+  const week1 = result.series.find((p) => p.weeksAhead === 1);
+  const halfWidth = (week1.upper - week1.lower) / 2;
+  assert.ok(Math.abs(halfWidth - 0.3) < 0.01, `Bandbreite/2 war ${halfWidth}, erwartet Mindestbreite 0,3`);
+});
+
+test("forecastBodyMass: BMI-Serie ist eine monotone Abbildung der Gewichtsserie über bmi(), null ohne heightCm (§107)", () => {
+  const now = FIXED_NOW;
+  const measurements = buildLosingMassMeasurements(now);
+  const heightCm = 180;
+
+  const result = forecastBodyMass({ measurements, heightCm, now });
+
+  assert.equal(result.bmiSeries.length, result.series.length);
+  result.series.forEach((p, i) => {
+    assert.equal(result.bmiSeries[i].value, bmi(p.value, heightCm));
+    assert.equal(result.bmiSeries[i].lower, bmi(p.lower, heightCm));
+    assert.equal(result.bmiSeries[i].upper, bmi(p.upper, heightCm));
+    assert.ok(result.bmiSeries[i].lower <= result.bmiSeries[i].value);
+    assert.ok(result.bmiSeries[i].value <= result.bmiSeries[i].upper);
+  });
+
+  const withoutHeight = forecastBodyMass({ measurements, heightCm: null, now });
+  assert.equal(withoutHeight.bmiSeries, null);
+});
+
+test("forecastBodyMass: NOT_ENOUGH_DATA propagiert mit missing (§52)", () => {
+  const now = FIXED_NOW;
+  const measurements = buildLosingMassMeasurements(now).slice(0, 2);
+
+  const result = forecastBodyMass({ measurements, heightCm: 180, now });
+
+  assert.equal(result.status, "NOT_ENOUGH_DATA");
+  assert.ok(result.missing);
+  assert.deepEqual(result.series, []);
+  assert.deepEqual(result.bmiSeries, []);
+  assert.equal(result.confidence, "LOW");
+});
+
+test("forecastRelativeStrength: Kreuzgrenzen - lower = e.lower/bm.upper, upper = e.upper/bm.lower (§39)", () => {
+  const exerciseForecast = {
+    kind: "e1rm",
+    status: "OK",
+    series: buildSeries([
+      [0, 50, 50, 50],
+      [1, 51, 49, 53],
+    ]),
+  };
+  const bodyMassForecast = {
+    status: "OK",
+    series: buildSeries([
+      [0, 80, 80, 80],
+      [1, 79, 78, 80],
+    ]),
+  };
+
+  const result = forecastRelativeStrength({ exerciseForecast, bodyMassForecast, currentBodyMassKg: 80 });
+
+  assert.equal(result.length, 2);
+  assert.equal(result[0].value, 50 / 80);
+  assert.equal(result[0].lower, 50 / 80);
+  assert.equal(result[0].upper, 50 / 80);
+  assert.equal(result[1].value, 51 / 79);
+  assert.equal(result[1].lower, 49 / 80, "lower = e.lower / bm.upper");
+  assert.equal(result[1].upper, 53 / 78, "upper = e.upper / bm.lower");
+});
+
+test("forecastRelativeStrength: ohne Körpergewichtsprognose wird durch die konstante aktuelle Masse geteilt (§39)", () => {
+  const exerciseForecast = {
+    kind: "e1rm",
+    status: "OK",
+    series: buildSeries([
+      [0, 50, 49, 51],
+      [1, 51, 49, 53],
+    ]),
+  };
+
+  const result = forecastRelativeStrength({ exerciseForecast, bodyMassForecast: null, currentBodyMassKg: 80 });
+
+  assert.equal(result.length, 2);
+  assert.equal(result[0].value, 50 / 80);
+  assert.equal(result[0].lower, 49 / 80);
+  assert.equal(result[0].upper, 51 / 80);
+
+  assert.deepEqual(forecastRelativeStrength({ exerciseForecast, bodyMassForecast: null, currentBodyMassKg: null }), []);
+  assert.deepEqual(forecastRelativeStrength({ exerciseForecast, bodyMassForecast: null, currentBodyMassKg: 0 }), []);
+});
+
+test("forecastRelativeStrength: nur für kind e1rm mit Status OK, sonst leere Serie (§39)", () => {
+  assert.deepEqual(
+    forecastRelativeStrength({ exerciseForecast: { kind: "reps", status: "OK", series: [] }, bodyMassForecast: null, currentBodyMassKg: 80 }),
+    [],
+  );
+  assert.deepEqual(
+    forecastRelativeStrength({ exerciseForecast: { kind: "e1rm", status: "NOT_ENOUGH_DATA", series: [] }, bodyMassForecast: null, currentBodyMassKg: 80 }),
+    [],
+  );
 });
