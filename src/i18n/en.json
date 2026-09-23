@@ -377,64 +377,83 @@
     "ariaSummary": "{title}: currently {current} {unit}, trend {delta} per week, 12-week forecast, confidence {confidence}"
   },
   "onboarding": {
-    "welcome": "Welcome to MicroStrength",
-    "profile": {
-      "title": "Your Profile",
-      "age": "Age",
-      "sex": "Sex (for reference values, optional)",
-      "sexOptions": {
-        "unspecified": "prefer not to say",
-        "male": "male",
-        "female": "female"
+    "next": "Next",
+    "start": "Let's go",
+    "back": "Back",
+    "step": "Step {n} of {total}",
+    "steps": {
+      "goal": {
+        "title": "Your Goal",
+        "goal": "Primary goal",
+        "goalOptions": {
+          "strength": "strength",
+          "hypertrophy": "hypertrophy",
+          "mixed": "strength + hypertrophy",
+          "general_fitness": "general fitness"
+        },
+        "experience": "Training experience",
+        "experienceOptions": {
+          "none": "none",
+          "beginner": "beginner",
+          "returning": "returning",
+          "intermediate": "intermediate",
+          "advanced": "advanced"
+        },
+        "experienceDescriptions": {
+          "none": "Never trained with weights regularly",
+          "beginner": "Less than a year of regular training",
+          "returning": "Trained before, then took a longer break",
+          "intermediate": "Training regularly for over a year",
+          "advanced": "Years of consistent training experience"
+        }
       },
-      "bodyMass": "Body weight (kg)",
-      "height": "Height (cm)",
-      "experience": "Training experience",
-      "experienceOptions": {
-        "none": "none",
-        "beginner": "beginner",
-        "returning": "returning",
-        "intermediate": "intermediate",
-        "advanced": "advanced"
+      "about": {
+        "title": "About You",
+        "age": "Age",
+        "sex": "Sex (for reference values, optional)",
+        "sexOptions": {
+          "unspecified": "prefer not to say",
+          "male": "male",
+          "female": "female"
+        },
+        "bodyMass": "Body weight (kg)",
+        "height": "Height (cm)"
       },
-      "goal": "Primary goal",
-      "goalOptions": {
-        "strength": "strength",
-        "hypertrophy": "hypertrophy",
-        "mixed": "strength + hypertrophy",
-        "general_fitness": "general fitness"
+      "safety": {
+        "title": "Safety Check",
+        "intro": "Please answer the following questions honestly.",
+        "currentInjury": "Do you currently have an injury?",
+        "doctorRestriction": "Has a doctor restricted your training?",
+        "unexplainedChestPain": "Have you had unexplained chest pain?",
+        "recurringDizzinessOrFainting": "Do you suffer from recurring dizziness or fainting?",
+        "acuteShortnessOfBreath": "Have you had acute shortness of breath?",
+        "severeJointPain": "Do you have severe joint pain?",
+        "recentSurgery": "Have you had recent surgery?",
+        "otherMedicalReason": "Are there other reasons resistance training should be medically cleared?",
+        "yes": "Yes",
+        "no": "No",
+        "clearanceRequired": "Please get medical clearance before starting. You can continue setting up the app in the meantime."
       },
-      "daysPerWeek": "Training days per week",
-      "sessionsPerDay": "Micro-sessions per day"
-    },
-    "safety": {
-      "title": "Safety Check",
-      "intro": "Please answer the following questions honestly.",
-      "currentInjury": "Do you currently have an injury?",
-      "doctorRestriction": "Has a doctor restricted your training?",
-      "unexplainedChestPain": "Have you had unexplained chest pain?",
-      "recurringDizzinessOrFainting": "Do you suffer from recurring dizziness or fainting?",
-      "acuteShortnessOfBreath": "Have you had acute shortness of breath?",
-      "severeJointPain": "Do you have severe joint pain?",
-      "recentSurgery": "Have you had recent surgery?",
-      "otherMedicalReason": "Are there other reasons resistance training should be medically cleared?",
-      "yes": "Yes",
-      "no": "No",
-      "clearanceRequired": "Please get medical clearance before starting. You can continue setting up the app in the meantime."
-    },
-    "equipment": {
-      "title": "Equipment",
-      "dumbbellsAvailable": "Dumbbells available",
-      "dumbbellsAdjustable": "adjustable",
-      "dumbbellsMin": "Minimum per dumbbell (kg)",
-      "dumbbellsMax": "Maximum per dumbbell (kg)",
-      "dumbbellsIncrement": "Increment (kg)",
-      "bench": "Bench available",
-      "pullupBar": "Pull-up bar available",
-      "resistanceBands": "Resistance bands available",
-      "weightedVest": "Weighted vest available",
-      "backpackLoading": "Backpack usable as added weight",
-      "notificationsEnabled": "Enable reminders"
+      "equipment": {
+        "title": "Equipment",
+        "dumbbellsAvailable": "Dumbbells available",
+        "dumbbellsAdjustable": "adjustable",
+        "dumbbellsMin": "Minimum per dumbbell (kg)",
+        "dumbbellsMax": "Maximum per dumbbell (kg)",
+        "dumbbellsIncrement": "Increment (kg)",
+        "bench": "Bench available",
+        "pullupBar": "Pull-up bar available",
+        "resistanceBands": "Resistance bands available",
+        "weightedVest": "Weighted vest available",
+        "backpackLoading": "Backpack usable as added weight",
+        "dumbbellDetails": "Dumbbell details"
+      },
+      "rhythm": {
+        "title": "Rhythm & Reminders",
+        "daysPerWeek": "Training days per week",
+        "sessionsPerDay": "Micro-sessions per day",
+        "notificationsEnabled": "Enable reminders"
+      }
     }
   },
   "benchmark": {

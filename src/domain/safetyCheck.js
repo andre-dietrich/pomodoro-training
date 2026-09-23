@@ -1,12 +1,12 @@
 export const SAFETY_CHECK_QUESTIONS = [
-  { id: "currentInjury", labelKey: "onboarding.safety.currentInjury" },
-  { id: "doctorRestriction", labelKey: "onboarding.safety.doctorRestriction" },
-  { id: "unexplainedChestPain", labelKey: "onboarding.safety.unexplainedChestPain" },
-  { id: "recurringDizzinessOrFainting", labelKey: "onboarding.safety.recurringDizzinessOrFainting" },
-  { id: "acuteShortnessOfBreath", labelKey: "onboarding.safety.acuteShortnessOfBreath" },
-  { id: "severeJointPain", labelKey: "onboarding.safety.severeJointPain" },
-  { id: "recentSurgery", labelKey: "onboarding.safety.recentSurgery" },
-  { id: "otherMedicalReason", labelKey: "onboarding.safety.otherMedicalReason" },
+  { id: "currentInjury", labelKey: "onboarding.steps.safety.currentInjury" },
+  { id: "doctorRestriction", labelKey: "onboarding.steps.safety.doctorRestriction" },
+  { id: "unexplainedChestPain", labelKey: "onboarding.steps.safety.unexplainedChestPain" },
+  { id: "recurringDizzinessOrFainting", labelKey: "onboarding.steps.safety.recurringDizzinessOrFainting" },
+  { id: "acuteShortnessOfBreath", labelKey: "onboarding.steps.safety.acuteShortnessOfBreath" },
+  { id: "severeJointPain", labelKey: "onboarding.steps.safety.severeJointPain" },
+  { id: "recentSurgery", labelKey: "onboarding.steps.safety.recentSurgery" },
+  { id: "otherMedicalReason", labelKey: "onboarding.steps.safety.otherMedicalReason" },
 ];
 
 export function evaluateSafetyCheck(answers) {

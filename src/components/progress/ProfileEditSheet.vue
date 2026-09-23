@@ -85,7 +85,7 @@ async function save() {
       <div class="flex flex-col gap-4">
         <div class="grid grid-cols-2 gap-3">
           <div class="flex flex-col gap-1">
-            <label class="metric-label" for="edit-age">{{ $t("onboarding.profile.age") }}</label>
+            <label class="metric-label" for="edit-age">{{ $t("onboarding.steps.about.age") }}</label>
             <NumberField id="edit-age" v-model="form.age" :min="18" :max="99" :step="1">
               <NumberFieldContent>
                 <NumberFieldDecrement />
@@ -95,7 +95,7 @@ async function save() {
             </NumberField>
           </div>
           <div class="flex flex-col gap-1">
-            <label class="metric-label" for="edit-height">{{ $t("onboarding.profile.height") }}</label>
+            <label class="metric-label" for="edit-height">{{ $t("onboarding.steps.about.height") }}</label>
             <NumberField id="edit-height" v-model="form.height_cm" :min="120" :max="230" :step="1">
               <NumberFieldContent>
                 <NumberFieldDecrement />
@@ -107,7 +107,7 @@ async function save() {
         </div>
 
         <div class="flex flex-col gap-1">
-          <label class="metric-label" for="edit-weight">{{ $t("onboarding.profile.bodyMass") }}</label>
+          <label class="metric-label" for="edit-weight">{{ $t("onboarding.steps.about.bodyMass") }}</label>
           <NumberField id="edit-weight" v-model="form.body_mass_kg" :min="20" :step="0.5">
             <NumberFieldContent>
               <NumberFieldDecrement />
@@ -120,13 +120,13 @@ async function save() {
         <Separator />
 
         <div class="flex flex-col gap-2">
-          <span class="metric-label">{{ $t("onboarding.profile.goal") }}</span>
+          <span class="metric-label">{{ $t("onboarding.steps.goal.goal") }}</span>
           <ToggleGroup
             type="single"
             variant="chip"
             class="grid grid-cols-2 gap-2"
             :model-value="form.primary_goal"
-            :aria-label="$t('onboarding.profile.goal')"
+            :aria-label="$t('onboarding.steps.goal.goal')"
             @update:model-value="(v) => v && (form.primary_goal = v)"
           >
             <ToggleGroupItem
@@ -136,7 +136,7 @@ async function save() {
               class="flex h-auto flex-col items-center gap-1 py-3"
             >
               <component :is="GOAL_ICONS[opt]" class="h-5 w-5" aria-hidden="true" />
-              <span class="text-xs">{{ $t(`onboarding.profile.goalOptions.${opt}`) }}</span>
+              <span class="text-xs">{{ $t(`onboarding.steps.goal.goalOptions.${opt}`) }}</span>
             </ToggleGroupItem>
           </ToggleGroup>
         </div>
@@ -144,15 +144,15 @@ async function save() {
         <Separator />
 
         <div class="flex flex-col gap-2">
-          <span class="metric-label">{{ $t("onboarding.profile.experience") }}</span>
-          <RadioGroup v-model="form.training_experience" :aria-label="$t('onboarding.profile.experience')">
+          <span class="metric-label">{{ $t("onboarding.steps.goal.experience") }}</span>
+          <RadioGroup v-model="form.training_experience" :aria-label="$t('onboarding.steps.goal.experience')">
             <label
               v-for="opt in EXPERIENCE_OPTIONS"
               :key="opt"
               class="flex min-h-11 cursor-pointer items-center gap-3 rounded-md px-2 hover:bg-muted"
             >
               <RadioGroupItem :id="`edit-experience-${opt}`" :value="opt" />
-              <span class="text-sm">{{ $t(`onboarding.profile.experienceOptions.${opt}`) }}</span>
+              <span class="text-sm">{{ $t(`onboarding.steps.goal.experienceOptions.${opt}`) }}</span>
             </label>
           </RadioGroup>
         </div>
@@ -160,17 +160,17 @@ async function save() {
         <Separator />
 
         <div class="flex flex-col gap-2">
-          <span class="metric-label">{{ $t("onboarding.profile.sex") }}</span>
+          <span class="metric-label">{{ $t("onboarding.steps.about.sex") }}</span>
           <ToggleGroup
             type="single"
             variant="chip"
             class="flex-wrap justify-start"
             :model-value="form.sex_for_reference_data"
-            :aria-label="$t('onboarding.profile.sex')"
+            :aria-label="$t('onboarding.steps.about.sex')"
             @update:model-value="(v) => v && (form.sex_for_reference_data = v)"
           >
             <ToggleGroupItem v-for="opt in SEX_OPTIONS" :key="opt" :value="opt">
-              {{ $t(`onboarding.profile.sexOptions.${opt}`) }}
+              {{ $t(`onboarding.steps.about.sexOptions.${opt}`) }}
             </ToggleGroupItem>
           </ToggleGroup>
         </div>

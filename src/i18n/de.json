@@ -377,64 +377,83 @@
     "ariaSummary": "{title}: aktuell {current} {unit}, Trend {delta} pro Woche, Prognose 12 Wochen, Sicherheit {confidence}"
   },
   "onboarding": {
-    "welcome": "Willkommen bei MicroStrength",
-    "profile": {
-      "title": "Dein Profil",
-      "age": "Alter",
-      "sex": "Geschlecht (für Referenzwerte, optional)",
-      "sexOptions": {
-        "unspecified": "keine Angabe",
-        "male": "männlich",
-        "female": "weiblich"
+    "next": "Weiter",
+    "start": "Los geht's",
+    "back": "Zurück",
+    "step": "Schritt {n} von {total}",
+    "steps": {
+      "goal": {
+        "title": "Dein Ziel",
+        "goal": "Hauptziel",
+        "goalOptions": {
+          "strength": "Kraft",
+          "hypertrophy": "Muskelaufbau",
+          "mixed": "Kraft + Muskelaufbau",
+          "general_fitness": "allgemeine Fitness"
+        },
+        "experience": "Trainingserfahrung",
+        "experienceOptions": {
+          "none": "keine",
+          "beginner": "Anfänger",
+          "returning": "Wiedereinstieg",
+          "intermediate": "fortgeschritten",
+          "advanced": "sehr fortgeschritten"
+        },
+        "experienceDescriptions": {
+          "none": "Noch nie regelmäßig Krafttraining gemacht",
+          "beginner": "Weniger als ein Jahr regelmäßiges Training",
+          "returning": "Früher trainiert, dann länger pausiert",
+          "intermediate": "Seit über einem Jahr regelmäßig dabei",
+          "advanced": "Mehrjährige, durchgehende Trainingserfahrung"
+        }
       },
-      "bodyMass": "Körpergewicht (kg)",
-      "height": "Körpergröße (cm)",
-      "experience": "Trainingserfahrung",
-      "experienceOptions": {
-        "none": "keine",
-        "beginner": "Anfänger",
-        "returning": "Wiedereinstieg",
-        "intermediate": "fortgeschritten",
-        "advanced": "sehr fortgeschritten"
+      "about": {
+        "title": "Über dich",
+        "age": "Alter",
+        "sex": "Geschlecht (für Referenzwerte, optional)",
+        "sexOptions": {
+          "unspecified": "keine Angabe",
+          "male": "männlich",
+          "female": "weiblich"
+        },
+        "bodyMass": "Körpergewicht (kg)",
+        "height": "Körpergröße (cm)"
       },
-      "goal": "Hauptziel",
-      "goalOptions": {
-        "strength": "Kraft",
-        "hypertrophy": "Muskelaufbau",
-        "mixed": "Kraft + Muskelaufbau",
-        "general_fitness": "allgemeine Fitness"
+      "safety": {
+        "title": "Sicherheitscheck",
+        "intro": "Bitte beantworte die folgenden Fragen ehrlich.",
+        "currentInjury": "Hast du aktuell eine Verletzung?",
+        "doctorRestriction": "Besteht ein ärztliches Trainingsverbot?",
+        "unexplainedChestPain": "Hattest du ungeklärte Brustschmerzen?",
+        "recurringDizzinessOrFainting": "Leidest du unter wiederkehrendem Schwindel oder Ohnmacht?",
+        "acuteShortnessOfBreath": "Hattest du akute Atemnot?",
+        "severeJointPain": "Hast du starke Gelenkschmerzen?",
+        "recentSurgery": "Hattest du kürzlich eine Operation?",
+        "otherMedicalReason": "Gibt es andere Gründe, weshalb Krafttraining medizinisch abgeklärt werden sollte?",
+        "yes": "Ja",
+        "no": "Nein",
+        "clearanceRequired": "Bitte kläre dein Training vor dem Start ärztlich ab. Du kannst die App trotzdem weiter einrichten."
       },
-      "daysPerWeek": "Trainingstage pro Woche",
-      "sessionsPerDay": "Mikroeinheiten pro Tag"
-    },
-    "safety": {
-      "title": "Sicherheitscheck",
-      "intro": "Bitte beantworte die folgenden Fragen ehrlich.",
-      "currentInjury": "Hast du aktuell eine Verletzung?",
-      "doctorRestriction": "Besteht ein ärztliches Trainingsverbot?",
-      "unexplainedChestPain": "Hattest du ungeklärte Brustschmerzen?",
-      "recurringDizzinessOrFainting": "Leidest du unter wiederkehrendem Schwindel oder Ohnmacht?",
-      "acuteShortnessOfBreath": "Hattest du akute Atemnot?",
-      "severeJointPain": "Hast du starke Gelenkschmerzen?",
-      "recentSurgery": "Hattest du kürzlich eine Operation?",
-      "otherMedicalReason": "Gibt es andere Gründe, weshalb Krafttraining medizinisch abgeklärt werden sollte?",
-      "yes": "Ja",
-      "no": "Nein",
-      "clearanceRequired": "Bitte kläre dein Training vor dem Start ärztlich ab. Du kannst die App trotzdem weiter einrichten."
-    },
-    "equipment": {
-      "title": "Ausrüstung",
-      "dumbbellsAvailable": "Kurzhanteln vorhanden",
-      "dumbbellsAdjustable": "verstellbar",
-      "dumbbellsMin": "Minimum je Hantel (kg)",
-      "dumbbellsMax": "Maximum je Hantel (kg)",
-      "dumbbellsIncrement": "Abstufung (kg)",
-      "bench": "Bank vorhanden",
-      "pullupBar": "Klimmzugstange vorhanden",
-      "resistanceBands": "Widerstandsbänder vorhanden",
-      "weightedVest": "Gewichtsweste vorhanden",
-      "backpackLoading": "Rucksack als Zusatzgewicht nutzbar",
-      "notificationsEnabled": "Erinnerungen aktivieren"
+      "equipment": {
+        "title": "Ausrüstung",
+        "dumbbellsAvailable": "Kurzhanteln vorhanden",
+        "dumbbellsAdjustable": "verstellbar",
+        "dumbbellsMin": "Minimum je Hantel (kg)",
+        "dumbbellsMax": "Maximum je Hantel (kg)",
+        "dumbbellsIncrement": "Abstufung (kg)",
+        "bench": "Bank vorhanden",
+        "pullupBar": "Klimmzugstange vorhanden",
+        "resistanceBands": "Widerstandsbänder vorhanden",
+        "weightedVest": "Gewichtsweste vorhanden",
+        "backpackLoading": "Rucksack als Zusatzgewicht nutzbar",
+        "dumbbellDetails": "Hantel-Details"
+      },
+      "rhythm": {
+        "title": "Rhythmus & Erinnerungen",
+        "daysPerWeek": "Trainingstage pro Woche",
+        "sessionsPerDay": "Mikroeinheiten pro Tag",
+        "notificationsEnabled": "Erinnerungen aktivieren"
+      }
     }
   },
   "benchmark": {

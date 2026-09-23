@@ -141,11 +141,11 @@ const weightValue = computed(() =>
   profileData.value.body_mass_kg != null ? formatKg(profileData.value.body_mass_kg, locale.value) : "—",
 );
 const goalValue = computed(() =>
-  profileData.value.primary_goal ? t(`onboarding.profile.goalOptions.${profileData.value.primary_goal}`) : "—",
+  profileData.value.primary_goal ? t(`onboarding.steps.goal.goalOptions.${profileData.value.primary_goal}`) : "—",
 );
 const experienceValue = computed(() =>
   profileData.value.training_experience
-    ? t(`onboarding.profile.experienceOptions.${profileData.value.training_experience}`)
+    ? t(`onboarding.steps.goal.experienceOptions.${profileData.value.training_experience}`)
     : "—",
 );
 </script>
