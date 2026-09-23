@@ -1,17 +1,16 @@
 <script setup>
 import { reactive, ref, computed, onMounted } from "vue";
 import { useI18n } from "vue-i18n";
-import { getAll, put } from "../db/index.js";
 import { useProfileStore } from "../stores/profile.js";
 import { useSettingsStore } from "../stores/settings.js";
 import { useEquipmentStore } from "../stores/equipment.js";
 import { useTrainingLogStore } from "../stores/trainingLog.js";
+import { useGamificationStore } from "../stores/gamification.js";
 import { bmi } from "../domain/metrics.js";
-import { toLocalDateString, startOfWeek } from "../domain/date.js";
+import { toLocalDateString } from "../domain/date.js";
 import { exportSetLogsToCSV, exportSetLogsToMarkdown, exportToJSON } from "../domain/export.js";
 import { getTheme, setTheme } from "../theme.js";
 import { EXERCISES } from "../data/exercises.js";
-import { calculateXpEvents, getLevelForXp } from "../domain/gamification.js";
 import { evaluateExercise, progressionPercent } from "../domain/progression.js";
 import { groupSetLogsIntoExposures } from "../domain/loadRecommendation.js";
 import { getDayType, getTargetForExercise } from "../domain/planGenerator.js";
@@ -34,8 +33,11 @@ const theme = ref(getTheme());
 const notificationPermission = ref(
   typeof Notification === "undefined" ? "unsupported" : Notification.permission,
 );
-const totalXp = ref(0);
-const levelInfo = ref(getLevelForXp(0));
+// Task 23: XP werden jetzt am Ende einer Einheit vergeben (TrainingView -> awardPendingXp), diese
+// Seite liest nur noch den persistierten Stand.
+const gamificationStore = useGamificationStore();
+const totalXp = computed(() => gamificationStore.totalXp);
+const levelInfo = computed(() => gamificationStore.levelInfo);
 const goalExercises = ref([]);
 
 const form = reactive({
@@ -64,7 +66,7 @@ onMounted(async () => {
   await settingsStore.load();
   await trainingLog.load();
   measurements.value = trainingLog.bodyMeasurements;
-  await loadGamification();
+  await gamificationStore.load();
   await loadGoals();
 });
 
@@ -106,41 +108,6 @@ function goalStatusKey(goal) {
   if (goal.percent === 100) return "more.goals.statusReady";
   if (goal.percent === 50) return "more.goals.statusPending";
   return "more.goals.statusTraining";
-}
-
-// Mockup-Brief 2026-08-28, "Batch 3: Umsetzungsplan" Punkt 1/5: calculateXpEvents liefert nur die
-// aktuell zutreffenden Events, Persistenz/Dedup gegen bereits vergebene XP ist laut Domain-Doku
-// Aufgabe dieser aufrufenden Seite (analog zum bestehenden PR-Diff-Muster).
-// ponytail: eine gemeinsame kalenderwöchentliche Sperre je (type, exercise_id) für alle Event-Typen
-// statt je Typ eine exakt passende Regel (z.B. "pro Exposition" bei PROGRESSION_CONFIRMED) - einfach
-// und konservativ genug (Expositionen liegen in diesem Programm ohnehin Tage auseinander). Upgrade:
-// pro Event-Typ eigene Dedup-Regel, falls das je feiner justiert werden muss.
-async function loadGamification() {
-  const now = new Date();
-  const setLogs = trainingLog.setLogs;
-  const benchmarks = trainingLog.benchmarks;
-  const xpEvents = await getAll("xpEvents");
-
-  const candidates = calculateXpEvents({ setLogs, exercises: EXERCISES, benchmarks, now });
-  const currentPeriod = toLocalDateString(startOfWeek(now));
-  const awardedThisPeriod = new Set(
-    xpEvents
-      .filter((event) => toLocalDateString(startOfWeek(new Date(event.date))) === currentPeriod)
-      .map((event) => `${event.type}:${event.exercise_id ?? ""}`),
-  );
-
-  for (const candidate of candidates) {
-    const key = `${candidate.type}:${candidate.exercise_id ?? ""}`;
-    if (awardedThisPeriod.has(key)) continue;
-
-    const record = { id: crypto.randomUUID(), date: toLocalDateString(now), ...candidate };
-    await put("xpEvents", record);
-    xpEvents.push(record);
-    awardedThisPeriod.add(key);
-  }
-
-  totalXp.value = xpEvents.reduce((sum, event) => sum + event.xp, 0);
-  levelInfo.value = getLevelForXp(totalXp.value);
 }
 
 async function save() {
