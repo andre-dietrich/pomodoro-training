@@ -1,3 +1,83 @@
-import { createSingletonRecordStore } from "./singletonRecordStore.js";
+import { defineStore } from "pinia";
+import { get, put } from "../db/index.js";
+import { toLocalDateString } from "../domain/date.js";
+import { useTrainingLogStore } from "./trainingLog.js";
 
-export const useProfileStore = createSingletonRecordStore("profile", "profile");
+const STORE_NAME = "profile";
+const RECORD_ID = "profile";
+
+// Handgeschrieben statt createSingletonRecordStore(), weil update() zusätzlich zum Profil-Record
+// selbst ein profileHistory-Log führen muss (README §103 Athletenmodell, Abschnitt noch nicht
+// geschrieben - Zitat gemäß SDD-Plan für dieses Feature) und bei body_mass_kg/age noch eine
+// zweite Persistenzquelle (bodyMeasurements bzw. age_recorded_at) mitschreibt. load/save/isComplete
+// bleiben bewusst semantisch identisch zur Factory, damit bestehende Aufrufer unverändert bleiben.
+export const useProfileStore = defineStore("profile", {
+  state: () => ({
+    data: null,
+  }),
+  getters: {
+    isComplete: (state) => state.data != null,
+  },
+  actions: {
+    async load() {
+      this.data = (await get(STORE_NAME, RECORD_ID)) ?? null;
+    },
+
+    async save(record) {
+      const stored = { ...record, id: RECORD_ID };
+      await put(STORE_NAME, stored);
+      this.data = stored;
+    },
+
+    // README §103 Athletenmodell (Zitat gemäß Plan, Abschnitt existiert im Spec-Stand dieses
+    // Features noch nicht): partielles Update mit revisionssicherem Änderungsprotokoll. Nur
+    // tatsächlich geänderte Felder (Wert weicht vom aktuellen Profil ab) landen im Diff; ein Diff
+    // ohne Einträge ist ein No-Op (kein Profil-Write, kein History-Record) - sonst würde jeder
+    // Aufruf mit unveränderten Werten eine bedeutungslose History-Zeile erzeugen.
+    //
+    // README §6 Nutzerprofil: `age` ist eine Pflichtangabe, aber kein statischer Wert - wenn er
+    // sich ändert, hält `age_recorded_at` fest, wann die Angabe erhoben wurde.
+    // README §70 Gewichtsmessung: Körpergewicht braucht für die Trenddarstellung eine eigene
+    // Zeitreihe (bodyMeasurements), nicht nur den zuletzt im Profil gespeicherten Wert - eine
+    // Profiländerung an body_mass_kg schreibt deshalb zusätzlich einen bodyMeasurement-Eintrag
+    // für "heute".
+    async update(changes, now = new Date()) {
+      const current = this.data ?? {};
+      const diff = {};
+      for (const [field, to] of Object.entries(changes)) {
+        const from = current[field];
+        if (from !== to) {
+          diff[field] = { from, to };
+        }
+      }
+
+      if (Object.keys(diff).length === 0) return;
+
+      const updated = { ...current, id: RECORD_ID, updated_at: now.toISOString() };
+      for (const [field, { to }] of Object.entries(diff)) {
+        updated[field] = to;
+      }
+
+      if ("age" in diff) {
+        updated.age_recorded_at = toLocalDateString(now);
+      }
+
+      await put(STORE_NAME, updated);
+      this.data = updated;
+
+      if ("body_mass_kg" in diff) {
+        const trainingLog = useTrainingLogStore();
+        await trainingLog.saveBodyMeasurement({
+          date: toLocalDateString(now),
+          body_mass_kg: diff.body_mass_kg.to,
+        });
+      }
+
+      await put("profileHistory", {
+        id: crypto.randomUUID(),
+        changed_at: now.toISOString(),
+        changes: diff,
+      });
+    },
+  },
+});

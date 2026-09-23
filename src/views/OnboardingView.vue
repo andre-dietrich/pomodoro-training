@@ -4,6 +4,7 @@ import { useRouter } from "vue-router";
 import { useProfileStore } from "../stores/profile.js";
 import { useEquipmentStore } from "../stores/equipment.js";
 import { useSettingsStore } from "../stores/settings.js";
+import { toLocalDateString } from "../domain/date.js";
 import ProfileStep from "../components/onboarding/ProfileStep.vue";
 import SafetyCheckStep from "../components/onboarding/SafetyCheckStep.vue";
 import EquipmentStep from "../components/onboarding/EquipmentStep.vue";
@@ -26,7 +27,11 @@ const equipment = ref({});
 // EquipmentStep.vue, verdrahtet auf den bestehenden notificationsEnabled-Boolean im Settings-Store
 // - Store-Aufruf bleibt in der View (gleiches Muster wie profileStore/equipmentStore hier).
 async function finish({ notificationsEnabled }) {
-  await profileStore.save({ ...profile.value, safety: safety.value });
+  await profileStore.save({
+    ...profile.value,
+    safety: safety.value,
+    age_recorded_at: toLocalDateString(new Date()),
+  });
   await equipmentStore.save(equipment.value);
   await settingsStore.save({ ...settingsStore.data, notificationsEnabled });
   router.push("/");
