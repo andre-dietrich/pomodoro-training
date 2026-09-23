@@ -22,6 +22,7 @@
   --color-accent: var(--color-surface);
   --color-accent-foreground: var(--color-text);
   --color-border: var(--color-border);
+  --color-border-subtle: var(--color-border-subtle);
   --color-input: var(--color-border);
   --color-ring: var(--color-accent);
   --color-destructive: var(--color-danger);
@@ -63,5 +64,7 @@
   --text-lg: var(--font-size-lg);
   --text-xl: var(--font-size-xl);
   --text-2xl: var(--font-size-2xl);
-  --text-3xl: var(--font-size-3xl);
+
+  --leading-tight: var(--leading-tight);
+  --leading-normal: var(--leading-normal);
 }

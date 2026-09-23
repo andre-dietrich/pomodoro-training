@@ -1,0 +1,72 @@
+/* Shared motion vocabulary (§3.2 design spec): view/tab transitions + a small "check landed" pop.
+   Applied via Vue <transition name="..."> wrappers or as a utility class, never automatically. */
+
+.tab-fade-enter-active,
+.tab-fade-leave-active {
+  transition: opacity var(--dur-fast) var(--ease-out);
+}
+
+.tab-fade-enter-from,
+.tab-fade-leave-to {
+  opacity: 0;
+}
+
+.flow-up-enter-active,
+.flow-up-leave-active,
+.flow-down-enter-active,
+.flow-down-leave-active {
+  transition:
+    transform var(--dur-base) var(--ease-out),
+    opacity var(--dur-base) var(--ease-out);
+}
+
+.flow-up-enter-from,
+.flow-up-leave-to {
+  transform: translateY(24px);
+  opacity: 0;
+}
+
+.flow-down-enter-from,
+.flow-down-leave-to {
+  transform: translateY(-24px);
+  opacity: 0;
+}
+
+@keyframes check-pop {
+  0% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.08);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.check-pop {
+  animation: check-pop 240ms var(--ease-out);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tab-fade-enter-active,
+  .tab-fade-leave-active,
+  .flow-up-enter-active,
+  .flow-up-leave-active,
+  .flow-down-enter-active,
+  .flow-down-leave-active {
+    transition: opacity 80ms linear;
+  }
+
+  .flow-up-enter-from,
+  .flow-up-leave-to,
+  .flow-down-enter-from,
+  .flow-down-leave-to {
+    transform: none;
+    opacity: 0;
+  }
+
+  .check-pop {
+    animation: none;
+  }
+}

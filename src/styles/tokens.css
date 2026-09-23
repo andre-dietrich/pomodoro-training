@@ -1,45 +1,66 @@
+@font-face {
+  font-family: "Inter";
+  src: url("../assets/fonts/InterVariable.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Inter";
+  src: url("../assets/fonts/InterVariable-Italic.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: italic;
+  font-display: swap;
+}
+
 :root {
+  color-scheme: light dark;
+
   /* Mockup-Brief 2026-08-28, Designer-Vorschlag Batch 1 Abschnitt 1: Light braucht ein tieferes Teal
      als der Mockup-Ton, weil #00E5C3 auf Weiß die WCAG-Textkontrastgrenze (4.5:1) klar verfehlt
-     (~1.6:1). Dark bekommt den Mockup-Teal direkt (siehe Overrides unten). */
-  --color-accent: #0b7a6b;
-  --color-accent-contrast: #ffffff;
+     (~1.6:1). Dark bekommt den Mockup-Teal direkt (siehe light-dark() unten). */
+  --color-accent: light-dark(#0b7a6b, #00e5c3);
+  --color-accent-contrast: light-dark(#ffffff, #0d1624);
   /* Rein dekorativ (Badge-Glow, dünne Akzentlinien auf dunklem Grund) - ein Wert für beide Themes,
      nie für Fließtext/kleine UI-Kontrollen unter 3px Linienstärke auf hellem Grund. */
   --color-accent-vivid: #00e5c3;
-  --color-accent-secondary: #ccfbf1;
-  --color-bg: #ffffff;
-  --color-surface: #f4f6fb;
-  --color-border: #e1e5ee;
-  --color-text: #1a1d29;
-  --color-text-muted: #666b7a;
-  --color-danger: #d64545;
-  --color-danger-bg: #fecaca;
-  --color-danger-border: #b91c1c;
-  --color-success: #2fa564;
-  --color-success-bg: #d1fae5;
-  --color-success-border: #15803d;
-  --color-warning: #92400e;
-  --color-warning-bg: #fde68a;
-  --color-warning-border: #b45309;
+  --color-accent-secondary: light-dark(#ccfbf1, #20b2aa);
+  --color-bg: light-dark(#ffffff, #0d1624);
+  --color-surface: light-dark(#f4f6fb, #1c2836);
+  --color-border: light-dark(#cdd3df, #2a3b4d);
+  --color-border-subtle: light-dark(#e1e5ee, #2a3b4d);
+  --color-text: light-dark(#1a1d29, #eef0f6);
+  --color-text-muted: light-dark(#5b6070, #9ba0b0);
+  --color-danger: light-dark(#d64545, #d64545);
+  --color-danger-bg: light-dark(#fecaca, #450a0a);
+  --color-danger-border: light-dark(#b91c1c, #f87171);
+  --color-success: light-dark(#1f8a4c, #34d399);
+  --color-success-bg: light-dark(#d1fae5, #052e16);
+  --color-success-border: light-dark(#15803d, #22c55e);
+  --color-warning: light-dark(#92400e, #fbbf24);
+  --color-warning-bg: light-dark(#fde68a, #451a03);
+  --color-warning-border: light-dark(#b45309, #b45309);
   /* Reserved for streak/flame-related motivation moments (was --color-energy, renamed not duplicated
      - Nutzer-Entscheidung 2026-08-28 Punkt 2). Never a general-purpose accent. */
-  --color-streak: #c2410c;
-  --color-streak-bg: #ffede5;
-  --color-streak-border: #ea580c;
+  --color-streak: light-dark(#c2410c, #ff6b4a);
+  --color-streak-bg: light-dark(#ffede5, #3a1f16);
+  --color-streak-border: light-dark(#ea580c, #ff6b4a);
   /* Mockup-Brief 2026-08-28 Batch 2 Punkt 4: Streak-Meilenstein-Badges (7/30/100 Tage) - in Batch 1
      als YAGNI zurückgestellt (Krone/Pokal nirgends verbaut), jetzt tatsächlich gebraucht. */
-  --color-gold: #92620a;
-  --color-gold-bg: #fef3c7;
-  --color-gold-border: #d97706;
+  --color-gold: light-dark(#92620a, #fbbf24);
+  --color-gold-bg: light-dark(#fef3c7, #3a2a0a);
+  --color-gold-border: light-dark(#d97706, #d97706);
 
   --space-1: 0.25rem;
   --space-2: 0.5rem;
   --space-3: 0.75rem;
   --space-4: 1rem;
+  --space-5: 1.25rem;
   --space-6: 1.5rem;
   --space-8: 2rem;
 
+  --radius-sm: 10px;
   --radius: 16px;
   --radius-lg: 20px;
   --radius-pill: 999px;
@@ -50,72 +71,33 @@
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.06);
   --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.1);
 
-  --font-sans:
-    system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 
-  --font-size-xs: 0.85rem;
-  --font-size-sm: 0.9rem;
+  --font-size-xs: 0.75rem;
+  --font-size-sm: 0.875rem;
   --font-size-base: 1rem;
-  --font-size-lg: 1.15rem;
-  --font-size-xl: 1.5rem;
-  --font-size-2xl: 2rem;
-  /* Vorbereitung für große Kern-KPI-Zahlen (Score-Ring etc.), in Batch 1 noch nicht genutzt. */
-  --font-size-3xl: 2.5rem;
+  --font-size-lg: 1.25rem;
+  --font-size-xl: 1.75rem;
+  /* Kern-KPI-Zahlen (Score-Ring etc.). */
+  --font-size-2xl: 2.5rem;
+
+  --leading-tight: 1.15;
+  --leading-normal: 1.5;
 
   --font-weight-regular: 400;
   --font-weight-medium: 500;
   --font-weight-semibold: 600;
   --font-weight-bold: 700;
+
+  --dur-fast: 120ms;
+  --dur-base: 220ms;
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --color-accent: #00e5c3;
-    --color-accent-contrast: #0d1624;
-    --color-accent-secondary: #20b2aa;
-    --color-bg: #0d1624;
-    --color-surface: #1c2836;
-    --color-border: #2a3b4d;
-    --color-text: #eef0f6;
-    --color-text-muted: #9ba0b0;
-    --color-danger-bg: #450a0a;
-    --color-danger-border: #f87171;
-    --color-success: #34d399;
-    --color-success-bg: #052e16;
-    --color-success-border: #22c55e;
-    --color-warning: #fbbf24;
-    --color-warning-bg: #451a03;
-    --color-warning-border: #b45309;
-    --color-streak: #ff6b4a;
-    --color-streak-bg: #3a1f16;
-    --color-streak-border: #ff6b4a;
-    --color-gold: #fbbf24;
-    --color-gold-bg: #3a2a0a;
-    --color-gold-border: #d97706;
-  }
+:root[data-theme="light"] {
+  color-scheme: light;
 }
 
 :root[data-theme="dark"] {
-  --color-accent: #00e5c3;
-  --color-accent-contrast: #0d1624;
-  --color-accent-secondary: #20b2aa;
-  --color-bg: #0d1624;
-  --color-surface: #1c2836;
-  --color-border: #2a3b4d;
-  --color-text: #eef0f6;
-  --color-text-muted: #9ba0b0;
-  --color-danger-bg: #450a0a;
-  --color-danger-border: #f87171;
-  --color-success: #34d399;
-  --color-success-bg: #052e16;
-  --color-success-border: #22c55e;
-  --color-warning: #fbbf24;
-  --color-warning-bg: #451a03;
-  --color-warning-border: #b45309;
-  --color-streak: #ff6b4a;
-  --color-streak-bg: #3a1f16;
-  --color-streak-border: #ff6b4a;
-  --color-gold: #fbbf24;
-  --color-gold-bg: #3a2a0a;
-  --color-gold-border: #d97706;
+  color-scheme: dark;
 }

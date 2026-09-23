@@ -6,6 +6,7 @@ import { i18n } from "./i18n/index.js";
 import { applyTheme, getTheme } from "./theme.js";
 import "./styles/tailwind.css";
 import "./styles/base.css";
+import "./styles/motion.css";
 
 applyTheme(getTheme());
 

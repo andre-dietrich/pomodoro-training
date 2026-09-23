@@ -10,6 +10,12 @@
     "build": "parcel build src/index.html",
     "test": "node --test \"src/**/*.test.js\""
   },
+  "browserslist": [
+    "last 2 Chrome versions",
+    "last 2 Safari versions",
+    "last 2 Firefox versions",
+    "iOS >= 17.5"
+  ],
   "alias": {
     "@/*": "./src/$1",
     "ohash": "./node_modules/ohash/dist/index.mjs",

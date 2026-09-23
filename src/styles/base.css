@@ -63,6 +63,10 @@ h3 {
    Not applied automatically - opt in per usage. */
 .metric-value {
   font-variant-numeric: tabular-nums;
+  font-feature-settings:
+    "tnum",
+    "cv11";
+  letter-spacing: -0.01em;
   font-weight: var(--font-weight-bold);
 }
 
