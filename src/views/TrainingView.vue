@@ -137,11 +137,13 @@ onMounted(async () => {
   try {
     if (!(await loadBenchmarksOrRedirect(router))) return;
 
-    await equipmentStore.load();
     // §103/§104: profileStore isn't otherwise loaded on a direct/deep-link visit to this view
     // (unlike Today/Progress/etc.), so athleteStore.profile below would silently fall back to the
-    // empty profile (age null, readiness UNKNOWN) - ensure() loads it (equipmentStore/trainingLog
-    // loads it also triggers are already memoized, so this doesn't duplicate work).
+    // empty profile (age null, readiness UNKNOWN) without this - ensure() loads profile, equipment
+    // AND trainingLog together (Promise.all), so it replaces the separate equipmentStore.load()
+    // call that used to be here. Note equipmentStore.load() itself is NOT memoized (unlike
+    // trainingLog.load()), so it must not be called a second time below - equipmentStore.data is
+    // already populated by ensure() by the time it's read just after this.
     await athleteStore.ensure();
 
     if (!exerciseId.value) {
@@ -278,7 +280,18 @@ onMounted(async () => {
     const minutesSinceLastSetSamePattern = lastLogSamePattern
       ? (now - new Date(lastLogSamePattern.timestamp)) / 60000
       : null;
-    const lastLogThisExercise = [...exerciseSetLogs].sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp))[0];
+    // §104 "Schmerz ... in der letzten Exposition dieser Übung" - an exposure is a whole
+    // session's sets (groupSetLogsIntoExposures), not a single set row: the newest exposure counts
+    // as "moderate"/"severe" if ANY of its sets was, not just its last logged set.
+    const exerciseExposures = groupSetLogsIntoExposures(exerciseSetLogs);
+    const lastExposure = exerciseExposures[exerciseExposures.length - 1];
+    let lastPainScore = null;
+    if (lastExposure) {
+      const painValues = lastExposure.sets.map((set) => set.pain);
+      if (painValues.includes("severe")) lastPainScore = "severe";
+      else if (painValues.includes("moderate")) lastPainScore = "moderate";
+      else lastPainScore = painValues[painValues.length - 1] ?? null;
+    }
 
     const warmupPlan = getWarmupPlan({
       exercise: exercise.value,
@@ -290,7 +303,7 @@ onMounted(async () => {
         localHour: now.getHours(),
         minutesSinceLastSet,
         minutesSinceLastSetSamePattern,
-        lastPainScore: lastLogThisExercise?.pain_score ?? null,
+        lastPainScore,
         deloadActive,
       },
     });
