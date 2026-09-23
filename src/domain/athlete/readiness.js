@@ -1,4 +1,5 @@
 import { toLocalDateString } from "../date.js";
+import { MAX_REST_SECONDS } from "../timer.js";
 
 // README §105 Tagesform-Anpassung (Abschnitt zum Zeitpunkt dieses Tasks noch nicht geschrieben -
 // siehe SDD-Plan Task 9), Schwellen aus dem heutigen Recovery-Log (§54 Erholungsmonitoring).
@@ -55,7 +56,6 @@ export function getReadiness({ recoveryLogs, now }) {
 
 const RIR_CAP = 4;
 const SETS_FLOOR = 1;
-const REST_SECONDS_CAP = 180;
 const REST_SECONDS_INCREASE = 30;
 
 // README §105 "Wirkung LOW": rirRange beide Werte +1 (Cap 4), sets -1 (Floor 1), restSeconds +30
@@ -71,7 +71,7 @@ export function applyReadiness(prescription, readiness) {
     ...prescription,
     rirRange: [Math.min(rirLow + 1, RIR_CAP), Math.min(rirHigh + 1, RIR_CAP)],
     sets: Math.max(prescription.sets - 1, SETS_FLOOR),
-    restSeconds: Math.min(prescription.restSeconds + REST_SECONDS_INCREASE, REST_SECONDS_CAP),
+    restSeconds: Math.min(prescription.restSeconds + REST_SECONDS_INCREASE, MAX_REST_SECONDS),
     reasons: [...(prescription.reasons ?? []), ...readiness.reasons],
   };
 }

@@ -14,19 +14,30 @@ const RECORD_ID = "profile";
 export const useProfileStore = defineStore("profile", {
   state: () => ({
     data: null,
+    loaded: false,
   }),
   getters: {
     isComplete: (state) => state.data != null,
   },
   actions: {
+    // Memoized like singletonRecordStore.js's factory (Task 31 review) - `save()`/`update()` below
+    // keep `data` in sync in memory, so a second `load()` within the same session would just
+    // re-fetch the value it already holds. `reload()` is the escape hatch for a genuinely fresh read.
     async load() {
+      if (this.loaded) return;
+      await this.reload();
+    },
+
+    async reload() {
       this.data = (await get(STORE_NAME, RECORD_ID)) ?? null;
+      this.loaded = true;
     },
 
     async save(record) {
       const stored = { ...record, id: RECORD_ID };
       await put(STORE_NAME, stored);
       this.data = stored;
+      this.loaded = true;
     },
 
     // README §103 Athletenmodell (Zitat gemäß Plan, Abschnitt existiert im Spec-Stand dieses
@@ -69,6 +80,7 @@ export const useProfileStore = defineStore("profile", {
 
       await put(STORE_NAME, updated);
       this.data = updated;
+      this.loaded = true;
 
       if ("body_mass_kg" in diff) {
         // Review-Fund Task 25 (§70/§103): saveBodyMeasurement() ersetzt den kompletten Record unter

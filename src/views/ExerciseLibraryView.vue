@@ -146,9 +146,9 @@ const CATEGORY_ICON_PATHS = {
   core: "M12 4a8 8 0 1 0 0.01 0 M12 10a2 2 0 1 0 0.01 0",
 };
 
-// Mobile: Zeile antippen klappt die Detailfläche darunter auf (max. eine gleichzeitig) - ersetzt das
-// bisherige native <details> pro Zeile, weil ExerciseDetail auch Cross-Navigation ("Ähnliche Übungen")
-// zu einer ANDEREN Zeile braucht, was mit unabhängigen <details>-Elementen nicht sauber ginge.
+// Mobile: Zeile antippen klappt die Detailfläche darunter auf (max. eine gleichzeitig) - kein
+// natives <details> pro Zeile, weil ExerciseDetail auch Cross-Navigation ("Ähnliche Übungen") zu
+// einer ANDEREN Zeile braucht, was mit unabhängigen <details>-Elementen nicht sauber ginge.
 const mobileExpandedId = ref(null);
 function toggleMobile(id) {
   mobileExpandedId.value = mobileExpandedId.value === id ? null : id;
@@ -317,8 +317,10 @@ const desktopSelected = computed(() => EXERCISES.find((exercise) => exercise.id 
   </div>
 
   <!-- Desktop (>= 900px): Liste als Tabelle + Detail-Panel nebeneinander, wie im Desktop-Mockup.
-       exercise-library-desktop markiert main für den Breakout aus der 720px-Lesespalte unten. -->
-  <div class="desktop-only exercise-library-desktop">
+       exercise-library-desktop markiert main für den Breakout aus der 720px-Lesespalte unten.
+       v-if statt nur den tbody leer zu lassen, damit der EmptyState-Block unten die Tabelle (inkl.
+       Header-Zeile) ersetzt statt darunter zu erscheinen. -->
+  <div v-if="filtered.length > 0" class="desktop-only exercise-library-desktop">
     <p class="desktop__count">{{ $t("library.resultsCount", { count: filtered.length }) }}</p>
     <div class="desktop__layout">
       <Card class="desktop__table-wrap">

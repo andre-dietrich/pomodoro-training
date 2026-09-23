@@ -14,6 +14,7 @@ import { useTrainingLogStore } from "../../stores/trainingLog.js";
 import { EXERCISES } from "../../data/exercises.js";
 import { getTrainedDaysInWeek, getPersonalRecords } from "../../domain/progress.js";
 import { getDayType } from "../../domain/planGenerator.js";
+import { TRAINING_DAY_TYPES } from "../../domain/athlete/trainingStatus.js";
 import { getDailyAdherenceMap } from "../../domain/calendar.js";
 import { startOfWeek } from "../../domain/date.js";
 import { formatDate, formatKg, formatDelta, formatPercent } from "@/lib/format.js";
@@ -30,9 +31,6 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Skeleton } from "@/components/ui/skeleton";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-// §35.3: reguläre Trainingssessions (wie trainingStatus.js) - Kalibrierung/Benchmark zählen nicht
-// als "Einheit" für die Trainingsalter-Sublabel.
-const TRAINING_DAY_TYPES = ["A", "B", "deload"];
 
 const { t, locale } = useI18n();
 const athleteStore = useAthleteStore();

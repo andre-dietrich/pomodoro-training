@@ -18,9 +18,13 @@ export function formatSeconds(totalSeconds) {
 // wendet die Tagesform-Anpassung stattdessen selbst über `applyReadiness` an (das deckt auch den
 // Sätze-/RIR-Teil ab) - `readiness` hier ist nur für direkte Aufrufer außerhalb von
 // `prescribeSession` gedacht. Nie beides gleichzeitig verwenden, sonst würde LOW doppelt gezählt.
+// §25/§105: 180s ist zugleich die längste reguläre Pause (intermediate/advanced) und der Cap für
+// die Tagesform-LOW-Verlängerung, hier wie in domain/athlete/readiness.js.
+export const MAX_REST_SECONDS = 180;
+
 const REST_SECONDS_BASE = 150;
 const REST_SECONDS_SHORT = 120; // untrained/novice
-const REST_SECONDS_LONG = 180; // intermediate/advanced, auch der Cap für Tagesform LOW
+const REST_SECONDS_LONG = MAX_REST_SECONDS; // intermediate/advanced
 const REST_SECONDS_ACCESSORY = 90;
 const READINESS_LOW_INCREASE = 30;
 
