@@ -95,7 +95,6 @@
   },
   "training": {
     "noBlockDue": "Aktuell kein Block fällig.",
-    "blockProgress": "Mikro-Workout {n} von {total}",
     "load": "Gewicht je Hantel (kg)",
     "loadAdded": "Zusatzgewicht (kg)",
     "reps": "Wiederholungen",
@@ -132,15 +131,16 @@
     "repsProgress": "Noch {remaining} Wdh bis zum oberen Ende des Zielbereichs.",
     "repsProgressReady": "Oberes Ende erreicht — zweimal in Folge, dann geht's eine Stufe hoch.",
     "rampup": {
-      "label": "Aufwärmsatz {number}/{total}",
-      "loadReps": "{load} kg × {reps} Wdh.",
+      "label": "Aufwärmsatz {number} von {total}",
+      "loadReps": "{load} × {reps}",
       "prepReps": "{prep}: {reps} Wdh.",
       "targetLightReps": "{exercise} (leicht): {reps} Wdh.",
       "prep": {
         "airSquat": "Freie Kniebeugen",
         "scapularPullUp": "Scapular Pull-ups",
         "lightPrep": "Lockere Vorbereitung"
-      }
+      },
+      "done": "Erledigt"
     },
     "warmup": {
       "tier": {
@@ -159,20 +159,21 @@
         "readinessLow": "Tagesform niedrig",
         "painRecent": "Kürzlich Schmerz",
         "deload": "Deload"
-      }
+      },
+      "skipAll": "Aufwärmen überspringen"
     },
     "done": {
-      "title": "Block abgeschlossen",
-      "comparison": "Letzte Session: {previous} kg → Heute: {current} kg ({sign}{delta} kg)",
-      "newRecord": "Neuer Bestwert: {load} kg × {reps} Wdh",
-      "newRecordReps": "Neuer Bestwert: {reps} Wdh",
-      "nextLoad": "Nächstes Mal: {load} kg",
-      "TRAINING": "Weiter so, bleib im Zielbereich.",
-      "progressionPending": "Starke Einheit! Noch eine wie diese, dann wird das Gewicht erhöht.",
-      "READY_TO_PROGRESS": "Stark! Nächstes Mal eine Stufe schwerer.",
-      "LOAD_REDUCTION_RECOMMENDED": "Die Last war zu hoch — nächstes Mal etwas leichter.",
-      "PAUSED_PAIN": "Schmerzen erkannt — diese Übung bitte pausieren und ggf. ärztlich abklären.",
-      "back": "Zurück zu Heute"
+      "title": "Einheit abgeschlossen",
+      "comparison": "Letztes Mal {previous} → heute {current} ({delta})",
+      "newRecord": "Neuer Bestwert",
+      "newRecordReps": "{reps} Wdh",
+      "back": "Zurück zu Heute",
+      "newRecordLoad": "{load} × {reps} Wdh",
+      "recordDetail": "Neuer Bestwert: {record}",
+      "resultLoad": "{load} × {reps}",
+      "resultReps": "{reps} Wdh",
+      "nextTime": "Nächstes Mal",
+      "details": "Details"
     },
     "setOf": "Satz {number} von {total}",
     "setTarget": "Ziel {min}–{max} · RIR {rir}",
@@ -191,6 +192,23 @@
       "nextSet": "Nächster Satz · {target}",
       "plus30": "+30 s",
       "skip": "Überspringen"
+    },
+    "unitOf": "Einheit {n} von {total}",
+    "execution": "Ausführung",
+    "loadTimesRange": "{load} × {min}–{max}",
+    "repsRange": "{min}–{max} Wdh",
+    "status": {
+      "TRAINING": "Gut gemacht — bleib in diesem Bereich.",
+      "progressionPending": "Starke Einheit. Noch einmal so, dann geht's eine Stufe hoch.",
+      "READY_TO_PROGRESS": "Nächstes Mal eine Stufe schwerer.",
+      "LOAD_REDUCTION_RECOMMENDED": "Das war zu schwer — nächstes Mal etwas leichter.",
+      "PAUSED_PAIN": "Wegen Schmerzen pausiert. Bitte abklären lassen."
+    },
+    "leave": {
+      "title": "Einheit abbrechen?",
+      "body": "Gespeicherte Sätze bleiben erhalten.",
+      "confirm": "Einheit abbrechen",
+      "cancel": "Weiter trainieren"
     }
   },
   "calendar": {

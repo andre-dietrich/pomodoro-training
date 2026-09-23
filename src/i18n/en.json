@@ -95,7 +95,6 @@
   },
   "training": {
     "noBlockDue": "No block due right now.",
-    "blockProgress": "Micro-workout {n} of {total}",
     "load": "Weight per dumbbell (kg)",
     "loadAdded": "Added weight (kg)",
     "reps": "Repetitions",
@@ -132,15 +131,16 @@
     "repsProgress": "{remaining} more reps to the top of the target range.",
     "repsProgressReady": "Top of the range — twice in a row and you move up a step.",
     "rampup": {
-      "label": "Ramp-up set {number}/{total}",
-      "loadReps": "{load} kg × {reps} reps",
+      "label": "Warm-up set {number} of {total}",
+      "loadReps": "{load} × {reps}",
       "prepReps": "{prep}: {reps} reps",
       "targetLightReps": "{exercise} (light): {reps} reps",
       "prep": {
         "airSquat": "Bodyweight squats",
         "scapularPullUp": "Scapular pull-ups",
         "lightPrep": "Light prep reps"
-      }
+      },
+      "done": "Done"
     },
     "warmup": {
       "tier": {
@@ -159,20 +159,21 @@
         "readinessLow": "Low readiness",
         "painRecent": "Recent pain",
         "deload": "Deload"
-      }
+      },
+      "skipAll": "Skip warm-up"
     },
     "done": {
-      "title": "Block complete",
-      "comparison": "Last session: {previous} kg → Today: {current} kg ({sign}{delta} kg)",
-      "newRecord": "New record: {load} kg × {reps} reps",
-      "newRecordReps": "New record: {reps} reps",
-      "nextLoad": "Next time: {load} kg",
-      "TRAINING": "Keep going, stay in the target range.",
-      "progressionPending": "Strong session! One more like this and the weight goes up.",
-      "READY_TO_PROGRESS": "Great! Go one step heavier next time.",
-      "LOAD_REDUCTION_RECOMMENDED": "The load was too heavy — go a bit lighter next time.",
-      "PAUSED_PAIN": "Pain detected — please pause this exercise and get it checked if needed.",
-      "back": "Back to Today"
+      "title": "Unit complete",
+      "comparison": "Last time {previous} → today {current} ({delta})",
+      "newRecord": "New personal best",
+      "newRecordReps": "{reps} reps",
+      "back": "Back to Today",
+      "newRecordLoad": "{load} × {reps} reps",
+      "recordDetail": "New personal best: {record}",
+      "resultLoad": "{load} × {reps}",
+      "resultReps": "{reps} reps",
+      "nextTime": "Next time",
+      "details": "Details"
     },
     "setOf": "Set {number} of {total}",
     "setTarget": "Target {min}–{max} · RIR {rir}",
@@ -191,6 +192,23 @@
       "nextSet": "Next set · {target}",
       "plus30": "+30 s",
       "skip": "Skip"
+    },
+    "unitOf": "Unit {n} of {total}",
+    "execution": "Execution",
+    "loadTimesRange": "{load} × {min}–{max}",
+    "repsRange": "{min}–{max} reps",
+    "status": {
+      "TRAINING": "Well done — stay in this range.",
+      "progressionPending": "Strong unit. Once more like this and you move up a step.",
+      "READY_TO_PROGRESS": "Next time one step heavier.",
+      "LOAD_REDUCTION_RECOMMENDED": "That was too heavy — go a little lighter next time.",
+      "PAUSED_PAIN": "Paused because of pain. Please get it checked."
+    },
+    "leave": {
+      "title": "Cancel this unit?",
+      "body": "Sets you already saved are kept.",
+      "confirm": "Cancel unit",
+      "cancel": "Keep training"
     }
   },
   "calendar": {

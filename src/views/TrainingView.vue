@@ -1,12 +1,13 @@
 <script setup>
 import { ref, computed, onMounted } from "vue";
 import { useI18n } from "vue-i18n";
-import { useRoute, useRouter } from "vue-router";
+import { useRoute, useRouter, onBeforeRouteLeave } from "vue-router";
 import { EXERCISES } from "../data/exercises.js";
 import { useEquipmentStore } from "../stores/equipment.js";
 import { usePlanStore } from "../stores/plan.js";
 import { useTrainingLogStore } from "../stores/trainingLog.js";
 import { useAthleteStore } from "../stores/athlete.js";
+import { useGamificationStore } from "../stores/gamification.js";
 import { getDayType, getTargetForExercise, BASE_SETS_PER_BLOCK } from "../domain/planGenerator.js";
 import { prescribeSession } from "../domain/athlete/prescribeSession.js";
 import { getRecommendedLoad, groupSetLogsIntoExposures, resolveStartingLoadKg } from "../domain/loadRecommendation.js";
@@ -20,27 +21,42 @@ import {
   getE1RMTrendPoints,
   getExerciseTrendSlopePerWeek,
   getPersonalRecords,
-  getCurrentStreakDays,
 } from "../domain/progress.js";
-import { calculatePointsForSet } from "../domain/gamification.js";
 import { trendConfidence } from "../domain/metrics.js";
+import { formatKg, formatDelta } from "@/lib/format.js";
 import RestTimer from "../components/training/RestTimer.vue";
 import SetLogger from "../components/training/SetLogger.vue";
+import ExerciseSheet from "../components/training/ExerciseSheet.vue";
 import LoadingSpinner from "../components/LoadingSpinner.vue";
-import ExerciseSteps from "../components/ExerciseSteps.vue";
-import PointsToast from "../components/gamification/PointsToast.vue";
+import BlockDots from "../components/BlockDots.vue";
+import EmptyState from "../components/EmptyState.vue";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
 import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
-import { Dumbbell, CircleCheck, TriangleAlert } from "@lucide/vue";
+import { Collapsible, CollapsibleTrigger, CollapsibleContent } from "@/components/ui/collapsible";
+import {
+  AlertDialog,
+  AlertDialogContent,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogCancel,
+  AlertDialogAction,
+} from "@/components/ui/alert-dialog";
+import { useToast } from "@/components/ui/toast";
+import { BookOpen, CircleCheck, TriangleAlert, Info, Trophy, ChevronDown, Dumbbell } from "@lucide/vue";
 
-const { t } = useI18n();
+const { t, locale } = useI18n();
 const route = useRoute();
 const router = useRouter();
 const equipmentStore = useEquipmentStore();
 const planStore = usePlanStore();
 const trainingLog = useTrainingLogStore();
 const athleteStore = useAthleteStore();
+const gamificationStore = useGamificationStore();
+const { toast } = useToast();
 
 const exerciseId = ref(route.query.exercise ?? null);
 const exercise = computed(() => EXERCISES.find((e) => e.id === exerciseId.value));
@@ -67,8 +83,10 @@ const warmupReasons = ref([]);
 // §17 design proposal: concrete next-time weight shown on the done screen, null for
 // bodyweight exercises with no load field (mirrors recommendedLoadKg in TodayView.vue).
 const nextRecommendedLoad = ref(null);
-// §10 design proposal: first exposure to this variation (no prior SetLog for it) is shown expanded.
+// §10 design proposal: first exposure to this variation (no prior SetLog for it) - the
+// ExerciseSheet opens once by itself (spec §3.1).
 const firstExposure = ref(false);
+const exerciseSheetOpen = ref(false);
 // True when recommendedLoad is a guessed fallback (no load history at all for this exercise),
 // not a value derived from the user's own past sets — surfaced so the user knows to adjust it.
 const isEstimatedLoad = ref(false);
@@ -77,7 +95,7 @@ const isEstimatedLoad = ref(false);
 // generic TRAINING text.
 const progressionPending = ref(false);
 // Vergleichs-Logging (Redesign-Plan Batch 2): letzte Leistung + e1RM-Verlauf für SetLogger's
-// "Letztes Mal"-Zeile/Delta-Chip/Sparkline, rein kosmetisch - siehe SetLogger.vue.
+// "Letztes Mal"-Zeile/Sparkline, rein kosmetisch - siehe SetLogger.vue.
 const previousSet = ref(null); // { load, reps, rir } | null
 const trendPoints = ref([]);
 // Nach finish() neu berechnet (schließt die gerade geloggten Sätze mit ein) für den Done-Screen.
@@ -88,12 +106,6 @@ const deloadReason = ref(null); // "FATIGUE" | "JOINT_PAIN" | null
 // §65/§66/§68: neuer PR nur bei gültigen (Technik/Schmerz) Sätzen dieser regulären Trainingseinheit,
 // nie gleichzeitig mit Lastreduktion/Schmerz-Pause. { load, reps } | { load: null, reps } | null.
 const newRecordSet = ref(null);
-// Mockup-Brief 2026-08-28, Finaler Batch-1-Umsetzungsplan Punkt 8: Punkte-Toast pro Satz, nur bei
-// points > 0 (Pain>=5 nullt calculatePointsForSet - dann bleibt exklusiv die bestehende
-// Pain-Stop-Alert sichtbar, siehe Auflösung der offenen Fragen Punkt 4).
-const pointsToastVisible = ref(false);
-const pointsToastPoints = ref(0);
-const pointsToastStreakDays = ref(0);
 // §63/§78: current rung of the bodyweight difficulty ladder for this session - defaults to the
 // sole variation for "load" exercises, resolved/possibly bumped in onMounted for bodyweight_ladder.
 const currentVariation = ref(null);
@@ -109,18 +121,25 @@ const saving = ref(false);
 // Task 3 fix round 1: user-facing message when startSession/logSet rejects - cleared on the next
 // successful save, left in place (with phase unchanged) so the user can just retry.
 const saveError = ref(null);
+// §103/§105: the (possibly ramp/readiness-adjusted) display prescription - reactive because the
+// set header and the rest screen's "next set" line render from it.
+const target = ref(null); // { repRange, rirRange }
+const setsPerBlock = ref(BASE_SETS_PER_BLOCK);
+// Spec §4.2 leave-confirm: set once the user confirmed the AlertDialog, so the retried navigation
+// passes the route guard below.
+const leaveDialogOpen = ref(false);
+let leaveConfirmed = false;
+let pendingLeavePath = null;
 
 let dayType = null;
-let target = null;
 // §105 Punkt 4: die reinen Basis-Bewertungsregeln (aus getTargetForExercise, NIE aus `target`/
-// prescribeSession's display) - für die Lastempfehlung, evaluateExercise/finish() und die
-// Punkteberechnung im gesamten Verlauf dieser Einheit dieselbe Referenz.
+// prescribeSession's display) - für die Lastempfehlung und evaluateExercise/finish() im gesamten
+// Verlauf dieser Einheit dieselbe Referenz.
 let targetRules = null;
 let recommendedLoad = null;
 let existingSetLogs = [];
 let nonDeloadSetLogs = [];
 let allSetLogs = [];
-let setsPerBlock = BASE_SETS_PER_BLOCK;
 let deloadActive = false;
 // Task 3: session is started lazily on the first saved set (not upfront in onMounted), so a set
 // is never lost if the app closes before any set is recorded. `newLogs` collects the store's
@@ -146,10 +165,54 @@ const prescriptionWhyText = computed(() => {
   return t("training.prescriptionWhy", { reasons: prescriptionReasons.value.map((key) => t(key)).join(" · ") });
 });
 
+// Spec §4.2: the estimated-load and max-difficulty hints are merged into ONE info Alert.
+const hintTexts = computed(() => {
+  const hints = [];
+  if (isEstimatedLoad.value) hints.push(t("training.estimatedLoadHint"));
+  if (maxDifficultyReached.value) hints.push(t("training.maxDifficultyReached"));
+  return hints;
+});
+
+const variationName = computed(() => {
+  if (!exercise.value || exercise.value.variations.length <= 1) return null;
+  const key = currentVariation.value?.nameKey;
+  return key ? t(key) : null;
+});
+
 // Mockup-Brief 2026-08-28, Designer-Vorschlag Batch 1 Abschnitt 5: Datenquelle planStore.blocks
-// (reine Anzeige, keine neue Logik) - Index des aktuell aktiven Blocks für "Mikro-Workout n von total".
+// (reine Anzeige, keine neue Logik) - Index des aktuell aktiven Blocks für "Einheit n von N".
 const blockIndex = computed(() => planStore.blocks.findIndex((b) => b.exercise_id === exerciseId.value));
 const totalBlocks = computed(() => planStore.blocks.length);
+
+// The load the next working set starts from: whatever the user actually lifted last set (they may
+// have adjusted the recommendation), else the recommendation itself.
+const currentLoad = computed(() => {
+  if (!showLoadField.value) return null;
+  return recordedSets.value.at(-1)?.load ?? recommendedLoad;
+});
+
+const rampUpValueText = computed(() => {
+  const step = rampUpSets.value[rampUpIndex.value];
+  if (!step || !exercise.value) return "";
+  if (step.kind === "percentLoad") {
+    return t("training.rampup.loadReps", { load: formatKg(step.loadKg, locale.value), reps: step.reps });
+  }
+  if (step.kind === "prep") {
+    return t("training.rampup.prepReps", { prep: t(`training.rampup.prep.${step.prepKey}`), reps: step.reps });
+  }
+  return t("training.rampup.targetLightReps", { exercise: t(`exercises.${exercise.value.id}.name`), reps: step.reps });
+});
+
+const nextSetText = computed(() => {
+  if (!target.value) return null;
+  const [min, max] = target.value.repRange;
+  const load = currentLoad.value;
+  const targetText =
+    load != null
+      ? t("training.loadTimesRange", { load: formatKg(load, locale.value), min, max })
+      : t("training.repsRange", { min, max });
+  return t("training.rest.nextSet", { target: targetText });
+});
 
 onMounted(async () => {
   try {
@@ -308,8 +371,8 @@ onMounted(async () => {
       loadStatus,
       lastExposureStatus,
     });
-    target = { repRange: prescription.display.repRange, rirRange: prescription.display.rirRange };
-    setsPerBlock = prescription.display.sets;
+    target.value = { repRange: prescription.display.repRange, rirRange: prescription.display.rirRange };
+    setsPerBlock.value = prescription.display.sets;
     restSeconds.value = prescription.display.restSeconds;
     prescriptionReasons.value = prescription.reasons;
 
@@ -361,6 +424,9 @@ onMounted(async () => {
     if (rampUpSets.value.length > 0) {
       phase.value = "rampup";
     }
+    // §10 design proposal / spec §3.1: the execution guide opens once by itself on the first
+    // exposure of this variation, afterwards only via the "Ausführung" button.
+    if (firstExposure.value) exerciseSheetOpen.value = true;
   } finally {
     loading.value = false;
   }
@@ -372,6 +438,11 @@ function nextRampUp() {
   } else {
     phase.value = "set";
   }
+}
+
+// Spec §4.2: "Aufwärmen überspringen" skips ALL remaining ramp-up sets at once.
+function skipWarmup() {
+  phase.value = "set";
 }
 
 async function onSetSaved({ load, reps, rir, technique, pain }) {
@@ -399,9 +470,9 @@ async function onSetSaved({ load, reps, rir, technique, pain }) {
           exercise_id: exercise.value.id,
           day_type: deloadActive ? "deload" : dayType,
           prescription: {
-            sets: setsPerBlock,
-            repRange: target.repRange,
-            rirRange: target.rirRange,
+            sets: setsPerBlock.value,
+            repRange: target.value.repRange,
+            rirRange: target.value.rirRange,
             restSeconds: restSeconds.value,
             warmupTier: warmupTier.value,
             // §103/§105: Warm-up-Begründung (§104) + prescribeSession's eigene Gründe (Rampe/
@@ -416,7 +487,9 @@ async function onSetSaved({ load, reps, rir, technique, pain }) {
         exercise_id: exercise.value.id,
         variation_id: currentVariation.value.id,
         load_each_kg: load ?? null,
-        total_external_load_kg: load != null ? load * 2 : null,
+        // Task 8 ruling: only "external_each_hand" (one dumbbell per hand) doubles the per-hand load;
+        // external_total/bodyweight_plus_load already enter the total as-is.
+        total_external_load_kg: load != null ? load * (exercise.value.load_mode === "external_each_hand" ? 2 : 1) : null,
         reps,
         rir,
         technique_score: technique,
@@ -435,25 +508,9 @@ async function onSetSaved({ load, reps, rir, technique, pain }) {
     newLogs.push(log);
     recordedSets.value.push({ load, reps, rir, technique, pain });
 
-    // §105 Punkt 4: Punkte werden gegen die Basis-Bewertungsregeln berechnet, nicht gegen die evtl.
-    // rampen-/tagesform-angepasste Anzeige-Vorgabe (`target`) - sonst würde z.B. Tagesform LOW's
-    // RIR+1 eine normale Leistung fälschlich großzügiger bewerten (§105).
-    const points = calculatePointsForSet(
-      { reps, rir, technique, pain },
-      targetRules,
-      { setIndex: currentSetNumber.value - 1, plannedSets: setsPerBlock },
-    );
-    if (points > 0) {
-      // §98/Redesign-Plan Batch 3: the just-saved set is already in trainingLog.setLogs (persisted
-      // above), so the streak calculation reads the store's array directly instead of a synthetic entry.
-      pointsToastPoints.value = points;
-      pointsToastStreakDays.value = getCurrentStreakDays(trainingLog.setLogs, new Date());
-      pointsToastVisible.value = true;
-    }
-
     // §56: severe pain (Pain>=5) stops the exercise immediately, no further sets/rest - same as
     // reaching the last planned set, both end the exposure via finish().
-    const isLastSet = currentSetNumber.value >= setsPerBlock;
+    const isLastSet = currentSetNumber.value >= setsPerBlock.value;
     if (pain === "severe" || isLastSet) {
       try {
         await finish();
@@ -525,6 +582,11 @@ async function finish() {
       if (repsRecordSet) newRecordSet.value = { load: null, reps: repsRecordSet.reps };
     }
   }
+  // Spec §4.2: the PR moment is celebrated exactly once, here on the done screen (gold badge +
+  // this toast + a few confetti pieces) - never per set.
+  if (newRecordSet.value) {
+    toast({ title: t("training.done.newRecord"), description: newRecordText.value, variant: "success" });
+  }
 
   // §17 design proposal: same getRecommendedLoad call as onMounted, but seeded with this
   // session's own logs/load so the done screen can show the concrete next weight instead of
@@ -547,26 +609,76 @@ async function finish() {
   }
 
   phase.value = "done";
+
+  // Spec §4.2: XP are awarded at the end of a unit (weekly dedup lives in the store), never on
+  // MoreView mount. A failure here must not take the done screen down with it.
+  try {
+    await gamificationStore.awardPendingXp({ now: new Date() });
+  } catch (err) {
+    console.error("Failed to award XP", err);
+  }
 }
 
 function backToToday() {
   router.push("/");
 }
 
-function dismissPointsToast() {
-  pointsToastVisible.value = false;
+// Spec §4.2 / Task 23 ruling: FlowLayout's close button just navigates to "/" - this guard intercepts
+// any navigation away while a unit is half-done (sets saved, not finished) and asks first. Saved sets
+// stay persisted either way (Task 3 per-set persistence); the session simply remains incomplete.
+onBeforeRouteLeave((to) => {
+  if (leaveConfirmed || recordedSets.value.length === 0 || phase.value === "done") return true;
+  pendingLeavePath = to.fullPath;
+  leaveDialogOpen.value = true;
+  return false;
+});
+
+function confirmLeave() {
+  leaveConfirmed = true;
+  leaveDialogOpen.value = false;
+  router.push(pendingLeavePath ?? "/");
 }
+
+const newRecordText = computed(() => {
+  if (!newRecordSet.value) return null;
+  return newRecordSet.value.load != null
+    ? t("training.done.newRecordLoad", { load: formatKg(newRecordSet.value.load, locale.value), reps: newRecordSet.value.reps })
+    : t("training.done.newRecordReps", { reps: newRecordSet.value.reps });
+});
+
+// Spec §4.2 done: today's result is the dominant element - "20 kg × 10, 9" (same load throughout),
+// "20 kg × 10, 22 kg × 9" (load changed between sets) or "10, 9 Wdh" (no load).
+const resultText = computed(() => {
+  const sets = recordedSets.value;
+  if (sets.length === 0) return "";
+  const repsList = sets.map((s) => s.reps).join(", ");
+  if (sets.every((s) => s.load == null)) return t("training.done.resultReps", { reps: repsList });
+  const firstLoad = sets[0].load;
+  if (sets.every((s) => s.load === firstLoad)) {
+    return t("training.done.resultLoad", { load: formatKg(firstLoad, locale.value), reps: repsList });
+  }
+  return sets
+    .map((s) =>
+      s.load != null
+        ? t("training.done.resultLoad", { load: formatKg(s.load, locale.value), reps: s.reps })
+        : t("training.done.resultReps", { reps: s.reps }),
+    )
+    .join(", ");
+});
+
+const statusText = computed(() => {
+  if (progressionPending.value) return t("training.status.progressionPending");
+  return finalStatus.value ? t(`training.status.${finalStatus.value}`) : null;
+});
 
 const comparisonText = computed(() => {
   const previous = previousSet.value?.load;
   const current = recordedSets.value.at(-1)?.load;
   if (previous == null || current == null) return null;
-  const delta = current - previous;
   return t("training.done.comparison", {
-    previous,
-    current,
-    sign: delta >= 0 ? "+" : "",
-    delta: delta.toFixed(1),
+    previous: formatKg(previous, locale.value),
+    current: formatKg(current, locale.value),
+    delta: formatDelta(current - previous, locale.value, "kg"),
   });
 });
 
@@ -592,109 +704,69 @@ const deloadReasonKey = computed(() => {
 // §55: ein flacher/negativer Trend während einer aktiven Deload-Phase ist planmäßig - dieselbe
 // Deload-Erklärung wie in TodayView statt einer isoliert wirkenden Minus-Zahl (Redesign-Plan Batch 2).
 const showTrendInDeloadAdvisory = computed(() => deloadActive && doneTrendSlope.value != null && doneTrendSlope.value <= 0);
+
+const CONFETTI_PIECES = 10;
 </script>
 
 <template>
-  <PointsToast
-    :show="pointsToastVisible"
-    :points="pointsToastPoints"
-    :streak-days="pointsToastStreakDays"
-    @dismiss="dismissPointsToast"
-  />
-
-  <h1>{{ $t("nav.training") }}</h1>
-
   <LoadingSpinner v-if="loading" />
 
-  <template v-if="!loading && exercise">
-    <!-- Mockup-Brief 2026-08-28, Designer-Vorschlag Batch 1 Abschnitt 5: reine Anzeige aus
-         planStore.blocks/nextBlock, keine neue Datenquelle. -->
-    <div v-if="blockIndex !== -1" class="block-progress">
-      <p class="block-progress__label">
-        <Dumbbell class="block-progress__icon" aria-hidden="true" />
-        {{ $t("training.blockProgress", { n: blockIndex + 1, total: totalBlocks }) }}
-      </p>
-      <div class="block-progress__dots">
-        <span
-          v-for="(block, i) in planStore.blocks"
-          :key="block.exercise_id + i"
-          class="block-progress__dot"
-          :class="{
-            'block-progress__dot--done': i < blockIndex,
-            'block-progress__dot--current': i === blockIndex,
-          }"
-        />
+  <div v-else-if="exercise" class="flex flex-col gap-5">
+    <!-- Spec §4.2 top bar (below FlowLayout's close button): unit progress + execution guide. -->
+    <div class="flex items-center justify-between gap-3">
+      <div v-if="blockIndex !== -1" class="flex flex-col gap-1.5">
+        <p class="text-sm font-medium">{{ $t("training.unitOf", { n: blockIndex + 1, total: totalBlocks }) }}</p>
+        <BlockDots :total="totalBlocks" :current="phase === 'done' ? blockIndex + 1 : blockIndex" />
       </div>
+      <span v-else />
+      <Button type="button" variant="ghost" size="sm" @click="exerciseSheetOpen = true">
+        <BookOpen class="h-4 w-4" aria-hidden="true" />
+        {{ $t("training.execution") }}
+      </Button>
     </div>
 
-    <h2>{{ $t(`exercises.${exercise.id}.name`) }}</h2>
+    <div class="flex flex-col items-start gap-1.5">
+      <h1 class="text-lg font-semibold leading-tight">{{ $t(`exercises.${exercise.id}.name`) }}</h1>
+      <Badge v-if="variationName" variant="secondary">{{ variationName }}</Badge>
+      <!-- §103/§105: nur sichtbar, wenn prescribeSession Rampe/Tagesform/Deload/Blockade angewendet hat. -->
+      <p v-if="prescriptionWhyText && (phase === 'rampup' || phase === 'set')" class="text-sm text-muted-foreground">
+        {{ prescriptionWhyText }}
+      </p>
+    </div>
 
-    <!-- §103/§105: nur sichtbar, wenn prescribeSession Rampe/Tagesform/Deload/Blockade angewendet
-         hat - prescriptionReasons ist sonst ein leeres Array. -->
-    <p
-      v-if="prescriptionWhyText && (phase === 'rampup' || phase === 'set')"
-      class="prescription-why"
-    >
-      {{ prescriptionWhyText }}
-    </p>
-
-    <ExerciseSteps
-      v-if="phase === 'rampup' || phase === 'set'"
-      :exercise="exercise"
-      :open="firstExposure"
-      :variation="exercise.variations.length > 1 ? currentVariation : null"
-    />
-
-    <p v-if="isEstimatedLoad && (phase === 'rampup' || phase === 'set')" class="estimated-load-hint">
-      {{ $t("training.estimatedLoadHint") }}
-    </p>
-
-    <p v-if="maxDifficultyReached && (phase === 'rampup' || phase === 'set')" class="estimated-load-hint">
-      {{ $t("training.maxDifficultyReached") }}
-    </p>
+    <Alert v-if="hintTexts.length > 0 && (phase === 'rampup' || phase === 'set')" variant="info">
+      <template #icon><Info /></template>
+      <AlertDescription>
+        <p v-for="hint in hintTexts" :key="hint">{{ hint }}</p>
+      </AlertDescription>
+    </Alert>
 
     <template v-if="phase === 'rampup'">
-      <Card class="rampup-card">
-        <span class="rampup-card__label">
-          {{ $t("training.rampup.label", { number: rampUpIndex + 1, total: rampUpSets.length }) }}
-          <template v-if="warmupTier">
-            · {{ $t(`training.warmup.tier.${warmupTier.toLowerCase()}`) }}
-          </template>
-        </span>
-        <span class="rampup-card__value">
-          <template v-if="rampUpSets[rampUpIndex].kind === 'percentLoad'">
-            {{ $t("training.rampup.loadReps", { load: rampUpSets[rampUpIndex].loadKg, reps: rampUpSets[rampUpIndex].reps }) }}
-          </template>
-          <template v-else-if="rampUpSets[rampUpIndex].kind === 'prep'">
-            {{
-              $t("training.rampup.prepReps", {
-                prep: $t(`training.rampup.prep.${rampUpSets[rampUpIndex].prepKey}`),
-                reps: rampUpSets[rampUpIndex].reps,
-              })
-            }}
-          </template>
-          <template v-else>
-            {{
-              $t("training.rampup.targetLightReps", {
-                exercise: $t(`exercises.${exercise.id}.name`),
-                reps: rampUpSets[rampUpIndex].reps,
-              })
-            }}
-          </template>
-        </span>
-        <span v-if="warmupReasons.length > 0" class="rampup-card__why">
-          {{ $t("training.warmup.why", { reasons: warmupReasons.map((key) => $t(key)).join(", ") }) }}
-        </span>
+      <Card>
+        <CardContent class="flex flex-col gap-3 p-5">
+          <p class="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+            {{ $t("training.rampup.label", { number: rampUpIndex + 1, total: rampUpSets.length }) }}
+            <template v-if="warmupTier"> · {{ $t(`training.warmup.tier.${warmupTier.toLowerCase()}`) }}</template>
+          </p>
+          <p class="metric-value text-xl">{{ rampUpValueText }}</p>
+          <p v-if="warmupReasons.length > 0" class="text-sm text-muted-foreground">
+            {{ $t("training.warmup.why", { reasons: warmupReasons.map((key) => $t(key)).join(", ") }) }}
+          </p>
+          <Button type="button" size="lg" class="mt-2 w-full" @click="nextRampUp">{{ $t("training.rampup.done") }}</Button>
+          <Button type="button" variant="ghost" class="w-full" @click="skipWarmup">{{ $t("training.warmup.skipAll") }}</Button>
+        </CardContent>
       </Card>
-      <Button type="button" class="mt-4" @click="nextRampUp">{{ $t("training.continue") }}</Button>
     </template>
 
     <template v-else-if="phase === 'set'">
       <SetLogger
         :key="currentSetNumber"
         :set-number="currentSetNumber"
-        :recommended-load="showLoadField ? recommendedLoad : null"
+        :total-sets="setsPerBlock"
+        :recommended-load="currentLoad"
+        :show-load="showLoadField"
         :load-label-key="loadLabelKey"
+        :equipment="equipmentStore.data?.dumbbells ?? null"
         :target-reps="target.repRange"
         :target-rir="target.rirRange"
         :previous-set="previousSet"
@@ -702,165 +774,133 @@ const showTrendInDeloadAdvisory = computed(() => deloadActive && doneTrendSlope.
         :saving="saving"
         @save="onSetSaved"
       />
-      <p v-if="saveError" class="save-error">{{ saveError }}</p>
+      <p v-if="saveError" class="text-sm text-[var(--color-danger)]" role="alert">{{ saveError }}</p>
     </template>
 
     <template v-else-if="phase === 'rest'">
-      <p>{{ $t("training.rest") }}</p>
-      <RestTimer :seconds="restSeconds" @done="afterRest" />
-      <Button type="button" class="mt-4" @click="afterRest">{{ $t("training.continue") }}</Button>
+      <p class="text-center text-xs font-medium uppercase tracking-wide text-muted-foreground">
+        {{ $t("training.rest.title") }}
+      </p>
+      <RestTimer :seconds="restSeconds" :next-set-text="nextSetText" @done="afterRest" />
     </template>
 
     <template v-else-if="phase === 'done'">
-      <h3>{{ $t("training.done.title") }}</h3>
+      <div class="relative flex flex-col items-center gap-2 pt-2 text-center">
+        <div v-if="newRecordSet" class="confetti" aria-hidden="true">
+          <span v-for="i in CONFETTI_PIECES" :key="i" class="confetti__piece" :style="{ '--i': i }" />
+        </div>
+        <CircleCheck class="check-pop h-12 w-12 text-[var(--color-success)]" aria-hidden="true" />
+        <h2 class="text-lg font-semibold">{{ $t("training.done.title") }}</h2>
+        <p class="metric-value text-2xl leading-tight">{{ resultText }}</p>
+        <Badge v-if="newRecordSet" variant="gold" class="text-sm">
+          <Trophy class="h-4 w-4" aria-hidden="true" />
+          {{ $t("training.done.newRecord") }}
+        </Badge>
+        <p v-if="statusText" class="text-base">{{ statusText }}</p>
+      </div>
 
-      <p v-if="comparisonText" class="done-comparison metric-value">{{ comparisonText }}</p>
+      <Card v-if="nextRecommendedLoad !== null && finalStatus !== 'PAUSED_PAIN'">
+        <CardContent class="flex items-center justify-between gap-3 p-5">
+          <p class="text-sm text-muted-foreground">{{ $t("training.done.nextTime") }}</p>
+          <p class="metric-value text-lg">{{ formatKg(nextRecommendedLoad, locale) }}</p>
+        </CardContent>
+      </Card>
 
-      <Alert v-if="newRecordSet" variant="success">
-        <template #icon><CircleCheck /></template>
-        <AlertDescription>
-          {{
-            newRecordSet.load != null
-              ? $t("training.done.newRecord", { load: newRecordSet.load, reps: newRecordSet.reps })
-              : $t("training.done.newRecordReps", { reps: newRecordSet.reps })
-          }}
-        </AlertDescription>
-      </Alert>
+      <Collapsible>
+        <CollapsibleTrigger as-child>
+          <Button type="button" variant="ghost" class="done-details-trigger w-full justify-between">
+            {{ $t("training.done.details") }}
+            <ChevronDown class="h-4 w-4 transition-transform" aria-hidden="true" />
+          </Button>
+        </CollapsibleTrigger>
+        <CollapsibleContent class="flex flex-col gap-3 pt-2">
+          <p v-if="newRecordText" class="text-sm">{{ $t("training.done.recordDetail", { record: newRecordText }) }}</p>
+          <p v-if="comparisonText" class="text-sm tabular-nums">{{ comparisonText }}</p>
+          <Alert v-if="showTrendInDeloadAdvisory" variant="warning">
+            <template #icon><TriangleAlert /></template>
+            <AlertTitle>{{ $t("benchmark.deload.title") }}</AlertTitle>
+            <AlertDescription>{{ $t(deloadReasonKey) }}</AlertDescription>
+          </Alert>
+          <p v-else class="text-sm text-muted-foreground">{{ doneTrendText ?? $t("progress.notEnoughData") }}</p>
+        </CollapsibleContent>
+      </Collapsible>
 
-      <Alert v-if="showTrendInDeloadAdvisory" variant="warning">
-        <template #icon><TriangleAlert /></template>
-        <AlertTitle>{{ $t("benchmark.deload.title") }}</AlertTitle>
-        <AlertDescription>{{ $t(deloadReasonKey) }}</AlertDescription>
-      </Alert>
-      <p v-else class="done-trend">{{ doneTrendText ?? $t("progress.notEnoughData") }}</p>
-
-      <p v-if="nextRecommendedLoad !== null" class="done-next-load">
-        {{ $t("training.done.nextLoad", { load: nextRecommendedLoad }) }}
-      </p>
-      <p class="done-status">
-        {{ $t(progressionPending ? "training.done.progressionPending" : `training.done.${finalStatus}`) }}
-      </p>
-      <Button type="button" class="mt-4" @click="backToToday">{{ $t("training.done.back") }}</Button>
+      <Button type="button" size="lg" class="w-full" @click="backToToday">{{ $t("training.done.back") }}</Button>
     </template>
-  </template>
 
-  <template v-else-if="!loading && noBlockDue">
-    <p>{{ $t("training.noBlockDue") }}</p>
-    <Button type="button" class="mt-4" @click="backToToday">{{ $t("training.done.back") }}</Button>
-  </template>
+    <ExerciseSheet v-model:open="exerciseSheetOpen" :exercise="exercise" :variation="currentVariation" />
+
+    <AlertDialog v-model:open="leaveDialogOpen">
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>{{ $t("training.leave.title") }}</AlertDialogTitle>
+          <AlertDialogDescription>{{ $t("training.leave.body") }}</AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>{{ $t("training.leave.cancel") }}</AlertDialogCancel>
+          <AlertDialogAction @click="confirmLeave">{{ $t("training.leave.confirm") }}</AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  </div>
+
+  <EmptyState
+    v-else-if="noBlockDue"
+    :icon="Dumbbell"
+    :title="$t('training.noBlockDue')"
+    :action-label="$t('training.done.back')"
+    @action="backToToday"
+  />
 </template>
 
 <style scoped>
-.block-progress {
-  margin-bottom: var(--space-3);
+.done-details-trigger[data-state="open"] svg {
+  transform: rotate(180deg);
 }
 
-.block-progress__label {
-  display: flex;
-  align-items: center;
-  gap: var(--space-1);
-  margin: 0 0 var(--space-1);
-  font-size: 0.85rem;
-  color: var(--color-text-muted);
+/* Spec §4.2: the only confetti left in the app - a single burst of 10 CSS pieces on a new PR. */
+.confetti {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 0;
+  pointer-events: none;
 }
 
-/* Batch 13 (catchier): gleiches Outline-Icon-Muster wie TodayView.vue's .today-section-title. */
-.block-progress__icon {
-  width: 14px;
-  height: 14px;
-  flex-shrink: 0;
-  color: var(--color-accent);
+.confetti__piece {
+  position: absolute;
+  top: 0;
+  left: calc(50% + (var(--i) - 5.5) * 18px);
+  width: 6px;
+  height: 10px;
+  border-radius: 2px;
+  background: var(--color-gold-border);
+  opacity: 0;
+  animation: confetti-fall 1100ms var(--ease-out) forwards;
+  animation-delay: calc(var(--i) * 40ms);
 }
 
-.block-progress__dots {
-  display: flex;
-  gap: var(--space-1);
-}
-
-.block-progress__dot {
-  width: 8px;
-  height: 8px;
-  border-radius: var(--radius-pill);
-  background: var(--color-border);
-}
-
-.block-progress__dot--done {
+.confetti__piece:nth-child(3n) {
   background: var(--color-accent);
 }
 
-.block-progress__dot--current {
-  background: transparent;
-  border: 2px solid var(--color-accent);
+.confetti__piece:nth-child(3n + 1) {
+  background: var(--color-success);
 }
 
-/* Same muted-caption pattern as .today-last in TodayView.vue. */
-.estimated-load-hint {
-  margin: 0 0 var(--space-2);
-  font-size: 0.85rem;
-  color: var(--color-text-muted);
+@keyframes confetti-fall {
+  0% {
+    opacity: 1;
+    transform: translateY(0) rotate(0deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(120px) rotate(calc(var(--i) * 70deg));
+  }
 }
 
-/* §103/§105: gleiches Muster, eigener Klassenname für die prescribeSession-Begründungszeile. */
-.prescription-why {
-  margin: 0 0 var(--space-2);
-  font-size: 0.85rem;
-  color: var(--color-text-muted);
-}
-
-/* Task 3 fix round 1: startSession/logSet failed - same danger color as Alert's critical
-   variant, but plain text (no banner chrome) since it's shown right under the still-usable
-   SetLogger, not blocking the whole screen. */
-.save-error {
-  margin: var(--space-2) 0 0;
-  font-size: 0.85rem;
-  color: var(--color-danger);
-}
-
-/* Same card pattern as RestTimer (.rest-timer) — reused here instead of a new component. */
-.rampup-card {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  padding: var(--space-3);
-}
-
-.rampup-card__label {
-  color: var(--color-text-muted);
-  font-size: 0.85rem;
-}
-
-.rampup-card__value {
-  font-size: 1.5rem;
-  font-variant-numeric: tabular-nums;
-}
-
-.rampup-card__why {
-  color: var(--color-text-muted);
-  font-size: 0.85rem;
-}
-
-.done-comparison {
-  margin: var(--space-2) 0 0;
-  font-size: 1.15rem;
-}
-
-.done-trend {
-  margin: var(--space-1) 0 0;
-  font-size: 0.85rem;
-  color: var(--color-text-muted);
-}
-
-/* Same "big number, small status" pattern as .today-target__reps/__rir in TodayView.vue. */
-.done-next-load {
-  margin: var(--space-2) 0 0;
-  font-size: 2rem;
-  font-weight: 700;
-  line-height: 1.1;
-}
-
-.done-status {
-  margin: 0;
-  font-size: 0.85rem;
-  color: var(--color-text-muted);
+@media (prefers-reduced-motion: reduce) {
+  .confetti {
+    display: none;
+  }
 }
 </style>

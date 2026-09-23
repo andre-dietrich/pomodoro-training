@@ -62,7 +62,7 @@ const heroImageUrl = computed(() =>
         <AccordionItem value="execution">
           <AccordionTrigger>{{ $t("exerciseSteps.execution") }}</AccordionTrigger>
           <AccordionContent>
-            <ol class="flex list-decimal flex-col gap-1 pl-5 text-sm">
+            <ol class="flex list-decimal flex-col gap-1 pl-6 text-sm">
               <li v-for="step in activeVariation.steps" :key="step.order">{{ $t(step.instructionKey) }}</li>
             </ol>
           </AccordionContent>
@@ -76,7 +76,7 @@ const heroImageUrl = computed(() =>
             </span>
           </AccordionTrigger>
           <AccordionContent>
-            <ol class="flex list-decimal flex-col gap-1 pl-5 text-sm">
+            <ol class="flex list-decimal flex-col gap-1 pl-6 text-sm">
               <li v-for="error in activeVariation.commonErrors" :key="error.order">{{ $t(error.instructionKey) }}</li>
             </ol>
           </AccordionContent>

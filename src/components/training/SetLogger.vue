@@ -255,7 +255,7 @@ const chipClass = cn(badgeVariants({ variant: "outline" }), "min-h-11 gap-1 px-3
       <p v-if="!hasRir" class="-mt-3 text-center text-xs text-muted-foreground">{{ $t("training.rirRequired") }}</p>
 
       <div v-if="lastSetText" class="flex items-center justify-between gap-3">
-        <p class="metric-value text-sm font-normal text-muted-foreground">{{ lastSetText }}</p>
+        <p class="text-sm tabular-nums text-muted-foreground">{{ lastSetText }}</p>
         <LineChart v-if="trendPoints.length > 1" compact highlight-last :points="trendPoints" class="shrink-0" />
       </div>
     </CardContent>
