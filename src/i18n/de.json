@@ -253,7 +253,18 @@
     "finish": "Fertig",
     "stepOf": "Schritt {current} von {total}",
     "comingSoon": "Bald verfügbar",
-    "close": "Schließen"
+    "close": "Schließen",
+    "today": "Heute"
+  },
+  "chart": {
+    "forecast": "Prognose",
+    "points": "{n} Messpunkte",
+    "confidence": {
+      "low": "Sicherheit der Schätzung: niedrig",
+      "medium": "Sicherheit der Schätzung: mittel",
+      "high": "Sicherheit der Schätzung: hoch"
+    },
+    "lowConfidence": "Noch wenig Daten"
   },
   "onboarding": {
     "welcome": "Willkommen bei MicroStrength",

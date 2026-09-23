@@ -253,7 +253,18 @@
     "finish": "Finish",
     "stepOf": "Step {current} of {total}",
     "comingSoon": "Coming soon",
-    "close": "Close"
+    "close": "Close",
+    "today": "Today"
+  },
+  "chart": {
+    "forecast": "Forecast",
+    "points": "{n} data points",
+    "confidence": {
+      "low": "Confidence: low",
+      "medium": "Confidence: medium",
+      "high": "Confidence: high"
+    },
+    "lowConfidence": "Not much data yet"
   },
   "onboarding": {
     "welcome": "Welcome to MicroStrength",
