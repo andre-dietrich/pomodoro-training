@@ -7,6 +7,7 @@ import { useProfileStore } from "./profile.js";
 import { useTrainingLogStore } from "./trainingLog.js";
 import { useGoalsStore } from "./goals.js";
 import { toLocalDateString } from "../domain/date.js";
+import { put } from "../db/index.js";
 
 // README §107 (12-Wochen-Prognose + 26-Wochen-Szenario), §106 (Zielmodell), §58 (Adherence).
 // Store-Tests: die reinen Bewertungsregeln selbst sind in domain/forecast.test.js/goals.test.js/
@@ -116,4 +117,63 @@ test("projections-Store: todayChip.headline bevorzugt BEHIND vor ON_TRACK (§107
   assert.equal(store.todayChip.behind, 1);
   assert.equal(store.todayChip.onTrack, 1);
   assert.equal(store.todayChip.headline.status, "BEHIND");
+});
+
+// Fix Review Runde 1, kritisch: vorher wurden goals/athlete nur geladen, wenn `trainingLog.loaded`
+// noch false war - in der echten App hat aber praktisch jede View trainingLog bereits vorher
+// geladen (z. B. beim App-Start), wodurch goals/profile/equipment hier NIE geladen worden wären.
+test("projections-Store: recompute() lädt Ziele auch, wenn trainingLog bereits vorher (z. B. durch eine andere View) geladen wurde", async () => {
+  setActivePinia(createPinia());
+  const trainingLog = useTrainingLogStore();
+
+  // Simuliert eine App, in der trainingLog bereits durch eine andere View geladen wurde, BEVOR der
+  // projections-Store zum ersten Mal recompute() aufruft.
+  await trainingLog.load();
+  assert.equal(trainingLog.loaded, true);
+
+  // Ziel direkt über IndexedDB anlegen (nicht über goalsStore.add()) - simuliert ein Ziel, das schon
+  // vor dieser Store-Instanz persistiert wurde und nur über load() ins Memory kommt.
+  await put("goals", {
+    id: "goal-preexisting",
+    type: "body_mass",
+    target_value: 80,
+    target_date: null,
+    exercise_id: null,
+    variation_id: null,
+    start_value: 85,
+    start_date: "2026-01-01",
+    created_at: "2026-01-01T00:00:00.000Z",
+    achieved_at: null,
+    archived_at: null,
+  });
+
+  const store = useProjectionsStore();
+  await store.recompute({ now: FIXED_NOW });
+
+  // Der `goals`-Objectstore lebt für die gesamte Testdatei (dbPromise ist modulweit gecacht,
+  // db/index.js) - andere Tests in dieser Datei legen ebenfalls Ziele an, daher gezielt nach der ID
+  // dieses Tests filtern statt die Gesamtlänge zu prüfen (analog goals.test.js).
+  assert.ok(
+    store.goals.some((g) => g.goal.id === "goal-preexisting"),
+    "goalsStore.load() muss trotz bereits geladenem trainingLog aufgerufen werden",
+  );
+});
+
+// Fix Review Runde 1, wichtig: der Memo-Key deckte vorher nur id/target_value/achieved_at/
+// archived_at ab - eine reine target_date-Änderung (die evaluateGoal's weeksRemaining/AHEAD-ON_TRACK-
+// BEHIND-Einordnung direkt beeinflusst) blieb unbemerkt.
+test("projections-Store: Memo-Key erkennt eine Änderung an target_date", async () => {
+  setActivePinia(createPinia());
+  const goalsStore = useGoalsStore();
+  const { goal } = await goalsStore.add({ type: "body_mass", target_value: 80 }, { current: 85 });
+
+  const store = useProjectionsStore();
+  await store.recompute({ now: FIXED_NOW });
+  const keyBefore = store.computedKey;
+  assert.ok(keyBefore);
+
+  await goalsStore.update({ ...goal, target_date: "2027-01-01" });
+  await store.recompute({ now: FIXED_NOW });
+
+  assert.notEqual(store.computedKey, keyBefore);
 });

@@ -166,17 +166,26 @@ function bmiMilestones({ seriesByKey, massKg, heightCm }) {
 }
 
 function buildMilestones({ seriesByKey, exerciseSeries, goals, athlete, exercises, forecastsByExercise }) {
-  const massKg = athlete?.body?.mass7dAvgKg ?? athlete?.body?.massKg ?? null;
+  // Fix round 1 (Review): "level"/"relative" Meilensteine leiten ihr Ziel-e1RM über
+  // `threshold.relativeStrength × massKg` her - `relativeStrength` selbst wird in
+  // `athlete/strengthState.js` als `e1rmTotalKg / body.massKg` berechnet (der aktuelle Rohwert, KEIN
+  // 7-Tage-Mittel). Für Konsistenz mit genau diesem Wert muss hier dieselbe Basis (`massKg`)
+  // verwendet werden, sonst würde ein Zielwert entstehen, der zur bereits gespeicherten
+  // `relativeStrength` nicht mehr passt. Die BMI-Meilensteine bleiben beim 7-Tage-Mittel
+  // (`mass7dAvgKg`), weil die gesamte Körpergewichts-/BMI-Prognose (§70/§107) durchgängig darauf
+  // aufbaut (siehe forecastBodyMass/getBodyMassSeries).
+  const strengthMassKg = athlete?.body?.massKg ?? null;
+  const bmiMassKg = athlete?.body?.mass7dAvgKg ?? athlete?.body?.massKg ?? null;
   const heightCm = athlete?.static?.heightCm ?? null;
   const sex = athlete?.static?.sex ?? null;
   const age = athlete?.static?.age ?? null;
 
   const milestones = [
     ...goalMilestones({ goals, seriesByKey }),
-    ...levelMilestones({ exerciseSeries, athlete, exercises, massKg, sex, age }),
-    ...relativeStrengthMilestones({ exerciseSeries, athlete, massKg }),
+    ...levelMilestones({ exerciseSeries, athlete, exercises, massKg: strengthMassKg, sex, age }),
+    ...relativeStrengthMilestones({ exerciseSeries, athlete, massKg: strengthMassKg }),
     ...repsMilestones({ exerciseSeries, athlete, forecastsByExercise }),
-    ...bmiMilestones({ seriesByKey, massKg, heightCm }),
+    ...bmiMilestones({ seriesByKey, massKg: bmiMassKg, heightCm }),
   ];
 
   // README §107: "immer als Wochenbereich, maximal 6, früheste zuerst".

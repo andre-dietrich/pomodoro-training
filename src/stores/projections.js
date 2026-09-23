@@ -42,9 +42,19 @@ function latestMeasurementDate(bodyMeasurements) {
 }
 
 // Ändert sich mit jeder Zielmutation (angelegt/archiviert/erreicht/bearbeitet) - Teil des Memo-Keys
-// unten, da `goals.length` allein z. B. ein `markAchieved()` ohne Längenänderung übersähe.
+// unten, da `goals.length` allein z. B. ein `markAchieved()` ohne Längenänderung übersähe. Fix
+// round 1 (Review): deckt jetzt jedes Feld ab, das `recompute()`/`evaluateGoal` tatsächlich liest
+// (`target_date` fließt in `weeksRemaining`/AHEAD-ON_TRACK-BEHIND ein, `type`/`exercise_id`/
+// `variation_id` bestimmen `current`/Rang-Vergleich, `start_value` die Zielrichtung/den Fortschritt)
+// - vorher fehlte z. B. `target_date`, wodurch ein `goals.update({..., target_date})` unbemerkt
+// geblieben wäre.
 function goalsStamp(goals) {
-  return goals.map((g) => `${g.id}:${g.achieved_at ?? ""}:${g.archived_at ?? ""}:${g.target_value}`).join(",");
+  return goals
+    .map(
+      (g) =>
+        `${g.id}:${g.type}:${g.exercise_id ?? ""}:${g.variation_id ?? ""}:${g.target_value}:${g.target_date ?? ""}:${g.start_value ?? ""}:${g.achieved_at ?? ""}:${g.archived_at ?? ""}`,
+    )
+    .join(",");
 }
 
 function resolveLevel({ athlete, exerciseId, experienceLevel }) {
@@ -132,9 +142,15 @@ export const useProjectionsStore = defineStore("projections", {
       const athleteStore = useAthleteStore();
       const goalsStore = useGoalsStore();
 
-      if (!trainingLog.loaded) {
-        await Promise.all([trainingLog.load(), goalsStore.load(), athleteStore.ensure()]);
-      }
+      // Fix round 1 (Review): vorher nur geladen, wenn `trainingLog.loaded` noch false war - in
+      // der echten App hat aber praktisch jede View trainingLog bereits vorher geladen, wodurch
+      // goals/profile/equipment hier NIE geladen worden wären und athleteStore.profile auf das
+      // leere Modell zurückgefallen wäre. `trainingLog.load()` ist über `loadPromise` memoisiert
+      // (auch der `trainingLog.load()`-Aufruf innerhalb `athleteStore.ensure()` trifft dieselbe
+      // gecachte Promise), `goalsStore.load()`/`athleteStore.ensure()` sind günstig genug, um sie
+      // unbedingt bei jedem recompute() erneut aufzurufen - der Memo-Key unten verhindert trotzdem
+      // jede teure Neuberechnung, wenn sich an den geladenen Daten nichts geändert hat.
+      await Promise.all([trainingLog.load(), goalsStore.load(), athleteStore.ensure()]);
 
       const setLogs = trainingLog.setLogs;
       const bodyMeasurements = trainingLog.bodyMeasurements;
