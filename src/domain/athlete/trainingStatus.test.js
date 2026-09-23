@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { getTrainingStatus } from "./trainingStatus.js";
 import { calculateAdherence } from "../progress.js";
+import { toLocalDateString } from "../date.js";
 
 const now = new Date("2026-09-23T08:00:00"); // Mittwoch
 
@@ -166,6 +167,35 @@ test("getTrainingStatus: adherence28d entspricht calculateAdherence über das 28
     fromDate: new Date(now.getTime() - 28 * DAY_MS),
     toDate: now,
   });
+  assert.equal(status.adherence28d, expected);
+});
+
+test("getTrainingStatus: adherence28d bleibt im 28-Tage-Fenster, auch bei langer Trainingshistorie (Regression: unbounded completed-Zähler)", () => {
+  const DAY_MS = 24 * 60 * 60 * 1000;
+  const sessions = [];
+  // ~90 Tage regelmäßiges A/B-Training, jeden zweiten Tag eine abgeschlossene Session -
+  // deutlich mehr abgeschlossene Sessions insgesamt als im 28-Tage-Fenster geplant sind.
+  for (let i = 0; i < 90; i += 2) {
+    const date = new Date(now.getTime() - i * DAY_MS);
+    sessions.push(session({ date: toLocalDateString(date), day_type: i % 4 === 0 ? "A" : "B" }));
+  }
+
+  const status = getTrainingStatus({
+    profile: { training_experience: "intermediate" },
+    sessions,
+    setLogs: [],
+    exercises,
+    equipment,
+    now,
+  });
+
+  assert.ok(status.adherence28d >= 0 && status.adherence28d <= 1, `got ${status.adherence28d}`);
+
+  const fromDate = new Date(now.getTime() - 28 * DAY_MS);
+  const fromDateStr = toLocalDateString(fromDate);
+  const toDateStr = toLocalDateString(now);
+  const sessionsInWindow = sessions.filter((s) => s.date >= fromDateStr && s.date <= toDateStr);
+  const expected = calculateAdherence(sessionsInWindow, equipment, { fromDate, toDate: now });
   assert.equal(status.adherence28d, expected);
 });
 

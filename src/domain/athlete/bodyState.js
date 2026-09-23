@@ -46,19 +46,26 @@ function resolveMass({ profile, bodyMeasurements, benchmarks, now }) {
 // Athletenmodell. Rein lesend/pure - keine Persistenz, `now` wird injiziert (kein `new Date()` intern).
 export function getBodyState({ profile, bodyMeasurements, benchmarks, now }) {
   const { massKg, massSource, massAsOf } = resolveMass({ profile, bodyMeasurements, benchmarks, now });
-  const massStaleDays = massAsOf != null ? daysBetween(massAsOf, toLocalDateString(now)) : null;
+  const todayStr = toLocalDateString(now);
+  const massStaleDays = massAsOf != null ? daysBetween(massAsOf, todayStr) : null;
 
-  const mass7dAvgKg = getRollingAverage(bodyMeasurements, now, ROLLING_AVERAGE_WINDOW_DAYS);
+  // Messungsdaten sind reine "YYYY-MM-DD"-Strings (UTC-Mitternacht geparst) - das Fenster muss also
+  // an der lokalen Kalendertagesgrenze von `now` enden, nicht an der Uhrzeit von `now` selbst.
+  // Sonst fällt z.B. für Europe/Berlin um 00:30 Uhr die heutige Messung aus dem Fenster, weil ihr
+  // UTC-Mitternacht-Zeitstempel noch vor dem (UTC-späteren) `now` desselben lokalen Tages liegt.
+  const todayMs = new Date(todayStr).getTime();
+
+  const mass7dAvgKg = getRollingAverage(bodyMeasurements, todayStr, ROLLING_AVERAGE_WINDOW_DAYS);
 
   const heightCm = profile?.height_cm ?? null;
   const bodyMassIndex = massKg != null && heightCm != null ? bmi(massKg, heightCm) : null;
 
   // §50: mindestens 4 geeignete Messpunkte innerhalb der letzten 28 Tage, sonst kein Trend.
-  const windowStart = now.getTime() - TREND_WINDOW_DAYS * DAY_MS;
+  const windowStart = todayMs - TREND_WINDOW_DAYS * DAY_MS;
   const points = bodyMeasurements
     .filter((m) => m.body_mass_kg != null)
     .map((m) => ({ t: new Date(m.date).getTime(), value: m.body_mass_kg }))
-    .filter((p) => p.t >= windowStart && p.t <= now.getTime())
+    .filter((p) => p.t >= windowStart && p.t <= todayMs)
     .sort((a, b) => a.t - b.t);
 
   // linearTrend liefert die Steigung pro Millisekunde - für die Anzeige in kg/Woche umrechnen.
