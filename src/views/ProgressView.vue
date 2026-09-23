@@ -18,7 +18,6 @@ import LineChart from "../components/charts/LineChart.vue";
 import BarChart from "../components/charts/BarChart.vue";
 import LoadingSpinner from "../components/LoadingSpinner.vue";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { PILL, PILL_ACTIVE } from "@/lib/pillClasses.js";
 
 const equipmentStore = useEquipmentStore();
 const profileStore = useProfileStore();
@@ -156,13 +155,8 @@ function confidenceKey(confidence) {
   <h1>{{ $t("nav.progress") }}</h1>
 
   <Tabs :model-value="selectedRange" @update:model-value="(v) => (selectedRange = v)">
-    <TabsList class="range-tabs h-auto justify-start gap-2 rounded-none bg-transparent p-0" :aria-label="$t('progress.range.label')">
-      <TabsTrigger
-        v-for="range in RANGES"
-        :key="range.key"
-        :value="range.key"
-        :class="[PILL, selectedRange === range.key && PILL_ACTIVE]"
-      >
+    <TabsList variant="pills" class="range-tabs h-auto" :aria-label="$t('progress.range.label')">
+      <TabsTrigger v-for="range in RANGES" :key="range.key" :value="range.key">
         {{ $t(`progress.range.${range.key}`) }}
       </TabsTrigger>
     </TabsList>

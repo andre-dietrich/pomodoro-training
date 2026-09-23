@@ -2,6 +2,7 @@
 import { computed, onMounted } from "vue";
 import { getHeroImageUrl } from "../assets/exerciseImages.js";
 import { useProfileStore } from "../stores/profile.js";
+import { TriangleAlert } from "@lucide/vue";
 
 const props = defineProps({
   exercise: { type: Object, required: true },
@@ -60,16 +61,7 @@ const heroImageUrl = computed(() =>
 
     <details class="exercise-steps__sub exercise-steps__sub--errors">
       <summary>
-        <svg class="exercise-steps__warning-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-          <path
-            d="M12 3.5 2.5 20h19L12 3.5Z"
-            stroke="currentColor"
-            stroke-width="2"
-            stroke-linejoin="round"
-          />
-          <path d="M12 9.5v5" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
-          <circle cx="12" cy="17" r="1" fill="currentColor" />
-        </svg>
+        <TriangleAlert class="exercise-steps__warning-icon" aria-hidden="true" />
         {{ $t("exerciseSteps.commonErrors") }}
       </summary>
       <ol>

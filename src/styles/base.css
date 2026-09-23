@@ -78,7 +78,7 @@ h3 {
 }
 
 /* Batch 13 (catchier, Mockup-Brief 2026-08-28): kleines Outline-Icon vor einer Section-Überschrift,
-   gleicher Stroke-Stil wie NavIcon.vue (stroke-width 1.5, viewBox 24x24). Ursprünglich lokal in
+   gleicher Stroke-Stil wie die lucide Nav-Icons (stroke-width 1.5-2, viewBox 24x24). Ursprünglich lokal in
    TodayView.vue eingeführt, hier hochgezogen, weil MoreView.vue denselben Bedarf hat (Ponytail:
    dritte Nutzstelle rechtfertigt die gemeinsame Utility statt einer dritten Kopie). */
 .section-title {

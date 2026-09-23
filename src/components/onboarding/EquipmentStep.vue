@@ -2,7 +2,7 @@
 import { reactive, ref } from "vue";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { PILL, PILL_ACTIVE } from "@/lib/pillClasses.js";
+import { Toggle } from "@/components/ui/toggle";
 
 const props = defineProps({ modelValue: { type: Object, required: true } });
 const emit = defineEmits(["update:modelValue", "finish"]);
@@ -64,16 +64,15 @@ function submit() {
   <h1>{{ $t("onboarding.equipment.title") }}</h1>
   <form class="form" @submit.prevent="submit">
     <div class="chip-row">
-      <button
+      <Toggle
         v-for="item in EQUIPMENT_ITEMS"
         :key="item.key"
-        type="button"
-        :class="[PILL, form[item.key].available && PILL_ACTIVE]"
-        :aria-pressed="form[item.key].available"
-        @click="toggle(item.key)"
+        variant="chip"
+        :model-value="form[item.key].available"
+        @update:model-value="() => toggle(item.key)"
       >
         {{ $t(`onboarding.equipment.${item.labelKey}`) }}
-      </button>
+      </Toggle>
     </div>
 
     <template v-if="form.dumbbells.available">

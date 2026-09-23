@@ -23,8 +23,8 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Toggle } from "@/components/ui/toggle";
-import { BADGE_TONE } from "@/lib/badgeTone.js";
-import { PILL, PILL_ACTIVE, TAB_PILL, TAB_PILL_ACTIVE } from "@/lib/pillClasses.js";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { SlidersHorizontal, ChevronRight } from "@lucide/vue";
 
 const { t } = useI18n();
 
@@ -54,10 +54,6 @@ const unilateralOnly = ref(false);
 // Top-Level-Reihe, weil er neben den Kategorie-Tabs sonst wie eine zweite, konkurrierende
 // Primärnavigation wirken würde.
 const filtersExpanded = ref(false);
-
-function toggle(current, value) {
-  return current === value ? null : value;
-}
 
 const hasActiveFilters = computed(
   () =>
@@ -91,10 +87,6 @@ function hasEquipment(exercise) {
 
 function thumbnailUrl(exercise) {
   return getHeroImageUrl(exercise.variations[0].heroImage, profileStore.data?.sex_for_reference_data);
-}
-
-function difficultyBadgeClass(exercise) {
-  return BADGE_TONE[getDifficultyTone(exercise.library_difficulty)];
 }
 
 function equipmentLabel(exercise) {
@@ -131,10 +123,12 @@ const groupedRows = computed(() => {
   return rows;
 });
 
-// Mockup-Brief 2026-08-28, Seite 6: Icons vor den 5 Kategorie-Tabs, gleicher Stroke-Stil wie
-// NavIcon.vue (viewBox 24x24, stroke-width 1.5) - nur in dieser View gebraucht, daher lokal statt
-// einer neuen Icon-Komponente. Grobe, wiedererkennbare Metaphern (Pfeil weg/heran, Beine, Drehung,
-// Kreis), keine pixelgenaue Rekonstruktion der Mockup-Icons möglich (Rasterbild, keine Vektordaten).
+// Mockup-Brief 2026-08-28, Seite 6: Icons vor den 5 Kategorie-Tabs, gleicher Stroke-Stil wie die
+// lucide Nav-Icons (viewBox 24x24, stroke-width 1.5) - eigene Körperregion-Glyphen ohne
+// lucide-Entsprechung (lucide-Sweep Task 19: bewusst NICHT migriert, siehe Task-Report), nur in
+// dieser View gebraucht, daher lokal statt einer neuen Icon-Komponente. Grobe, wiedererkennbare
+// Metaphern (Pfeil weg/heran, Beine, Drehung, Kreis), keine pixelgenaue Rekonstruktion der
+// Mockup-Icons möglich (Rasterbild, keine Vektordaten).
 const CATEGORY_ICON_PATHS = {
   push: "M4 12h12 M12 6l6 6-6 6",
   pull: "M20 12H8 M12 6l-6 6 6 6",
@@ -178,13 +172,8 @@ const desktopSelected = computed(() => EXERCISES.find((exercise) => exercise.id 
     <!-- Mockup-Brief 2026-08-28, Batch 13 (Seite 6): 5 Kategorie-Tabs (Bewegungsmuster), ersetzen
          die bisherige Muskelregion-Chip-Reihe - andere Taxonomie, näher am Mockup. -->
     <Tabs :model-value="activeCategory" @update:model-value="(v) => (activeCategory = v)">
-      <TabsList class="filters__row filters__row--tabs h-auto justify-start gap-2 rounded-none bg-transparent p-0">
-        <TabsTrigger
-          v-for="category in MOVEMENT_CATEGORIES"
-          :key="category"
-          :value="category"
-          :class="[PILL, TAB_PILL, 'rounded-full', activeCategory === category && TAB_PILL_ACTIVE]"
-        >
+      <TabsList variant="pills" class="filters__row filters__row--tabs h-auto">
+        <TabsTrigger v-for="category in MOVEMENT_CATEGORIES" :key="category" :value="category">
           <svg class="tab__icon mr-1" viewBox="0 0 24 24" fill="none" aria-hidden="true">
             <path :d="CATEGORY_ICON_PATHS[category]" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
           </svg>
@@ -194,23 +183,23 @@ const desktopSelected = computed(() => EXERCISES.find((exercise) => exercise.id 
     </Tabs>
 
     <div class="filters__row">
-      <button
-        v-for="equipment in EQUIPMENT_TAGS"
-        :key="equipment"
-        type="button"
-        :class="[PILL, activeEquipment === equipment && PILL_ACTIVE]"
-        @click="activeEquipment = toggle(activeEquipment, equipment)"
+      <ToggleGroup
+        type="single"
+        class="justify-start"
+        :model-value="activeEquipment"
+        @update:model-value="(v) => (activeEquipment = v ?? null)"
       >
-        {{ $t(`library.equipment.${equipment}`) }}
-      </button>
+        <ToggleGroupItem v-for="equipment in EQUIPMENT_TAGS" :key="equipment" :value="equipment" variant="chip">
+          {{ $t(`library.equipment.${equipment}`) }}
+        </ToggleGroupItem>
+      </ToggleGroup>
       <Toggle
         :model-value="filtersExpanded"
-        :class="[PILL, 'filters__toggle', filtersExpanded && PILL_ACTIVE]"
+        variant="chip"
+        class="filters__toggle"
         @update:model-value="(v) => (filtersExpanded = v)"
       >
-        <svg class="filters__toggle-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-          <path d="M4 6h16M7 12h10M10 18h4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
-        </svg>
+        <SlidersHorizontal class="filters__toggle-icon" aria-hidden="true" />
         {{ $t("library.filterToggle") }}
       </Toggle>
     </div>
@@ -219,32 +208,30 @@ const desktopSelected = computed(() => EXERCISES.find((exercise) => exercise.id 
          Filter hinter "Filter" statt als konkurrierende Top-Level-Reihe neben den Kategorie-Tabs -
          andere, weiterhin nützliche Taxonomie (Zielmuskel statt Bewegungsmuster). -->
     <div v-if="filtersExpanded" class="filters__row">
-      <button
-        v-for="region in BODY_REGIONS"
-        :key="region"
-        type="button"
-        :class="[PILL, activeRegion === region && PILL_ACTIVE]"
-        @click="activeRegion = toggle(activeRegion, region)"
+      <ToggleGroup
+        type="single"
+        class="justify-start"
+        :model-value="activeRegion"
+        @update:model-value="(v) => (activeRegion = v ?? null)"
       >
-        {{ $t(`library.regions.${region}`) }}
-      </button>
+        <ToggleGroupItem v-for="region in BODY_REGIONS" :key="region" :value="region" variant="chip">
+          {{ $t(`library.regions.${region}`) }}
+        </ToggleGroupItem>
+      </ToggleGroup>
     </div>
 
     <div v-if="filtersExpanded" class="filters__row">
-      <button
-        v-for="level in DIFFICULTY_LEVELS"
-        :key="level"
-        type="button"
-        :class="[PILL, activeDifficulty === level && PILL_ACTIVE]"
-        @click="activeDifficulty = toggle(activeDifficulty, level)"
+      <ToggleGroup
+        type="single"
+        class="justify-start"
+        :model-value="activeDifficulty"
+        @update:model-value="(v) => (activeDifficulty = v ?? null)"
       >
-        {{ $t(`library.difficulty.${level}`) }}
-      </button>
-      <Toggle
-        :model-value="unilateralOnly"
-        :class="[PILL, unilateralOnly && PILL_ACTIVE]"
-        @update:model-value="(v) => (unilateralOnly = v)"
-      >
+        <ToggleGroupItem v-for="level in DIFFICULTY_LEVELS" :key="level" :value="level" variant="chip">
+          {{ $t(`library.difficulty.${level}`) }}
+        </ToggleGroupItem>
+      </ToggleGroup>
+      <Toggle :model-value="unilateralOnly" variant="chip" @update:model-value="(v) => (unilateralOnly = v)">
         {{ $t("library.unilateral") }}
       </Toggle>
     </div>
@@ -267,18 +254,14 @@ const desktopSelected = computed(() => EXERCISES.find((exercise) => exercise.id 
               <p v-if="hasEquipment(row.exercise)" class="exercise-row__equipment">{{ equipmentLabel(row.exercise) }}</p>
             </div>
             <div class="exercise-row__meta">
-              <Badge variant="outline" :class="difficultyBadgeClass(row.exercise)">
+              <Badge :variant="getDifficultyTone(row.exercise.library_difficulty)">
                 {{ $t(`library.difficulty.${row.exercise.library_difficulty}`) }}
               </Badge>
-              <svg
+              <ChevronRight
                 class="exercise-row__chevron"
                 :class="{ 'exercise-row__chevron--open': mobileExpandedId === row.exercise.id }"
-                viewBox="0 0 24 24"
-                fill="none"
                 aria-hidden="true"
-              >
-                <path d="M9 6l6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-              </svg>
+              />
             </div>
           </button>
           <ExerciseDetail
@@ -320,7 +303,7 @@ const desktopSelected = computed(() => EXERCISES.find((exercise) => exercise.id 
               <td>{{ $t(`exercises.${exercise.id}.name`) }}</td>
               <td>{{ $t(`exercises.${exercise.id}.target`) }}</td>
               <td>
-                <Badge variant="outline" :class="difficultyBadgeClass(exercise)">
+                <Badge :variant="getDifficultyTone(exercise.library_difficulty)">
                   {{ $t(`library.difficulty.${exercise.library_difficulty}`) }}
                 </Badge>
               </td>

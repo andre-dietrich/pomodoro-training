@@ -2,7 +2,6 @@
 import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 import { NAV_TABS } from "../nav.js";
-import NavIcon from "./NavIcon.vue";
 
 const { locale } = useI18n();
 
@@ -25,7 +24,7 @@ const today = computed(() =>
       class="sidebar-nav__item"
       active-class="sidebar-nav__item--active"
     >
-      <NavIcon :icon="tab.icon" class="sidebar-nav__icon" />
+      <component :is="tab.icon" class="sidebar-nav__icon" aria-hidden="true" />
       <span>{{ $t(tab.labelKey) }}</span>
     </router-link>
   </nav>

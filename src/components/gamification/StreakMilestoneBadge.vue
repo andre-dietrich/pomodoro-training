@@ -1,8 +1,12 @@
 <script setup>
-// Mockup-Brief 2026-08-28, Batch 2 Punkt 4: Streak-Meilenstein-Badge (7/30/100 Tage). Reines
-// SVG/CSS (Lorbeer-Icon), kein neues Bild-Asset. Nur an dem Tag sichtbar, an dem
-// domain/gamification.js#getStreakMilestone einen exakten Treffer liefert - kein Dauerzustand,
-// daher gibt es hier keine eigene Sichtbarkeits-Logik, das übernimmt der v-if beim Aufrufer.
+import { Crown } from "@lucide/vue";
+
+// Mockup-Brief 2026-08-28, Batch 2 Punkt 4: Streak-Meilenstein-Badge (7/30/100 Tage). lucide-Sweep
+// (Task 19): war ein handgerolltes Lorbeer-/Stern-SVG, jetzt lucide Crown (gleiche "besonderer
+// Moment"-Bedeutung wie das Krone-Icon auf TodayView's Wochen-Bestwert-Tag). Nur an dem Tag
+// sichtbar, an dem domain/gamification.js#getStreakMilestone einen exakten Treffer liefert - kein
+// Dauerzustand, daher gibt es hier keine eigene Sichtbarkeits-Logik, das übernimmt der v-if beim
+// Aufrufer.
 defineProps({
   milestone: { type: Number, required: true },
 });
@@ -10,19 +14,7 @@ defineProps({
 
 <template>
   <div class="streak-milestone-badge" role="status">
-    <svg
-      width="16"
-      height="16"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      stroke-width="1.5"
-      stroke-linecap="round"
-      stroke-linejoin="round"
-      aria-hidden="true"
-    >
-      <path d="M12 2.5l2.35 4.76 5.25.76-3.8 3.7.9 5.23L12 14.5l-4.7 2.45.9-5.23-3.8-3.7 5.25-.76L12 2.5z" />
-    </svg>
+    <Crown width="16" height="16" fill="currentColor" aria-hidden="true" />
     <span class="metric-value">{{ $t("gamification.streakMilestone", { count: milestone }) }}</span>
   </div>
 </template>

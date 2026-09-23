@@ -20,6 +20,7 @@ import AdherenceHeatmap from "../components/calendar/AdherenceHeatmap.vue";
 import BarChart from "../components/charts/BarChart.vue";
 import LoadingSpinner from "../components/LoadingSpinner.vue";
 import { Button } from "@/components/ui/button";
+import { TrendingUp, CalendarDays, ChartNoAxesColumn } from "@lucide/vue";
 
 const { t, locale } = useI18n();
 const router = useRouter();
@@ -224,9 +225,7 @@ onMounted(async () => {
 
     <section class="calendar-section rounded-xl border bg-card text-card-foreground shadow">
       <h2 class="section-title">
-        <svg class="section-title__icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-          <path d="M3 3v18h18M7 15l4-5 3 3 5-7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
-        </svg>
+        <TrendingUp class="section-title__icon" aria-hidden="true" />
         {{ $t("calendar.adherenceTitle") }}
       </h2>
       <AdherenceHeatmap :days="heatmapDays" />
@@ -234,9 +233,7 @@ onMounted(async () => {
 
     <section class="calendar-section rounded-xl border bg-card text-card-foreground shadow">
       <h2 class="section-title">
-        <svg class="section-title__icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-          <path d="M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM8 3v4M16 3v4M4 10h16" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
-        </svg>
+        <CalendarDays class="section-title__icon" aria-hidden="true" />
         {{ $t("calendar.weekType.title") }}
       </h2>
       <div class="week-type-bar">
@@ -251,9 +248,7 @@ onMounted(async () => {
 
     <section class="calendar-section rounded-xl border bg-card text-card-foreground shadow">
       <h2 class="section-title">
-        <svg class="section-title__icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-          <path d="M4 19h16M8 19V9m4 10V5m4 14v-7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
-        </svg>
+        <ChartNoAxesColumn class="section-title__icon" aria-hidden="true" />
         {{ $t("calendar.hardSets.title") }}
       </h2>
       <BarChart :bars="hardSetBars" :width="360" :height="150" />

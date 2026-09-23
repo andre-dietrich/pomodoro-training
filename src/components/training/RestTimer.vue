@@ -4,6 +4,8 @@ import { formatSeconds } from "../../domain/timer.js";
 import { playChime } from "../../sound.js";
 import ProgressRing from "../ProgressRing.vue";
 import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Pause, Play, RotateCcw } from "@lucide/vue";
 
 const props = defineProps({
   seconds: { type: Number, default: 150 },
@@ -57,10 +59,19 @@ defineExpose({ start, stop, reset });
       <span class="rest-timer__display">{{ display }}</span>
     </ProgressRing>
     <div class="rest-timer__controls">
-      <button type="button" @click="running ? stop() : start()">
-        {{ running ? "⏸" : "▶" }}
-      </button>
-      <button type="button" @click="reset">↺</button>
+      <Button
+        type="button"
+        size="icon-lg"
+        variant="outline"
+        :aria-label="$t(running ? 'training.pause' : 'training.resume')"
+        @click="running ? stop() : start()"
+      >
+        <Pause v-if="running" />
+        <Play v-else />
+      </Button>
+      <Button type="button" size="icon-lg" variant="outline" :aria-label="$t('training.resetTimer')" @click="reset">
+        <RotateCcw />
+      </Button>
     </div>
   </Card>
 </template>
@@ -83,12 +94,4 @@ defineExpose({ start, stop, reset });
   gap: var(--space-2);
 }
 
-.rest-timer__controls button {
-  padding: var(--space-2) var(--space-3);
-  border: none;
-  border-radius: var(--radius);
-  background: var(--color-accent);
-  color: var(--color-accent-contrast);
-  font-size: 1.1rem;
-}
 </style>

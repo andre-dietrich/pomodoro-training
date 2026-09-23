@@ -19,6 +19,7 @@ import LevelBadge from "../components/gamification/LevelBadge.vue";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Trophy, Target, ChartNoAxesColumn, Settings, Download } from "@lucide/vue";
 
 const CARD_SECTION = "rounded-xl border bg-card p-4 text-card-foreground shadow";
 
@@ -212,9 +213,7 @@ async function exportAs(format) {
 
   <section class="level-section" :class="CARD_SECTION">
     <h2 class="section-title">
-      <svg class="section-title__icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-        <path d="M3 8l3.5 3L12 5l5.5 6L21 8l-2 10H5L3 8z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
-      </svg>
+      <Trophy class="section-title__icon" aria-hidden="true" />
       {{ $t("gamification.levelTitle") }}
     </h2>
     <LevelBadge
@@ -227,11 +226,7 @@ async function exportAs(format) {
 
   <section v-if="goalExercises.length > 0" class="goals-section" :class="CARD_SECTION">
     <h2 class="section-title">
-      <svg class="section-title__icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-        <circle cx="12" cy="12" r="8" stroke="currentColor" stroke-width="1.5" />
-        <circle cx="12" cy="12" r="4" stroke="currentColor" stroke-width="1.5" />
-        <circle cx="12" cy="12" r="1" fill="currentColor" />
-      </svg>
+      <Target class="section-title__icon" aria-hidden="true" />
       {{ $t("more.goals.title") }}
     </h2>
     <div v-for="goal in goalExercises" :key="goal.id" class="goal-card">
@@ -251,9 +246,7 @@ async function exportAs(format) {
 
   <section :class="CARD_SECTION">
     <h2 class="section-title">
-      <svg class="section-title__icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-        <path d="M4 19h16M8 19V9m4 10V5m4 14v-7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
-      </svg>
+      <ChartNoAxesColumn class="section-title__icon" aria-hidden="true" />
       {{ $t("more.bodyData.title") }}
     </h2>
     <form class="form" @submit.prevent="save">
@@ -308,10 +301,7 @@ async function exportAs(format) {
 
   <section :class="CARD_SECTION">
     <h2 class="section-title">
-      <svg class="section-title__icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-        <circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="1.5" />
-        <path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
-      </svg>
+      <Settings class="section-title__icon" aria-hidden="true" />
       {{ $t("more.settings.title") }}
     </h2>
     <label class="inline">
@@ -354,9 +344,7 @@ async function exportAs(format) {
 
   <section :class="CARD_SECTION">
     <h2 class="section-title">
-      <svg class="section-title__icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-        <path d="M12 3v12m0 0l-4-4m4 4l4-4M4 19h16" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
-      </svg>
+      <Download class="section-title__icon" aria-hidden="true" />
       {{ $t("more.export.title") }}
     </h2>
     <div class="export-buttons">

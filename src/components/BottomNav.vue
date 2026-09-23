@@ -1,6 +1,5 @@
 <script setup>
 import { NAV_TABS } from "../nav.js";
-import NavIcon from "./NavIcon.vue";
 </script>
 
 <template>
@@ -12,7 +11,7 @@ import NavIcon from "./NavIcon.vue";
       class="bottom-nav__item"
       active-class="bottom-nav__item--active"
     >
-      <NavIcon :icon="tab.icon" class="bottom-nav__icon" />
+      <component :is="tab.icon" class="bottom-nav__icon" aria-hidden="true" />
       <span class="bottom-nav__label">{{ $t(tab.labelKey) }}</span>
     </router-link>
   </nav>
