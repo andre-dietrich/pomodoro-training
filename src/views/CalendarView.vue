@@ -8,6 +8,7 @@ import timeGridPlugin from "@fullcalendar/timegrid";
 import interactionPlugin from "@fullcalendar/interaction";
 import deLocale from "@fullcalendar/core/locales/de";
 import { useEquipmentStore } from "../stores/equipment.js";
+import { useTrainingLogStore } from "../stores/trainingLog.js";
 import { getAll, put } from "../db/index.js";
 import { buildWeekEvents, getDailyAdherenceMap, planForDate } from "../domain/calendar.js";
 import { startOfWeek, toLocalDateString } from "../domain/date.js";
@@ -23,6 +24,7 @@ import { Button } from "@/components/ui/button";
 const { t, locale } = useI18n();
 const router = useRouter();
 const equipmentStore = useEquipmentStore();
+const trainingLog = useTrainingLogStore();
 const loading = ref(true);
 const heatmapDays = ref([]);
 // Mockup-Brief 2026-08-28 Batch 6 Punkt 2a/2b: Wochen-Typ-Leiste + Hard-Sets-Card, additiv nach
@@ -82,9 +84,10 @@ watch(locale, (newLocale) => {
 });
 
 async function loadWeek() {
-  const sessions = await getAll("sessions");
+  await trainingLog.load();
+  const sessions = trainingLog.sessions;
   const overrides = await getAll("scheduleOverrides");
-  const setLogs = await getAll("setLogs");
+  const setLogs = trainingLog.setLogs;
   allSessions.value = sessions;
   allOverrides.value = overrides;
   allSetLogs.value = setLogs;

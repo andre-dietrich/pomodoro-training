@@ -2,8 +2,8 @@
 import { ref, computed, onMounted } from "vue";
 import { useRouter } from "vue-router";
 import { useProfileStore } from "../stores/profile.js";
+import { useTrainingLogStore } from "../stores/trainingLog.js";
 import { EXERCISES } from "../data/exercises.js";
-import { getAll, put } from "../db/index.js";
 import { toLocalDateString } from "../domain/date.js";
 import PushupTestStep from "../components/baseline/PushupTestStep.vue";
 import PullupTestStep from "../components/baseline/PullupTestStep.vue";
@@ -21,6 +21,7 @@ const BENCHMARK_DUMBBELL_EXERCISE_IDS = [
 
 const router = useRouter();
 const profileStore = useProfileStore();
+const trainingLog = useTrainingLogStore();
 
 const dumbbellExercises = BENCHMARK_DUMBBELL_EXERCISE_IDS.map((id) => EXERCISES.find((e) => e.id === id));
 
@@ -43,8 +44,9 @@ const stepIndex = computed(() => {
 
 onMounted(async () => {
   await profileStore.load();
+  await trainingLog.load();
 
-  const setLogs = await getAll("setLogs");
+  const setLogs = trainingLog.setLogs;
   for (const exercise of dumbbellExercises) {
     const logs = setLogs
       .filter((l) => l.exercise_id === exercise.id)
@@ -81,7 +83,7 @@ async function finish() {
   const now = new Date();
   const date = toLocalDateString(now);
 
-  await put("benchmarks", {
+  await trainingLog.saveBenchmark({
     date,
     body_mass_kg: profileStore.data?.body_mass_kg,
     pushup_variant: pushupResult.value.variant,
@@ -98,7 +100,7 @@ async function finish() {
 
   for (const result of dumbbellResults.value) {
     const sessionId = crypto.randomUUID();
-    await put("sessions", {
+    const session = {
       id: sessionId,
       date,
       day_type: "benchmark",
@@ -106,8 +108,8 @@ async function finish() {
       actual_time: now.toISOString(),
       exercise_id: result.exercise_id,
       completed: true,
-    });
-    await put("setLogs", {
+    };
+    const setLog = {
       id: crypto.randomUUID(),
       session_id: sessionId,
       exercise_id: result.exercise_id,
@@ -119,7 +121,8 @@ async function finish() {
       technique_score: "good",
       pain_score: "none",
       timestamp: now.toISOString(),
-    });
+    };
+    await trainingLog.saveCalibrationResult({ session, setLogs: [setLog] });
   }
 
   step.value = "done";

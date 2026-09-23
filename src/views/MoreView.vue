@@ -4,6 +4,8 @@ import { useI18n } from "vue-i18n";
 import { getAll, put } from "../db/index.js";
 import { useProfileStore } from "../stores/profile.js";
 import { useSettingsStore } from "../stores/settings.js";
+import { useEquipmentStore } from "../stores/equipment.js";
+import { useTrainingLogStore } from "../stores/trainingLog.js";
 import { bmi } from "../domain/metrics.js";
 import { toLocalDateString, startOfWeek } from "../domain/date.js";
 import { exportSetLogsToCSV, exportSetLogsToMarkdown, exportToJSON } from "../domain/export.js";
@@ -23,6 +25,8 @@ const CARD_SECTION = "rounded-xl border bg-card p-4 text-card-foreground shadow"
 const { locale } = useI18n();
 const profileStore = useProfileStore();
 const settingsStore = useSettingsStore();
+const equipmentStore = useEquipmentStore();
+const trainingLog = useTrainingLogStore();
 const measurements = ref([]);
 const saved = ref(false);
 const theme = ref(getTheme());
@@ -57,7 +61,8 @@ const recentMeasurements = computed(() =>
 onMounted(async () => {
   await profileStore.load();
   await settingsStore.load();
-  measurements.value = await getAll("bodyMeasurements");
+  await trainingLog.load();
+  measurements.value = trainingLog.bodyMeasurements;
   await loadGamification();
   await loadGoals();
 });
@@ -70,7 +75,7 @@ onMounted(async () => {
 // nur zur Motivation dient, nicht die tatsächliche Lastempfehlung steuert - Upgrade bei Bedarf:
 // gleiche recoveryLogs/sessions-Filterung wie in TrainingView.vue übernehmen.
 async function loadGoals() {
-  const setLogs = await getAll("setLogs");
+  const setLogs = trainingLog.setLogs;
   const dayType = getDayType(new Date()) ?? "A";
 
   const logsByExercise = new Map();
@@ -111,11 +116,9 @@ function goalStatusKey(goal) {
 // pro Event-Typ eigene Dedup-Regel, falls das je feiner justiert werden muss.
 async function loadGamification() {
   const now = new Date();
-  const [setLogs, benchmarks, xpEvents] = await Promise.all([
-    getAll("setLogs"),
-    getAll("benchmarks"),
-    getAll("xpEvents"),
-  ]);
+  const setLogs = trainingLog.setLogs;
+  const benchmarks = trainingLog.benchmarks;
+  const xpEvents = await getAll("xpEvents");
 
   const candidates = calculateXpEvents({ setLogs, exercises: EXERCISES, benchmarks, now });
   const currentPeriod = toLocalDateString(startOfWeek(now));
@@ -141,9 +144,8 @@ async function loadGamification() {
 
 async function save() {
   const record = { ...form };
-  await put("bodyMeasurements", record);
-  measurements.value = measurements.value.filter((m) => m.date !== record.date);
-  measurements.value.push(record);
+  await trainingLog.saveBodyMeasurement(record);
+  measurements.value = trainingLog.bodyMeasurements;
   saved.value = true;
 }
 
@@ -182,28 +184,23 @@ function downloadFile(filename, content, mimeType) {
 }
 
 async function exportAs(format) {
-  const setLogs = await getAll("setLogs");
+  await trainingLog.load();
+  const setLogs = trainingLog.setLogs;
 
   if (format === "csv") {
     downloadFile("microstrength-export.csv", exportSetLogsToCSV(setLogs), "text/csv");
   } else if (format === "md") {
     downloadFile("microstrength-export.md", exportSetLogsToMarkdown(setLogs), "text/markdown");
   } else {
-    const [sessions, bodyMeasurements, benchmarks, recoveryLogs, equipment] = await Promise.all([
-      getAll("sessions"),
-      getAll("bodyMeasurements"),
-      getAll("benchmarks"),
-      getAll("recoveryLogs"),
-      getAll("equipment"),
-    ]);
+    await equipmentStore.load();
     const bundle = {
       profile: profileStore.data,
-      equipment: equipment[0] ?? null,
-      sessions,
+      equipment: equipmentStore.data,
+      sessions: trainingLog.sessions,
       setLogs,
-      bodyMeasurements,
-      benchmarks,
-      recoveryLogs,
+      bodyMeasurements: trainingLog.bodyMeasurements,
+      benchmarks: trainingLog.benchmarks,
+      recoveryLogs: trainingLog.recoveryLogs,
     };
     downloadFile("microstrength-export.json", exportToJSON(bundle), "application/json");
   }

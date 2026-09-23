@@ -1,7 +1,7 @@
 <script setup>
 import { ref, onMounted, computed } from "vue";
-import { getAll } from "../db/index.js";
 import { useEquipmentStore } from "../stores/equipment.js";
+import { useTrainingLogStore } from "../stores/trainingLog.js";
 import { EXERCISES } from "../data/exercises.js";
 import {
   getPersonalRecords,
@@ -22,6 +22,7 @@ import { PILL, PILL_ACTIVE } from "@/lib/pillClasses.js";
 
 const equipmentStore = useEquipmentStore();
 const profileStore = useProfileStore();
+const trainingLog = useTrainingLogStore();
 const loading = ref(true);
 
 // Rohdaten, einmal geladen - alle Zeitraum-Filterung passiert client-seitig in den computed
@@ -64,11 +65,12 @@ onMounted(async () => {
   try {
     await equipmentStore.load();
     await profileStore.load();
+    await trainingLog.load();
 
-    rawSetLogs.value = await getAll("setLogs");
-    sessions.value = await getAll("sessions");
-    benchmarks.value = await getAll("benchmarks");
-    rawMeasurements.value = await getAll("bodyMeasurements");
+    rawSetLogs.value = trainingLog.setLogs;
+    sessions.value = trainingLog.sessions;
+    benchmarks.value = trainingLog.benchmarks;
+    rawMeasurements.value = trainingLog.bodyMeasurements;
   } finally {
     loading.value = false;
   }
