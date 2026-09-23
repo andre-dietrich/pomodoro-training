@@ -57,7 +57,8 @@ const exerciseId = ref(route.query.exercise ?? null);
 const exercise = computed(() => EXERCISES.find((e) => e.id === exerciseId.value));
 // §103/§105: no longer a plain getRestSeconds(pattern) computed - prescribeSession folds in
 // strength-level pause mapping (§103) and Tagesform LOW (§105), set once in onMounted once the
-// athlete/deload/load-status inputs it needs are known (see prescribeSession() call below).
+// athlete/deload/load-status inputs it needs are known (see planStore.resolveSessionPlan in
+// onMounted, which calls prescribeSession).
 const restSeconds = ref(150);
 // §103/§105: reasons prescribeSession returned for the CURRENT display vorgabe (rampIn/readiness/
 // deload/blockedBy) - shown as a muted "why" line under the exercise name, same pattern as

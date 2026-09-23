@@ -301,9 +301,13 @@ const deloadTextKey = computed(() => {
   return "benchmark.deload.text";
 });
 
+// Wird bei jedem Input-Wechsel erneut aufgerufen (Mount, Uhrzeit-Verschiebung, Check-in) - der
+// alte Plan bleibt bis zum neuen Ergebnis stehen, damit die Karte beim Neuauflösen nicht flackert.
 async function loadNextUnit() {
-  sessionPlan.value = null;
-  if (!planStore.nextBlock) return;
+  if (!planStore.nextBlock) {
+    sessionPlan.value = null;
+    return;
+  }
   // Final-Review I2: identisch zu TrainingView (Variante inkl. Leiterwechsel, letzte Exposition,
   // Laststatus, Lastempfehlung, Tagestyp, Vorgabe) - §28/§31/§105.
   sessionPlan.value = await planStore.resolveSessionPlan(planStore.nextBlock.exercise_id, { now: new Date() });
@@ -352,6 +356,10 @@ const checkInDone = computed(() => todayRecoveryLog.value?.sleep_quality_1_to_5 
 
 async function saveRecoveryLog(record) {
   await trainingLog.saveRecoveryLog(record);
+  // §105: der Check-in kann die Tagesform ändern (athleteStore.profile ist ein reaktiver Getter über
+  // trainingLog.recoveryLogs, aber sessionPlan ist ein einmal aufgelöster Snapshot) - neu auflösen,
+  // damit die NextUnitCard dieselbe angepasste Vorgabe zeigt wie Training.
+  await loadNextUnit();
 }
 
 // ---- Laden -----------------------------------------------------------------------------------
