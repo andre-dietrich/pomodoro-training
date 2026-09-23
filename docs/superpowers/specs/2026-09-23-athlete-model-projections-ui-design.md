@@ -365,14 +365,14 @@ Scenario   = buildScenario()
 
 - **§51** neu fassen: 12-Wochen-Standard, Formel `y0 + (b/λ)(1 − e^(−λh))`, immer als Bereich, Szenario-Regel.
 - **§52** neu fassen: Datenpunkte = geeignete Trainingstage in 42 Tagen; LOW/MEDIUM/HIGH mit Streuung ≤ 4 %; LOW zeigt „noch k Trainingstage“.
-- **§92** ergänzen: Rechenbeispiel Level intermediate (y0 50,9, b 0,72, λ 0,087 → Woche 4 ≈ 53,3 [52–55], Woche 12 ≈ 56,3 [53–59], linear 59,6 wird NICHT gezeigt); Szenario-Beispiel; zusätzlich „nicht anzeigen: Einzelwert jenseits 12 Wochen“.
+- **§92** ergänzen: Rechenbeispiel Level novice (y0 50,9, b 0,72, λ 0,058 → Woche 4 ≈ 53,5 [52–55], Woche 12 ≈ 57,1 [54–60], linear 59,6 wird NICHT gezeigt; zusätzlich ein Vergleichssatz, dass Level intermediate denselben Trend auf 1,0 %/Woche kappen würde, Woche 12 ≈ 54,7); Szenario-Beispiel; zusätzlich „nicht anzeigen: Einzelwert jenseits 12 Wochen“.
 - **§106 Zielmodell**: Record, Beispiele, Bewertung, Statusregeln, Plausibilität, Vorschläge.
 - **§107 12-Wochen-Prognose und Szenario**: Datenreihen, Modell, Priors-Tabelle, nächste Variante, Szenario-Regeln.
 - **§98 Tests 10–17**: Prognose sättigt; zu wenig Daten; Obergrenze; Gewicht auf Kurs; nicht auf Kurs; unrealistisches Ziel; Szenario unterdrückt; Ziel automatisch erreicht (Einzelwiegung reicht nicht).
 
 ### 2.8 Tests
 
-- `forecast.test.js`: fitTrend (§92-Reihe → b ≈ 0,72, y0 ≈ 50,9); NOT_ENOUGH_DATA mit `missing`; Serienfilter + Tagesbündelung (§38/§65); Gesamtlast 20 kg × 8 → 50,67 (§37); Sättigung value(12) ∈ [55, 58] < 59,6, Band(12) > Band(4), series[0] Breite 0 (§51/§98 T10); Cap nach Level (§98 T12); negative Steigung gedämpft (§94); Konfidenz HIGH nur n ≥ 8 && Streuung ≤ 4 % (§52); reps → nächste Variante als Wochenbereich, null auf oberster Sprosse (§63); Körpergewicht Cap 1 %/Woche, Mindestband (§70/§107); relative Kraft Kreuzgrenzen (§39); weeksUntil.
+- `forecast.test.js`: fitTrend (§92-Reihe → b ≈ 0,72, y0 ≈ 50,9); NOT_ENOUGH_DATA mit `missing`; Serienfilter + Tagesbündelung (§38/§65); Gesamtlast 20 kg × 8 → 50,67 (§37); Sättigung (Level novice) value(12) ∈ [55, 58] < 59,6, Band(12) > Band(4), series[0] Breite 0 (§51/§98 T10); Cap nach Level (§98 T12, sowie Level intermediate auf derselben §92-Reihe als Demonstration der Kappung, value(12) ≈ 54,7); negative Steigung gedämpft (§94); Konfidenz HIGH nur n ≥ 8 && Streuung ≤ 4 % (§52); reps → nächste Variante als Wochenbereich, null auf oberster Sprosse (§63); Körpergewicht Cap 1 %/Woche, Mindestband (§70/§107); relative Kraft Kreuzgrenzen (§39); weeksUntil.
 - `goals.test.js`: ON_TRACK (T13), BEHIND (T14), AHEAD; UNKNOWN-Gründe; relative_strength nutzt Gesamtlast; Plausibilität OK/AMBITIOUS/IMPLAUSIBLE/UNSAFE (T15, §5); detectAchievedGoals (T17); suggestGoals max 3, keine Duplikate.
 - `scenario.test.js`: SUPPRESSED bei LOW/adherence < 0,6/Plateau (T16); nur Bereiche; Meilensteine sortiert, max 6; Adherence-Faktor.
 - `stores/goals.test.js` (fake-indexeddb): Roundtrip; `stores/projections.test.js`: Memo-Key.
@@ -626,7 +626,7 @@ Drei parallel laufende Stränge: **Daten/Athlet** (0 → 1), **Prognose** (2.2 �
 
 - **Tests/Build** nach jedem Schritt: `npm test` (alle neuen `*.test.js` mit `§N`-Zitaten) und `npm run build`. Router-Guard-Test mit Fake-Stores (kein Profil → `/onboarding`; keine Baseline → `/assessment/baseline`).
 - **Invarianten per grep** (Phase 5): keine `<dialog|input type="(number|radio|checkbox|date|time)"|window.alert|<details` in `src/**/*.vue`; keine `font-size: *[0-9.]*rem` in scoped CSS; keine Glyphen `⚠✓▶⏸↺`; `grep -r fullcalendar src package.json` leer; kein `from "../db/index.js"` in `src/views/`.
-- **Domain-Stichproben** (Node-REPL oder Test): §92-Reihe → Woche 12 ≈ 56 kg [53–59]; Tagesform LOW → RIR +1, evaluationRules unverändert; erster Block + morgens → EXTENDED ≤ 60 s.
+- **Domain-Stichproben** (Node-REPL oder Test): §92-Reihe (Level novice) → Woche 12 ≈ 57 kg [54–60]; Tagesform LOW → RIR +1, evaluationRules unverändert; erster Block + morgens → EXTENDED ≤ 60 s.
 - **Screenshots** via Chrome DevTools MCP gegen `npm run dev` (Port 5551): 390×844 und 1280×800, hell + dunkel, für `/`, `/` Ruhetag, `/training` je Phase, `/progress/{overview,you,forecast,history}`, `/exercises`, `/more`, `/more/schedule`, `/onboarding` 1–5, `/assessment/baseline` Hub + Schritt. Prüfen: ein dominantes Element je Screen, ≤ 6 Zahlen auf Heute, Prognose-Chart endet bei 12 Wochen, Szenario nur als Bereiche.
 - **A11y**: `take_snapshot` (Rollen `radiogroup/dialog/tablist/progressbar`, Fokusfalle in Sheets, `Escape` schließt); Tap-Ziele ≥ 44×44 per `evaluate_script`; `lighthouse_audit` Accessibility ≥ 95 in beiden Themes; SetLogger per Tastatur bedienbar.
 - **Motion**: `prefers-reduced-motion: reduce` emulieren → kein Konfetti, Sheets nur Opacity.

@@ -1745,7 +1745,7 @@ Beispiel für die 12-Wochen-Prognose (eigenes Zahlenbeispiel, Rechenweg in §92)
 
 ```text
 4-Wochen-Projektion:  ca. 52–55 kg
-12-Wochen-Projektion: ca. 53–59 kg
+12-Wochen-Projektion: ca. 54–60 kg
 ```
 
 Die App soll ausdrücklich **keine langfristige lineare Fortschreibung** darstellen.
@@ -2726,25 +2726,29 @@ Konfidenz:
 mittel
 ```
 
-Sättigende 12-Wochen-Prognose (Kraftniveau intermediate, Halbwertszeit 8 Wochen, §107):
+Sättigende 12-Wochen-Prognose (Kraftniveau novice, Halbwertszeit 12 Wochen, §107):
 
 ```text
 Trendwert heute (y0):  50,9 kg
 Wochentrend (b):       +0,72 kg/Woche
-λ = ln(2) / 8 Wochen =  0,087
+λ = ln(2) / 12 Wochen = 0,058
 
-Woche 4:  50,9 + 8,3 × (1 − e^-0,35) ≈ 53,3 kg   (Bereich ca. 52–55 kg)
-Woche 12: 50,9 + 8,3 × (1 − e^-1,04) ≈ 56,3 kg   (Bereich ca. 53–59 kg)
+Woche 4:  50,9 + 12,5 × (1 − e^-0,231) ≈ 53,5 kg   (Bereich ca. 52–55 kg)
+Woche 12: 50,9 + 12,5 × (1 − e^-0,693) ≈ 57,1 kg   (Bereich ca. 54–60 kg)
 
 lineare Fortschreibung: 50,92 + 0,72 × 12 ≈ 59,6 kg  -> wird NICHT angezeigt
 ```
 
+Bei Kraftniveau intermediate (Cap 1,0 %/Woche ≈ 0,51 kg/Woche statt novices 2,0 %/Woche) würde
+derselbe beobachtete Trend (+0,72 kg/Woche ≈ 1,4 % von y0) stärker gekappt und Woche 12 fiele auf
+nur noch ≈ 54,7 kg - das demonstriert die kraftniveau-abhängige Obergrenze aus §107.
+
 6-Monats-Szenario „Wenn du so weitermachst" (nur bei Konfidenz ≥ MEDIUM und Adherence ≥ 60 %, §51):
 
 ```text
-Woche 26: ca. 55–62 kg
+Woche 26: ca. 56–66 kg
 
-Meilenstein: erstes e1RM über 55 kg voraussichtlich Woche 5–8 (Mittelwert Woche 8; spätester
+Meilenstein: erstes e1RM über 55 kg voraussichtlich Woche 5–7 (Mittelwert Woche 7; spätester
 Zeitpunkt jenseits des Horizonts)
 
 Kennzeichnung: Szenario, keine Vorhersage
@@ -3079,7 +3083,7 @@ Rampen-Tabelle wird NICHT angewendet
 Input:
 
 ```text
-Kraftniveau intermediate (Halbwertszeit 8 Wochen)
+Kraftniveau novice (Halbwertszeit 12 Wochen)
 e1RM Woche 0–4: 48,0 / 48,8 / 49,5 / 50,2 / 50,9 (§92-Reihe)
 ```
 

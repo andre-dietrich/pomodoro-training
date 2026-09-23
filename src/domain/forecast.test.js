@@ -85,20 +85,13 @@ test("fitTrend: 5 Punkte in 10 Tagen -> NOT_ENOUGH_DATA, fehlend 4 Tage Zeitspan
   assert.equal(fit.missing.spanDays, 4);
 });
 
-// §51/§98 Test 10 ("Prognose sättigt"): mit den §92-Zahlen und intermediate-Priors (Halbwertszeit
-// 8 Wochen, Obergrenze 1,0 %/Woche, §107) liegt der beobachtete Wochentrend (0,72 kg/Woche ≈
-// 1,41 % von y0) selbst ÜBER der intermediate-Obergrenze und wird daher - wie in Test 12 - auf
-// 1,0 %/Woche (≈ 0,509 kg/Woche) gekappt. Das ergibt Woche 12 ≈ 54,7 kg, nicht die ~56,3 kg aus
-// dem unrestriktiven Rechenweg in §92 (der die §107-Obergrenze noch nicht anwendet). Die untere
-// Schranke [55, 58] aus dem Task-Brief wurde direkt aus dem §92-Text übernommen, ohne die
-// §107-Kappung erneut durchzurechnen; hier wird stattdessen der Wert geprüft, der aus der
-// bindenden Formel (Controller-Ruling) tatsächlich folgt - klar unterhalb der linearen
-// Fortschreibung (59,6 kg) und klar oberhalb y0, mit denselben qualitativen Eigenschaften
-// (sättigt, Band wird breiter, Woche 0 ohne Band).
-test("projectSeries: §92-Reihe/intermediate sättigt klar unterhalb der linearen Fortschreibung (§51/§98 Test 10)", () => {
+// §51/§92/§98 Test 10 ("Prognose sättigt"): das §92-Rechenbeispiel läuft auf Kraftniveau novice
+// (Halbwertszeit 12 Wochen, Obergrenze 2,0 %/Woche, §107) - der beobachtete Wochentrend
+// (0,72 kg/Woche ≈ 1,41 % von y0) bleibt dort unterhalb der Obergrenze und wird NICHT gekappt.
+test("projectSeries: §92-Reihe/novice sättigt klar unterhalb der linearen Fortschreibung (§51/§98 Test 10)", () => {
   const now = Date.now();
   const fit = fitTrend(buildE92Points(now), now);
-  const priors = priorsForLevel("intermediate");
+  const priors = priorsForLevel("novice");
 
   const series = projectSeries({ fit, horizonWeeks: 12, priors, kind: "e1rm", now });
 
@@ -109,7 +102,7 @@ test("projectSeries: §92-Reihe/intermediate sättigt klar unterhalb der lineare
   assert.ok(Math.abs(linearWeek12 - 59.6) < 0.05, `lineare Fortschreibung war ${linearWeek12}`);
   assert.ok(week12.value < linearWeek12, "Woche 12 muss unter der linearen Fortschreibung liegen");
   assert.ok(week12.value > week4.value, "Woche 12 muss noch über Woche 4 liegen (weiter steigend)");
-  assert.ok(week12.value > 53 && week12.value < 55.5, `Woche-12-Wert war ${week12.value}`);
+  assert.ok(week12.value >= 55 && week12.value <= 58, `Woche-12-Wert war ${week12.value}`);
 
   const halfWidth4 = (week4.upper - week4.lower) / 2;
   const halfWidth12 = (week12.upper - week12.lower) / 2;
@@ -118,6 +111,24 @@ test("projectSeries: §92-Reihe/intermediate sättigt klar unterhalb der lineare
   const week0 = series.find((p) => p.weeksAhead === 0);
   assert.equal(week0.lower, week0.value);
   assert.equal(week0.upper, week0.value);
+});
+
+// §107-Kappungs-Demonstration auf derselben §92-Reihe: bei Kraftniveau intermediate (Obergrenze
+// 1,0 %/Woche statt novices 2,0 %/Woche) überschreitet derselbe beobachtete Trend
+// (1,41 %/Woche) die niedrigere Obergrenze und wird auf 1,0 %/Woche (≈ 0,509 kg/Woche) gekappt -
+// die Prognose fällt dadurch spürbar flacher aus als bei novice (Woche 12 ≈ 54,7 statt ≈ 57,1 kg).
+test("projectSeries: dieselbe §92-Reihe wird bei Kraftniveau intermediate stärker gekappt (§107)", () => {
+  const now = Date.now();
+  const fit = fitTrend(buildE92Points(now), now);
+  const priors = priorsForLevel("intermediate");
+
+  const { bEff } = effectiveRate({ fit, priors, kind: "e1rm" });
+  assert.ok(Math.abs((bEff / fit.y0) * 100 - 1.0) < 1e-9, `verwendete Rate war ${(bEff / fit.y0) * 100} %`);
+
+  const series = projectSeries({ fit, horizonWeeks: 12, priors, kind: "e1rm", now });
+  const week12 = series.find((p) => p.weeksAhead === 12);
+
+  assert.ok(Math.abs(week12.value - 54.7) < 0.3, `Woche-12-Wert war ${week12.value}`);
 });
 
 test("effectiveRate: advanced + 5 %/Woche beobachtet -> gekappt auf 0,4 %/Woche (§107/§98 Test 12)", () => {
