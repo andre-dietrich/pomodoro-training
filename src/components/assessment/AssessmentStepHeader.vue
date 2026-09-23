@@ -4,9 +4,9 @@ import ExerciseSheet from "../training/ExerciseSheet.vue";
 import { Button } from "@/components/ui/button";
 import { BookOpen } from "@lucide/vue";
 
-// Task 30 (Spec §4.7/§3.1 "ExerciseSteps → ExerciseSheet"): gemeinsamer Kopf der sieben
-// Assessment-Schritte - Titel + optionale Anleitung darunter, die Ausführungsanleitung liegt wie im
-// Training-Flow hinter dem "Ausführung"-Button im ExerciseSheet statt inline.
+// Spec §4.7/§3.1: gemeinsamer Kopf der sieben Assessment-Schritte - Titel + optionale Anleitung
+// darunter, die Ausführungsanleitung liegt wie im Training-Flow hinter dem "Ausführung"-Button im
+// ExerciseSheet statt inline.
 const props = defineProps({
   title: { type: String, required: true },
   description: { type: String, default: null },

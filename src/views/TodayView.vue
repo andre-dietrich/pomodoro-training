@@ -1,8 +1,7 @@
 <script>
-// Streak-Meilenstein (7/30/100 Tage) als einmaliger Toast statt Dauer-Badge (§3.1 "Entfernt:
-// StreakMilestoneBadge (→ einmaliger Toast)"). Nichts wird persistiert: "heute ist Meilenstein-Tag"
-// ergibt sich aus getStreakMilestone(streakDays). Modul-Variable, damit ein erneutes Öffnen von Heute
-// in derselben App-Sitzung nicht noch einmal toastet.
+// Streak-Meilenstein (7/30/100 Tage) als einmaliger Toast (§3.1). Nichts wird persistiert: "heute
+// ist Meilenstein-Tag" ergibt sich aus getStreakMilestone(streakDays). Modul-Variable, damit ein
+// erneutes Öffnen von Heute in derselben App-Sitzung nicht noch einmal toastet.
 let lastMilestoneToastKey = null;
 </script>
 

@@ -6,9 +6,8 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
-// Spec §3.1 ("RecoveryCheckIn → Sheet mit Slidern"): ersetzt components/RecoveryCheckIn.vue.
-// §54 Datenmodell unverändert - zwei 1–5-Wohlbefindensskalen, zwei 0–10-Symptomskalen, Motivation;
-// Feldnamen wie von domain/benchmark.js (Deload-Erkennung) gelesen.
+// Spec §3.1: Recovery-Check-in als Sheet mit Slidern. §54 Datenmodell - zwei 1–5-Wohlbefindensskalen,
+// zwei 0–10-Symptomskalen, Motivation; Feldnamen wie von domain/benchmark.js (Deload-Erkennung) gelesen.
 const props = defineProps({
   open: { type: Boolean, default: false },
   date: { type: String, required: true },
@@ -26,10 +25,10 @@ const FIELDS = [
 
 const PAUSED_REASONS = ["pain", "illness", "deload", "travel"];
 
-// Unverändert aus RecoveryCheckIn.vue übernommen: ein Feld zählt erst als gesetzt, wenn es wirklich
-// berührt wurde - ein stiller Default ("3"/"0") läge unter DELOAD_FATIGUE_THRESHOLD/
-// DELOAD_JOINT_PAIN_THRESHOLD und würde echte Erschöpfung/Schmerz maskieren. Der Slider-Daumen steht
-// bis dahin nur optisch in der Skalenmitte, der Wert wird als "–" angezeigt.
+// Ein Feld zählt erst als gesetzt, wenn es wirklich berührt wurde - ein stiller Default ("3"/"0")
+// läge unter DELOAD_FATIGUE_THRESHOLD/DELOAD_JOINT_PAIN_THRESHOLD und würde echte
+// Erschöpfung/Schmerz maskieren. Der Slider-Daumen steht bis dahin nur optisch in der Skalenmitte,
+// der Wert wird als "–" angezeigt.
 const form = reactive({});
 const pausedReason = ref(null);
 
@@ -61,9 +60,8 @@ function save() {
   emit("update:open", false);
 }
 
-// Eigener, von canSave unabhängiger Speicherpfad (wie in RecoveryCheckIn.vue): merged in den zuletzt
-// persistierten Datensatz, damit gespeicherte Wellness-Werte nicht durch eine reine
-// Pausentag-Markierung überschrieben werden.
+// Eigener, von canSave unabhängiger Speicherpfad: merged in den zuletzt persistierten Datensatz,
+// damit gespeicherte Wellness-Werte nicht durch eine reine Pausentag-Markierung überschrieben werden.
 function selectPausedReason(reason) {
   pausedReason.value = reason || null;
   emit("save", { ...props.initialRecord, date: props.date, paused_reason: pausedReason.value });

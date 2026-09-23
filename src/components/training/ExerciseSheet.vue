@@ -6,11 +6,10 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { TriangleAlert } from "@lucide/vue";
 
-// Spec §3.1 ("ExerciseSteps → ExerciseSheet mit Accordion") / design-proposal #10: the execution
-// guide for the Training flow, behind the "Ausführung" button in the top bar. TrainingView opens it
-// once automatically on the first exposure of a variation, afterwards only on demand. Same i18n data
-// as the former ExerciseSteps.vue (also opened from the assessment steps): exercises.<id>.startPosition plus the
-// active variation's steps/commonErrors instructionKeys.
+// Spec §3.1: the execution guide for the Training flow (and the assessment steps), behind the
+// "Ausführung" button in the top bar, using an Accordion. TrainingView opens it once automatically
+// on the first exposure of a variation, afterwards only on demand. i18n data:
+// exercises.<id>.startPosition plus the active variation's steps/commonErrors instructionKeys.
 const props = defineProps({
   open: { type: Boolean, default: false },
   exercise: { type: Object, required: true },

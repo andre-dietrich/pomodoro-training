@@ -4,11 +4,11 @@ import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover
 import { CircleHelp } from "@lucide/vue";
 import { cn } from "@/lib/utils";
 
-// App-Composite (§3.4): RIR-Eingabe als ToggleGroup 0-5 mit Farbrampe, ersetzt das frühere RirHint.vue
-// (Task 23 gelöscht) als aktives Eingabeelement statt reiner Anzeige; die Legende lebt im Popover.
-// Beschriftung laut §4.8 als Frage ("Wie viele hättest du noch geschafft?"), "RIR" nur als Caption. `targetRir` markiert die
-// Zielstufe mit einem Ring, unabhängig davon, ob sie gerade ausgewählt ist - `modelValue` hat
-// bewusst keinen Default (null = noch keine Auswahl getroffen).
+// App-Composite (§3.4): RIR-Eingabe als ToggleGroup 0-5 mit Farbrampe als aktives Eingabeelement;
+// die Legende lebt im Popover. Beschriftung laut §4.8 als Frage ("Wie viele hättest du noch
+// geschafft?"), "RIR" nur als Caption. `targetRir` markiert die Zielstufe mit einem Ring,
+// unabhängig davon, ob sie gerade ausgewählt ist - `modelValue` hat bewusst keinen Default
+// (null = noch keine Auswahl getroffen).
 const props = defineProps({
   modelValue: { type: Number, default: null },
   targetRir: { type: Number, default: null },

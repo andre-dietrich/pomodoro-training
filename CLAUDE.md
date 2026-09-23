@@ -43,17 +43,13 @@ Strict layering, data flows one direction: **domain → stores → views/compone
   concern: `progression.js` (evaluate a training exposure against rep/RIR rules → status like
   `READY_TO_PROGRESS` / `PAUSED_PAIN` / `LOAD_REDUCTION_RECOMMENDED`), `loadRecommendation.js` (pick the
   next equipment-available weight step), `planGenerator.js` (build a day's exercise blocks from day type
-  A/B + available equipment, then distribute them across a time window), `benchmark.js`, `metrics.js`
-  (e1RM, volume load, relative strength), `progress.js` (trend/plateau detection), `calendar.js`,
-  `safetyCheck.js`, `notifications.js` (due-block detection), `export.js`, `date.js`, `timer.js`. Pure
-  functions in, plain data out — this is where new training-logic changes belong, guided by the README.
-
-- **`src/db/`** — thin IndexedDB wrapper. `schema.js` defines the single `openDatabase()` with a
-  versioned `upgrade()` (add a new `if (oldVersion < N)` block and bump `DB_VERSION` for schema changes,
-  never mutate an existing branch). `index.js` exposes generic `get/put/getAll/remove/getAllByIndex`
-  helpers; `put()` runs values through `JSON.parse(JSON.stringify(...))` to strip Vue reactivity proxies
-  before they hit IndexedDB's structured clone (a `DataCloneError` here means a reactive object leaked in
-  — see the regression tests in `db/index.test.js`).
+  A/B + available equipment, then distribute them across a time window), `benchmark.js`, `assessment.js`
+  (baseline/benchmark calibration records), `metrics.js` (e1RM, volume load, relative strength),
+  `progress.js` (trend/plateau detection), `calendar.js`, `safetyCheck.js`, `warmup.js` (`getWarmupPlan`,
+  README §104), `forecast.js` + `goals.js` + `scenario.js` (12-week strength/body-weight projections and
+  goal tracking, README §106/§107), `notifications.js` (due-block detection), `export.js`, `date.js`,
+  `timer.js` (incl. `MAX_REST_SECONDS`). Pure functions in, plain data out — this is where new
+  training-logic changes belong, guided by the README.
 
 - **`src/domain/athlete/`** — the Athletenmodell (README §103–§105): pure functions that derive a
   point-in-time view of the trainee (body state, strength level, training status, ramp-in, readiness)
@@ -61,24 +57,56 @@ Strict layering, data flows one direction: **domain → stores → views/compone
   `AthleteProfile` consumed by `stores/athlete.js` — see README §103 before changing any thresholds here
   (they must match `src/data/strengthStandards.js` exactly).
 
-- **`src/stores/`** — Pinia stores, the only layer allowed to call both `db/` and `domain/`. Most
-  single-record entities (`profile`, `equipment`, `settings`) are generated via
-  `createSingletonRecordStore(storeName, recordId)` in `singletonRecordStore.js` rather than hand-written
-  — reuse that factory for any new one-record-per-store data. `plan.js` is the more complex store: it
-  calls into `domain/planGenerator.js` to build/distribute today's blocks and tracks `nextBlock`.
-  `trainingLog.js` is the single source for `sessions`/`setLogs`/`recoveryLogs`/`bodyMeasurements`/
-  `benchmarks` — views read/write these through it, not `db/index.js` directly. `athlete.js` (planned)
-  exposes the Athletenmodell as a getter over `profile` + `equipment` + `trainingLog`.
+- **`src/db/`** — thin IndexedDB wrapper. `schema.js` defines the single `openDatabase()` with a
+  versioned `upgrade()` (add a new `if (oldVersion < N)` block and bump `DB_VERSION` for schema changes,
+  never mutate an existing branch). `index.js` exposes generic `get/put/getAll/remove/getAllByIndex`
+  helpers; `put()` runs values through `JSON.parse(JSON.stringify(...))` to strip Vue reactivity proxies
+  before they hit IndexedDB's structured clone (a `DataCloneError` here means a reactive object leaked in
+  — see the regression tests in `db/index.test.js`). Views never import `db/index.js` directly.
 
-- **`src/views/`** + **`src/components/`** — one view per bottom-nav route (`router/index.js`): Today,
-  Training, Calendar, Progress, More, plus flow views Onboarding, BaselineAssistant, Benchmark. Views
-  orchestrate stores; `App.vue` owns the global due-block notification poll (60s interval, gated by
-  `settingsStore.data.notificationsEnabled` and the Notification API permission).
+- **`src/stores/`** — Pinia stores, the only layer allowed to call both `db/` and `domain/`. Most
+  single-record entities (`profile`, `equipment`, `settings`, `schedule` overrides, `gamification` xp
+  events) are generated via `createSingletonRecordStore(storeName, recordId)` in
+  `singletonRecordStore.js` rather than hand-written — reuse that factory for any new one-record-per-store
+  data (`load()` is memoized after the first call). `plan.js` calls into `domain/planGenerator.js` to
+  build/distribute today's blocks and tracks `nextBlock`. `trainingLog.js` is the single source for
+  `sessions`/`setLogs`/`recoveryLogs`/`bodyMeasurements`/`benchmarks` — views read/write these through it,
+  not `db/index.js` directly. `profile.js` adds `update()` + `profileHistory` (append-only). `athlete.js`
+  exposes the Athletenmodell as a getter over `profile` + `equipment` + `trainingLog`. `goals.js` and
+  `projections.js` sit on top of `athlete.js` + `domain/forecast.js`/`goals.js`/`scenario.js`.
+  `assessmentDrafts.js` persists in-progress baseline/benchmark drafts. `bootstrap.js` backs the router
+  guard (see below).
+
+- **`src/router/`** + **`src/layouts/`** — a single route table with `meta.layout` (`"tabs"` or
+  `"flow"`) and a single `router.beforeEach` guard (gated by `stores/bootstrap.js`: no profile →
+  `/onboarding`, no baseline → `/assessment/baseline`). `TabsLayout.vue` renders the four bottom-nav tabs
+  — Heute (`/`), Fortschritt (`/progress/{overview,you,forecast,history}`, a nested route whose shell is
+  `ProgressView.vue`), Übungen (`/exercises`), Mehr (`/more` + flat siblings `/more/schedule`,
+  `/more/equipment`). `FlowLayout.vue` renders the full-screen flows — `/training`, `/onboarding`,
+  `/assessment/:kind(baseline|benchmark)` — and provides `flowLayoutStepBack` (provide/inject) so a flow
+  view can swap the layout's back button for an in-flow "previous step" action.
+
+- **`src/views/`** + **`src/components/`** — one view per route above; views orchestrate stores.
+  `components/ui/*` are shadcn-vue primitives built on `reka-ui` (Button, Sheet, Dialog, Tabs, Toggle,
+  NumberField, RadioGroup, …) — no native `<dialog>`/`<input type="number|radio|checkbox|date|time">`/
+  `window.alert`/`<details>` anywhere in `src/**/*.vue`, no raw card/pill class-string duplication (use
+  the composites below or `cn()`), no scoped `font-size: …rem` literals (use the `--font-size-*` tokens),
+  numbers and dates always formatted via `src/lib/format.js`, never ad hoc. App-level composites (not
+  shadcn wrappers) live flat in `src/components/`: `PageHeader`, `SectionHeader`, `EmptyState`,
+  `StatTile`/`KpiValue`, `RirPicker`, charts, etc. `App.vue` owns the global due-block notification poll
+  (60s interval, gated by `settingsStore.data.notificationsEnabled` and the Notification API permission).
+
+- **`src/styles/`** — `tokens.css` (colors via CSS `light-dark()`, spacing, type scale, radii),
+  `base.css` (resets/globals), `motion.css` (shared transition/animation primitives), `tailwind.css`
+  (Tailwind v4 entry). Dark mode is `light-dark()` + a `data-theme` attribute, not a duplicated palette.
 
 - **`src/i18n/`** — vue-i18n with `de`/`en` UI strings (`de.json`/`en.json`) plus separate
   `exercises.de.json`/`exercises.en.json` keyed by exercise id (`exercises.<id>.name`,
   `.steps.<n>`), merged under the `exercises` namespace in `i18n/index.js`. Locale is detected from
-  `localStorage` first, then `navigator.language`, defaulting to `en`.
+  `localStorage` first, then `navigator.language`, defaulting to `en`. `i18n/index.test.js` asserts
+  de/en (and exercises.de/en) have identical key sets and no empty-string values — keep both files in
+  sync when adding/removing a key, including dynamic-prefix keys (`training.status.*`,
+  `warmup.reason.*`, `goals.status.*`, etc.) referenced via template literals rather than a literal key.
 
 - **`src/data/exercises.js`** — static exercise library (movement pattern, equipment requirements,
   load mode, rep ranges, RIR targets, difficulty-ranked variations). This is config data, not domain

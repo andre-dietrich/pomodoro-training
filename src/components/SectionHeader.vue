@@ -1,8 +1,7 @@
 <script setup>
 // App-Composite (§3.4): einheitliche Abschnittsüberschrift (Icon + Titel + optionaler rechter
-// Slot), ersetzt die bisher pro View lokal duplizierten .section-title/.section-title__icon-Muster
-// (TodayView/CalendarView/MoreView) - `icon` ist eine bereits importierte lucide-Komponente, kein
-// String-Key, damit der Aufrufer frei bleibt, welches Icon passt.
+// Slot) - `icon` ist eine bereits importierte lucide-Komponente, kein String-Key, damit der
+// Aufrufer frei bleibt, welches Icon passt.
 defineProps({
   title: { type: String, required: true },
   icon: { type: [Object, Function], default: null },

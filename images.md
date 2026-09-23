@@ -34,7 +34,7 @@ kein 3D-Render, kein Vektor-Artefakt sichtbar) mit transparentem oder einfarbige
 - Körper: flache Ein-Ton-Füllung innerhalb der Kontur, kein Verlauf, kein Schatten, keine Textur,
   kein Gesicht (leeres Kopf-Oval, keine Augen/Mund)
 - Equipment (Hantel, Bank, Stange, Kettlebell): gleicher Linienstil, Fill in `--color-border`
-  (`#e1e5ee`) oder reine Outline — nie Akzentblau, das bleibt exklusiv der Bewegung vorbehalten
+  (`#e1e5ee`) oder reine Outline — nie Akzentteal, das bleibt exklusiv der Bewegung vorbehalten
 
 **Farben** (feste Hex-Werte, Light-Palette aus [tokens.css](src/styles/tokens.css), bewusst
 themefix „gebrannt“ — siehe Begründung unten):
@@ -45,10 +45,10 @@ themefix „gebrannt“ — siehe Begründung unten):
 | Körperkontur (Start-/Geisterpose, 35% Opacity, kein Fill) | `#1a1d29` | `--color-text` |
 | Körper-Füllung | `#f4f6fb` | `--color-surface` |
 | Equipment-Outline/-Fill | `#e1e5ee` | `--color-border` |
-| Bewegungspfad/Hervorhebung | `#2f6fed` | `--color-accent` (Light = Dark) |
+| Bewegungspfad/Hervorhebung | `#0b7a6b` | `--color-accent` (Light; Dark = `#00e5c3`) |
 | Fehler-Kennzeichnung | `#d64545` | `--color-danger` (Light = Dark) |
 | Korrekt-Kennzeichnung | `#2fa564` | `--color-success` (Light = Dark) |
-| Ziel-Muskel-Hervorhebung (Muskeldiagramme) | `#2f6fed` | `--color-accent` |
+| Ziel-Muskel-Hervorhebung (Muskeldiagramme) | `#0b7a6b` | `--color-accent` |
 | Nicht-Ziel-Körperkontur (Muskeldiagramme) | `#666b7a` | `--color-text-muted` |
 | Canvas-Hintergrund | `#f4f6fb` | `--color-surface` |
 
@@ -86,7 +86,7 @@ Muskeldefinition, keine Kleidung/Accessoires. Einziger Unterschied: Haaransatz-A
   wiederverwendet dieselbe Bild-Komponente wie Hero-Bilder. Badge oben rechts: rotes X (`#d64545`)
   auf "falsch", grüner Haken (`#2fa564`) auf "richtig"
 - Muskelgruppen-Diagramme: 600×1000px (hochkant, ca. 3:5), Ansicht (vorne/hinten/3-4-Drehung) als
-  getrennte Datei, Ziel-Muskel-Fläche in `#2f6fed`, Rest der Figur in `--color-text-muted`
+  getrennte Datei, Ziel-Muskel-Fläche in `#0b7a6b`, Rest der Figur in `--color-text-muted`
 
 **Datei-/Ordnerkonvention** (`src/assets/`):
 ```
@@ -107,7 +107,7 @@ Bildgenerierungs-KI den Stil konsistent trifft):
 > contour illustration of a person (thin, constant-width outline strokes, round line caps and
 > joints, flat single-tone light-gray fill `#F4F6FB` inside the body silhouette, no facial features,
 > no muscle striations, no shading or gradients) on a solid light background `#F4F6FB`. Use accent
-> blue `#2F6FED` exclusively for the dashed movement-path arrow and the highlighted moving
+> teal `#0B7A6B` exclusively for the dashed movement-path arrow and the highlighted moving
 > joint/limb; if a starting pose is shown alongside the end pose, render the starting pose as a
 > faint 35%-opacity ghost outline with no fill, and the end pose fully filled with visible joint
 > dots. Use red `#D64545` only to mark an incorrect movement pattern and green `#2FA564` only to
@@ -156,7 +156,7 @@ Badge oben rechts.
 ## Muskelgruppen-Diagramme
 
 Eine Körper-Kontur pro Body-Region (siehe `MUSCLE_TO_REGION` in
-[exerciseFilters.js](src/data/exerciseFilters.js)), Zielmuskel in Akzentblau hervorgehoben, Rest der
+[exerciseFilters.js](src/data/exerciseFilters.js)), Zielmuskel in Akzentteal hervorgehoben, Rest der
 Figur kontrastarm (`--color-text-muted`). Ansicht ist je Region gewählt, nicht standardmäßig vorne —
 legs und arms brauchen zwei Dateien, da ihre Zielmuskeln nicht aus einer Ansicht sichtbar sind.
 
