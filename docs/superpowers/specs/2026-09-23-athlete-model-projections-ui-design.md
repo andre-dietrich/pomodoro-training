@@ -365,7 +365,7 @@ Scenario   = buildScenario()
 
 - **§51** neu fassen: 12-Wochen-Standard, Formel `y0 + (b/λ)(1 − e^(−λh))`, immer als Bereich, Szenario-Regel.
 - **§52** neu fassen: Datenpunkte = geeignete Trainingstage in 42 Tagen; LOW/MEDIUM/HIGH mit Streuung ≤ 4 %; LOW zeigt „noch k Trainingstage“.
-- **§92** ergänzen: Rechenbeispiel Level novice (y0 50,9, b 0,72, λ 0,058 → Woche 4 ≈ 53,5 [52–55], Woche 12 ≈ 57,1 [54–60], linear 59,6 wird NICHT gezeigt; zusätzlich ein Vergleichssatz, dass Level intermediate denselben Trend auf 1,0 %/Woche kappen würde, Woche 12 ≈ 54,7); Szenario-Beispiel; zusätzlich „nicht anzeigen: Einzelwert jenseits 12 Wochen“.
+- **§92** ergänzen: Rechenbeispiel Level novice (y0 50,9, b 0,72, λ 0,058 → Woche 4 ≈ 53,5 [52–55], Woche 12 ≈ 57,2 [54–60], linear 59,6 wird NICHT gezeigt; zusätzlich ein Vergleichssatz, dass Level intermediate denselben Trend auf 1,0 %/Woche kappen würde, Woche 12 ≈ 54,7); Szenario-Beispiel; zusätzlich „nicht anzeigen: Einzelwert jenseits 12 Wochen“.
 - **§106 Zielmodell**: Record, Beispiele, Bewertung, Statusregeln, Plausibilität, Vorschläge.
 - **§107 12-Wochen-Prognose und Szenario**: Datenreihen, Modell, Priors-Tabelle, nächste Variante, Szenario-Regeln.
 - **§98 Tests 10–17**: Prognose sättigt; zu wenig Daten; Obergrenze; Gewicht auf Kurs; nicht auf Kurs; unrealistisches Ziel; Szenario unterdrückt; Ziel automatisch erreicht (Einzelwiegung reicht nicht).

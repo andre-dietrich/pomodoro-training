@@ -13,9 +13,13 @@ import {
   getReliableE1rmSeries,
   weeksUntil,
 } from "./forecast.js";
+import { toLocalDateString } from "./date.js";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const WEEK_MS = 7 * DAY_MS;
+
+// Fester Zeitpunkt statt Date.now() für deterministische Fixtures (Fix-Runde 2).
+const FIXED_NOW = new Date("2026-01-29T12:00:00.000Z").getTime();
 
 test("Konstanten: Standardhorizont 12 Wochen, Szenario-Horizont 26 Wochen (§51/§107)", () => {
   assert.equal(FORECAST_HORIZON_WEEKS, 12);
@@ -49,7 +53,7 @@ function buildE92Points(now) {
 }
 
 test("fitTrend: §92-Reihe -> slopePerWeek ≈ 0,72 kg/Woche, y0 ≈ 50,9 kg (§50/§92)", () => {
-  const now = Date.now();
+  const now = FIXED_NOW;
   const fit = fitTrend(buildE92Points(now), now);
 
   assert.equal(fit.status, "OK");
@@ -59,7 +63,7 @@ test("fitTrend: §92-Reihe -> slopePerWeek ≈ 0,72 kg/Woche, y0 ≈ 50,9 kg (§
 });
 
 test("fitTrend: 3 geeignete Trainingstage -> NOT_ENOUGH_DATA, fehlend 1 Datenpunkt (§52/§98 Test 11)", () => {
-  const now = Date.now();
+  const now = FIXED_NOW;
   const points = [0, 2, 4].map((week) => ({ t: now - (4 - week) * WEEK_MS, value: 50 + week }));
 
   const fit = fitTrend(points, now);
@@ -71,7 +75,7 @@ test("fitTrend: 3 geeignete Trainingstage -> NOT_ENOUGH_DATA, fehlend 1 Datenpun
 });
 
 test("fitTrend: 5 Punkte in 10 Tagen -> NOT_ENOUGH_DATA, fehlend 4 Tage Zeitspanne (§52)", () => {
-  const now = Date.now();
+  const now = FIXED_NOW;
   const points = [0, 2.5, 5, 7.5, 10].map((dayOffset) => ({
     t: now - (10 - dayOffset) * DAY_MS,
     value: 50 + dayOffset * 0.1,
@@ -85,11 +89,35 @@ test("fitTrend: 5 Punkte in 10 Tagen -> NOT_ENOUGH_DATA, fehlend 4 Tage Zeitspan
   assert.equal(fit.missing.spanDays, 4);
 });
 
+test("fitTrend: ein zukünftiger Punkt (t > now) wird verworfen, nicht mitgezählt (§50 Vertrag x <= 0)", () => {
+  const now = FIXED_NOW;
+  // Die §92-Reihe (5 gültige Punkte) plus ein Ausreißer eine Woche in der Zukunft - ohne den
+  // Future-Guard würde dieser Punkt mitgezählt (n=6) und die Regression verfälschen.
+  const points = [...buildE92Points(now), { t: now + WEEK_MS, value: 999 }];
+
+  const fit = fitTrend(points, now);
+
+  assert.equal(fit.status, "OK");
+  assert.equal(fit.n, 5, "der zukünftige Punkt darf nicht mitgezählt werden");
+  assert.ok(Math.abs(fit.y0 - 50.9) < 0.1, `y0 war ${fit.y0}`);
+});
+
+test("fitTrend: entarteter Zeitraum (alle Punkte auf demselben Zeitstempel) -> NOT_ENOUGH_DATA auch bei minSpanDays 0", () => {
+  const now = FIXED_NOW;
+  const points = [0, 1, 2, 3].map(() => ({ t: now, value: 50 }));
+
+  const fit = fitTrend(points, now, { minSpanDays: 0 });
+
+  assert.equal(fit.status, "NOT_ENOUGH_DATA");
+  assert.equal(fit.n, 4);
+  assert.equal(fit.spanDays, 0);
+});
+
 // §51/§92/§98 Test 10 ("Prognose sättigt"): das §92-Rechenbeispiel läuft auf Kraftniveau novice
 // (Halbwertszeit 12 Wochen, Obergrenze 2,0 %/Woche, §107) - der beobachtete Wochentrend
 // (0,72 kg/Woche ≈ 1,41 % von y0) bleibt dort unterhalb der Obergrenze und wird NICHT gekappt.
 test("projectSeries: §92-Reihe/novice sättigt klar unterhalb der linearen Fortschreibung (§51/§98 Test 10)", () => {
-  const now = Date.now();
+  const now = FIXED_NOW;
   const fit = fitTrend(buildE92Points(now), now);
   const priors = priorsForLevel("novice");
 
@@ -116,9 +144,9 @@ test("projectSeries: §92-Reihe/novice sättigt klar unterhalb der linearen Fort
 // §107-Kappungs-Demonstration auf derselben §92-Reihe: bei Kraftniveau intermediate (Obergrenze
 // 1,0 %/Woche statt novices 2,0 %/Woche) überschreitet derselbe beobachtete Trend
 // (1,41 %/Woche) die niedrigere Obergrenze und wird auf 1,0 %/Woche (≈ 0,509 kg/Woche) gekappt -
-// die Prognose fällt dadurch spürbar flacher aus als bei novice (Woche 12 ≈ 54,7 statt ≈ 57,1 kg).
+// die Prognose fällt dadurch spürbar flacher aus als bei novice (Woche 12 ≈ 54,7 statt ≈ 57,2 kg).
 test("projectSeries: dieselbe §92-Reihe wird bei Kraftniveau intermediate stärker gekappt (§107)", () => {
-  const now = Date.now();
+  const now = FIXED_NOW;
   const fit = fitTrend(buildE92Points(now), now);
   const priors = priorsForLevel("intermediate");
 
@@ -205,6 +233,22 @@ test("projectionConfidence: delegiert 1:1 an metrics.trendConfidence (§52, Cont
   assert.equal(projectionConfidence(3, 0.0), "LOW");
 });
 
+test("projectionConfidence: 5 Datenpunkte mit minimaler Streuung bleiben MEDIUM, nicht HIGH (§52 Grenzfall, n < 8)", () => {
+  const now = 4 * 4 * DAY_MS;
+  const points = Array.from({ length: 5 }, (_, i) => ({
+    t: i * 4 * DAY_MS,
+    value: 50 + 0.1 * (i * 4) + (i % 2 === 0 ? 0.02 : -0.02),
+  }));
+
+  const fit = fitTrend(points, now);
+  assert.equal(fit.status, "OK");
+  assert.equal(fit.n, 5);
+
+  const scatterRatio = fit.residualStd / fit.y0;
+  assert.ok(scatterRatio <= 0.04, `scatterRatio war ${scatterRatio}`);
+  assert.equal(projectionConfidence(fit.n, scatterRatio), "MEDIUM");
+});
+
 const PULLUP = { id: "pullup", load_mode: "external_each_hand" };
 
 function makeLog(overrides) {
@@ -272,6 +316,28 @@ test("getReliableE1rmSeries: external_total zählt die Last nur einfach (§37)",
   assert.ok(Math.abs(series[0].value - 25.3333) < 0.001, `Wert war ${series[0].value}`);
 });
 
+test("getReliableE1rmSeries: t liegt auf Ortszeit-Mitternacht des Log-Datums, nicht UTC-Mitternacht", () => {
+  const timestamp = "2026-06-15T22:30:00.000Z";
+  const series = getReliableE1rmSeries([makeLog({ timestamp })], PULLUP);
+
+  assert.equal(series.length, 1);
+
+  // Das lokale Kalenderdatum dieses Zeitstempels hängt von der Zeitzone der Testumgebung ab (22:30
+  // UTC kann je nach Offset schon der nächste lokale Tag sein) - deshalb wird das erwartete Datum
+  // über dieselbe toLocalDateString-Logik wie die Produktionsfunktion hergeleitet, statt es fix
+  // anzunehmen. Der eigentliche Test bleibt: t entspricht der lokalen (new Date(y, m-1, d))
+  // Mitternacht dieses Datums, NICHT new Date(dateStr).getTime() (das wäre UTC-Mitternacht).
+  const dateStr = toLocalDateString(new Date(timestamp));
+  const [year, month, day] = dateStr.split("-").map(Number);
+  const expectedLocalMidnight = new Date(year, month - 1, day).getTime();
+  const utcMidnight = new Date(dateStr).getTime();
+
+  assert.equal(series[0].t, expectedLocalMidnight);
+  if (expectedLocalMidnight !== utcMidnight) {
+    assert.notEqual(series[0].t, utcMidnight, "t darf nicht auf UTC-Mitternacht liegen");
+  }
+});
+
 function buildSeries(points) {
   return points.map(([weeksAhead, value, lower, upper]) => ({
     t: weeksAhead * WEEK_MS,
@@ -282,7 +348,11 @@ function buildSeries(points) {
   }));
 }
 
-test("weeksUntil: direction up -> center/earliest/latest je nach value/upper/lower (Controller-Ruling)", () => {
+test("weeksUntil: direction up -> earliest kreuzt vor center, latest kreuzt innerhalb der Serie nie (Controller-Ruling)", () => {
+  // Ein Band, das mit dem Horizont immer weiter auseinanderläuft (upper steigt, lower fällt) -
+  // typisch für eine wachsende Konfidenzband-Breite (§51/§107): der optimistische Zweig (upper)
+  // erreicht das Ziel früh, der konservative Zweig (lower) driftet stattdessen vom Ziel weg und
+  // kreuzt es innerhalb der Serie gar nicht mehr -> `latest: null`.
   const series = buildSeries([
     [0, 50, 50, 50],
     [1, 51, 49, 53],
@@ -292,9 +362,8 @@ test("weeksUntil: direction up -> center/earliest/latest je nach value/upper/low
     [5, 55, 45, 65],
   ]);
 
-  // Ziel 53: value erreicht es bei Woche 3, upper (optimistisch/früher) schon bei Woche 1
-  // (49+... nein: upper=51+2=53 bei Woche 1), lower (spätestens, konservativ) erst bei Woche 5
-  // (lower=45 bei Woche 5 -> 45 < 53? siehe unten, exakt konstruiert).
+  // Ziel 53: value (center) erreicht es bei Woche 3; upper (earliest) schon bei Woche 1
+  // (51 + 2 = 53); lower fällt monoton (50, 49, 48, ...) und erreicht 53 nie -> latest: null.
   const result = weeksUntil(series, 53, "up");
   assert.deepEqual(result, { center: 3, earliest: 1, latest: null });
 });

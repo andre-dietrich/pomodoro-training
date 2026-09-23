@@ -68,19 +68,24 @@ function toMs(value) {
 // bereits in kg/Woche (bzw. Wdh/Woche) vorliegt.
 //
 // §52: LOW-Konfidenz-Grenzen (< 4 Punkte ODER Zeitspanne < 14 Tage) werden hier bereits als
-// NOT_ENOUGH_DATA ausgeschieden, bevor überhaupt eine Regression versucht wird.
+// NOT_ENOUGH_DATA ausgeschieden, bevor überhaupt eine Regression versucht wird. Punkte in der
+// Zukunft (t > now) werden verworfen, nicht nur die außerhalb des Fensters - der Vertrag ist x <= 0
+// (§50: "Regressionswert heute"), ein zukünftiger Messpunkt würde das verletzen.
 export function fitTrend(points, now = new Date(), { windowDays = 42, minPoints = 4, minSpanDays = 14 } = {}) {
   const nowMs = toMs(now);
   const windowStart = nowMs - windowDays * DAY_MS;
 
   const filtered = points
-    .filter((p) => p.t >= windowStart)
+    .filter((p) => p.t >= windowStart && p.t <= nowMs)
     .sort((a, b) => a.t - b.t);
 
   const n = filtered.length;
   const spanDays = n >= 2 ? (filtered[n - 1].t - filtered[0].t) / DAY_MS : 0;
 
-  if (n < minPoints || spanDays < minSpanDays) {
+  // Ein entarteter Zeitraum (alle Punkte auf demselben Zeitstempel, spanDays === 0) macht die
+  // Regression unten unbrauchbar (Nenner 0 -> NaN) und muss auch dann als NOT_ENOUGH_DATA gelten,
+  // wenn ein Aufrufer `minSpanDays: 0` übergibt.
+  if (n < minPoints || spanDays < minSpanDays || spanDays === 0) {
     return {
       status: "NOT_ENOUGH_DATA",
       n,
@@ -174,12 +179,21 @@ export function projectionConfidence(n, scatterRatio) {
   return trendConfidence(n, scatterRatio);
 }
 
+// "YYYY-MM-DD" -> Ortszeit-Mitternacht dieses Datums (ms). `new Date("YYYY-MM-DD")` würde stattdessen
+// UTC-Mitternacht liefern, was in jeder Zeitzone außer UTC einen falschen `t` ergibt - deshalb hier
+// explizit über die (y, m, d)-Konstruktor-Form, die der lokalen Zeitzone folgt.
+function localMidnight(dateStr) {
+  const [year, month, day] = dateStr.split("-").map(Number);
+  return new Date(year, month - 1, day).getTime();
+}
+
 // §37/§52: Datenreihe für die e1RM-Projektion. Filter: Technik sauber + Schmerz höchstens leicht
 // (isValidSet), 3-10 Wiederholungen, RIR <= 3 (RIR unbekannt zählt NICHT als nah am Muskelversagen
 // und wird ausgeschlossen - Controller-Ruling), externe Last > 0. Gesamtlast IMMER aus
 // load_each_kg * (external_each_hand ? 2 : 1) - total_external_load_kg wird nie gelesen (siehe
-// strengthState.js unitLoadKg-Kommentar: das Feld ist auf Writer-Seite unzuverlässig). Mehrere
-// geeignete Sätze desselben Kalendertags zählen als ein Datenpunkt (bester e1RM gewinnt, §52).
+// src/domain/athlete/strengthState.js, Kommentar über unitLoadKg: das Feld ist auf Writer-Seite
+// unzuverlässig). Mehrere geeignete Sätze desselben Kalendertags zählen als ein Datenpunkt (bester
+// e1RM gewinnt, §52).
 export function getReliableE1rmSeries(setLogs, exercise) {
   const perDay = new Map();
 
@@ -196,7 +210,7 @@ export function getReliableE1rmSeries(setLogs, exercise) {
 
     const existing = perDay.get(dateStr);
     if (!existing || value > existing.value) {
-      perDay.set(dateStr, { t: new Date(dateStr).getTime(), value });
+      perDay.set(dateStr, { t: localMidnight(dateStr), value });
     }
   }
 

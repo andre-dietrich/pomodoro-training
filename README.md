@@ -2734,7 +2734,7 @@ Wochentrend (b):       +0,72 kg/Woche
 λ = ln(2) / 12 Wochen = 0,058
 
 Woche 4:  50,9 + 12,5 × (1 − e^-0,231) ≈ 53,5 kg   (Bereich ca. 52–55 kg)
-Woche 12: 50,9 + 12,5 × (1 − e^-0,693) ≈ 57,1 kg   (Bereich ca. 54–60 kg)
+Woche 12: 50,9 + 12,5 × (1 − e^-0,693) ≈ 57,2 kg   (Bereich ca. 54–60 kg)
 
 lineare Fortschreibung: 50,92 + 0,72 × 12 ≈ 59,6 kg  -> wird NICHT angezeigt
 ```
@@ -2748,8 +2748,7 @@ nur noch ≈ 54,7 kg - das demonstriert die kraftniveau-abhängige Obergrenze au
 ```text
 Woche 26: ca. 56–66 kg
 
-Meilenstein: erstes e1RM über 55 kg voraussichtlich Woche 5–7 (Mittelwert Woche 7; spätester
-Zeitpunkt jenseits des Horizonts)
+Meilenstein: erstes e1RM über 55 kg voraussichtlich Woche 5–20 (Mittelwert Woche 7)
 
 Kennzeichnung: Szenario, keine Vorhersage
 ```
