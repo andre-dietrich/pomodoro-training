@@ -3,6 +3,7 @@
 // SidebarNav/BottomNav, just a sticky top bar (close/back + optional title/actions) above the
 // routed view. The flow-up/flow-down page transition for entering/leaving a flow lives in App.vue,
 // wrapped around this layout's own mount/unmount - not duplicated here.
+import { getCurrentInstance } from "vue";
 import { useRouter } from "vue-router";
 import { Button } from "@/components/ui/button";
 import { X, ChevronLeft } from "@lucide/vue";
@@ -14,10 +15,20 @@ const props = defineProps({
 const emit = defineEmits(["close"]);
 
 const router = useRouter();
+const instance = getCurrentInstance();
 
+// Task 20 fix round 1: a caller that listens for `close` takes over entirely - it decides whether/
+// when to navigate itself (e.g. a route with meta.confirmLeave, like /training, will want to show a
+// confirm dialog first - wired in Task 23). Only navigate here by default, when nobody's listening.
+// `instance.vnode.props` (not useAttrs()/$attrs) is used because a declared emit's `onClose`
+// listener is stripped from attrs by Vue precisely because it's a component event, not a
+// fallthrough attribute - $attrs would never show it even when a parent does listen.
 function handleClose() {
   emit("close");
-  router.push(props.closeTo);
+  const hasCloseListener = instance?.vnode.props?.onClose != null;
+  if (!hasCloseListener) {
+    router.push(props.closeTo);
+  }
 }
 </script>
 

@@ -152,8 +152,8 @@ function confidenceKey(confidence) {
 </script>
 
 <template>
-  <h1>{{ $t("nav.progress") }}</h1>
-
+  <!-- Task 20 fix round 1: own <h1> removed - the /progress shell (ProgressView.vue) already
+       renders a PageHeader with this same title above the segmented tab bar. -->
   <Tabs :model-value="selectedRange" @update:model-value="(v) => (selectedRange = v)">
     <TabsList variant="pills" class="range-tabs h-auto" :aria-label="$t('progress.range.label')">
       <TabsTrigger v-for="range in RANGES" :key="range.key" :value="range.key">
