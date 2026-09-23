@@ -3,7 +3,7 @@
 export function getAvailableExercises(exercises, equipment, excludedIds = []) {
   return exercises.filter(
     (exercise) =>
-      exercise.equipment_required.every((key) => equipment[key]?.available === true) &&
+      exercise.equipment_required.every((key) => equipment?.[key]?.available === true) &&
       !excludedIds.includes(exercise.id),
   );
 }

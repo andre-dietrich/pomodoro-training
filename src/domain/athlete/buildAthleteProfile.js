@@ -12,6 +12,10 @@ import { emptyAthleteProfile } from "./athleteProfile.js";
 // e1RM läuft) haben einen sinnvollen e1RM-Trend für Plateau-/Deload-Erkennung.
 const LOAD_PROGRESSION_TYPE = "load";
 
+const DAY_MS = 24 * 60 * 60 * 1000;
+const READINESS_HIGH_CONFIDENCE_WINDOW_DAYS = 7;
+const READINESS_HIGH_CONFIDENCE_MIN_LOGS = 3;
+
 // Volle Kalenderjahre zwischen einem "YYYY-MM-DD"-Datum und `now`. Beide Seiten werden wie überall
 // in src/domain/* als UTC-Mitternacht geparst (siehe bodyState.js), damit die Zeitzone des
 // Aufrufers keine Rolle spielt.
@@ -71,18 +75,52 @@ function buildProvenanceInputs({ profile, bodyMeasurements, benchmarks, setLogs,
 }
 
 // Deterministischer Memo-Key: ändert sich, sobald sich irgendeine der Eingaben ändert, die in das
-// Athletenmodell einfließen (neuer Satz, neue Messung, neues Recovery-Log, Profiländerung, oder
-// schlicht ein neuer `now`-Zeitpunkt).
-function buildVersion({ builtAt, inputs, bodyMeasurements, setLogs }) {
+// Athletenmodell einfließen (neuer Satz, neue Messung, neuer Benchmark, neues Recovery-Log,
+// Profiländerung, oder schlicht ein neuer `now`-Zeitpunkt).
+// Review-Fund Task 10 (§103): ein neuer Benchmark-Eintrag (z.B. neues Körpergewicht ohne neue
+// Messung) hat sonst keinerlei Auswirkung auf den Memo-Key, obwohl er in `getBodyState` als
+// Gewichtsquelle einfließen kann - `benchmarks.length`/`lastBenchmarkDate` gehören deshalb mit rein.
+function buildVersion({ builtAt, inputs, bodyMeasurements, benchmarks, setLogs }) {
   return [
     builtAt,
     inputs.setLogCount,
     latestTimestamp(setLogs),
     bodyMeasurements.length,
     inputs.lastMeasurementDate,
+    benchmarks.length,
+    inputs.lastBenchmarkDate,
     inputs.recoveryLogCount,
     inputs.profileUpdatedAt,
   ].join("|");
+}
+
+// Review-Fund Task 10 (§103, Konfidenz-Formel controller ruling): Anzahl Recovery-Logs innerhalb
+// eines rollierenden Fensters von `windowDays` Tagen bis einschließlich heute - Grundlage für
+// `confidence.readiness` (mehr als nur der heutige Log nötig für HIGH).
+function countRecentRecoveryLogs(recoveryLogs, now, windowDays) {
+  const todayStr = toLocalDateString(now);
+  const windowStartStr = toLocalDateString(new Date(now.getTime() - (windowDays - 1) * DAY_MS));
+  return recoveryLogs.filter((log) => log.date >= windowStartStr && log.date <= todayStr).length;
+}
+
+// Review-Fund Task 10 (§103, controller ruling): `confidence.strength` ist LOW ohne Gesamtlevel,
+// HIGH sobald mindestens eine Übung mit HIGH-Konfidenz-e1RM (§65 trendConfidence) klassifiziert
+// ist, sonst MEDIUM (Gesamtlevel vorhanden, aber auf dünnerer Datenbasis).
+function computeStrengthConfidence(strength) {
+  if (strength.overallLevel == null) return "LOW";
+  const hasHighConfidenceExercise = Object.values(strength.byExercise).some(
+    (exercise) => exercise.e1rmConfidence === "HIGH",
+  );
+  return hasHighConfidenceExercise ? "HIGH" : "MEDIUM";
+}
+
+// Review-Fund Task 10 (§103, controller ruling): `confidence.readiness` ist LOW ohne heutigen Log,
+// HIGH mit heutigem Log UND mindestens 3 Recovery-Logs in den letzten 7 Tagen (§54 "es geht um
+// Trends"), sonst MEDIUM (heute geloggt, aber (noch) keine belastbare Kurzzeit-Historie).
+function computeReadinessConfidence(readiness, recoveryLogs, now) {
+  if (!readiness.todayLogged) return "LOW";
+  const recentCount = countRecentRecoveryLogs(recoveryLogs, now, READINESS_HIGH_CONFIDENCE_WINDOW_DAYS);
+  return recentCount >= READINESS_HIGH_CONFIDENCE_MIN_LOGS ? "HIGH" : "MEDIUM";
 }
 
 // README §103 + §53/§55: pro Übung mit Lastprogression, ob ein Plateau vermutet oder ein Deload
@@ -114,9 +152,9 @@ function getFlaggedExercises({ exercises, setLogs, sessions, recoveryLogs, adher
 // `emptyAthleteProfile()` zurück - nur `provenance.inputs` wird auch dann mit den tatsächlich
 // vorhandenen Rohdaten-Zählern befüllt, ohne dass daraus eine Einschätzung abgeleitet wird.
 export function buildAthleteProfile({
-  profile,
-  equipment,
-  exercises,
+  profile = null,
+  equipment = {},
+  exercises = [],
   bodyMeasurements = [],
   benchmarks = [],
   setLogs = [],
@@ -126,7 +164,7 @@ export function buildAthleteProfile({
 }) {
   const builtAt = now.toISOString();
   const inputs = buildProvenanceInputs({ profile, bodyMeasurements, benchmarks, setLogs, recoveryLogs });
-  const version = buildVersion({ builtAt, inputs, bodyMeasurements, setLogs });
+  const version = buildVersion({ builtAt, inputs, bodyMeasurements, benchmarks, setLogs });
 
   if (profile == null) {
     const empty = emptyAthleteProfile();
@@ -161,8 +199,8 @@ export function buildAthleteProfile({
 
   const confidence = {
     body: body.massSource != null ? (body.mass7dAvgKg != null ? "HIGH" : "MEDIUM") : "LOW",
-    strength: strength.overallLevel != null ? "MEDIUM" : "LOW",
-    readiness: readiness.todayLogged ? "HIGH" : "LOW",
+    strength: computeStrengthConfidence(strength),
+    readiness: computeReadinessConfidence(readiness, recoveryLogs, now),
   };
 
   return {

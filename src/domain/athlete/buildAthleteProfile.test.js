@@ -63,30 +63,38 @@ test("buildAthleteProfile: ohne Profil bleiben provenance.inputs trotzdem an den
   assert.equal(profile.strength.overallLevel, null);
 });
 
-function session({ daysAgo, dayType, id }) {
+function session({ daysAgo, dayType, id, exerciseId = "dumbbell_bench_press" }) {
   return {
     id,
     date: daysAgoDateStr(daysAgo),
     day_type: dayType,
     completed: true,
-    exercise_id: "dumbbell_bench_press",
+    exercise_id: exerciseId,
     actual_time: daysAgoIso(daysAgo),
     started_at: daysAgoIso(daysAgo),
     duration_seconds: 120,
   };
 }
 
-function setLog({ sessionId, daysAgo, loadEachKg }) {
+function setLog({
+  sessionId,
+  daysAgo,
+  loadEachKg,
+  exerciseId = "dumbbell_bench_press",
+  variationId = "flat_bench",
+  reps = 8,
+  rir = 2,
+}) {
   return {
     id: `log-${sessionId}`,
     session_id: sessionId,
     set_index: 0,
-    exercise_id: "dumbbell_bench_press",
-    variation_id: "flat_bench",
+    exercise_id: exerciseId,
+    variation_id: variationId,
     load_each_kg: loadEachKg,
     total_external_load_kg: loadEachKg * 2,
-    reps: 8,
-    rir: 2,
+    reps,
+    rir,
     technique_score: "good",
     pain_score: "none",
     timestamp: daysAgoIso(daysAgo),
@@ -174,5 +182,262 @@ test("buildAthleteProfile: 4-Wochen-Fixture Bankdrücken -> sinnvolles Kraftleve
   // Nur ein Bewegungsmuster (horizontal_push) klassifiziert -> overallLevel bleibt null
   // (Median braucht mindestens 2 Muster, §103), also LOW statt MEDIUM.
   assert.equal(profile.provenance.confidence.strength, "LOW");
+  // Heute geloggt, aber nur 1 Recovery-Log insgesamt (< 3 in den letzten 7 Tagen) -> MEDIUM,
+  // nicht HIGH (Review-Fund Task 10, controller ruling).
+  assert.equal(profile.provenance.confidence.readiness, "MEDIUM");
+});
+
+test("buildAthleteProfile: profile gesetzt, equipment null (Onboarding vor Equipment-Erfassung) -> kein Throw, gültiges Modell (§103, Review-Fund Task 10)", () => {
+  const profile = buildAthleteProfile({
+    profile: beginnerProfile,
+    equipment: null,
+    exercises: EXERCISES,
+    bodyMeasurements: [],
+    benchmarks: [],
+    setLogs: [],
+    sessions: [],
+    recoveryLogs: [],
+    now,
+  });
+
+  assert.ok(profile);
+  assert.equal(profile.static.age, 32);
+  assert.equal(
+    profile.trainingStatus.adherence28d === null || typeof profile.trainingStatus.adherence28d === "number",
+    true,
+  );
+});
+
+test("buildAthleteProfile: provenance.version ändert sich mit einem neuen Benchmark-Eintrag, auch bei gleichem `now` (§103, Review-Fund Task 10)", () => {
+  const withoutBenchmark = buildAthleteProfile({
+    profile: beginnerProfile,
+    equipment,
+    exercises: EXERCISES,
+    bodyMeasurements: [],
+    benchmarks: [],
+    setLogs: [],
+    sessions: [],
+    recoveryLogs: [],
+    now,
+  });
+
+  const withBenchmark = buildAthleteProfile({
+    profile: beginnerProfile,
+    equipment,
+    exercises: EXERCISES,
+    bodyMeasurements: [],
+    benchmarks: [{ date: "2026-09-20", body_mass_kg: 79 }],
+    setLogs: [],
+    sessions: [],
+    recoveryLogs: [],
+    now,
+  });
+
+  assert.notEqual(withBenchmark.provenance.version, withoutBenchmark.provenance.version);
+});
+
+// Review-Fund Task 10 (§103, controller ruling): confidence.strength/readiness brauchen eine
+// mittlere Datenlage, um MEDIUM statt LOW/HIGH zu treffen - zwei Bewegungsmuster mit je 4 validen
+// 3-10-Wdh-Sätzen (trendConfidence(4) = MEDIUM, keine Übung erreicht HIGH), plus nur der heutige
+// Recovery-Log (< 3 Logs in den letzten 7 Tagen).
+test("buildAthleteProfile: confidence.strength/readiness MEDIUM bei mittlerer Datenlage (§103, Review-Fund Task 10)", () => {
+  const benchOffsets = [21, 14, 7, 0];
+  const rowOffsets = [20, 13, 6, 1];
+
+  const mediumSessions = [
+    ...benchOffsets.map((daysAgo, i) => session({ daysAgo, dayType: "A", id: `medium-bench-${i}` })),
+    ...rowOffsets.map((daysAgo, i) =>
+      session({ daysAgo, dayType: "A", id: `medium-row-${i}`, exerciseId: "dumbbell_row" }),
+    ),
+  ];
+  const mediumSetLogs = [
+    ...benchOffsets.map((daysAgo, i) => setLog({ sessionId: `medium-bench-${i}`, daysAgo, loadEachKg: 20 + i })),
+    ...rowOffsets.map((daysAgo, i) =>
+      setLog({
+        sessionId: `medium-row-${i}`,
+        daysAgo,
+        loadEachKg: 15 + i,
+        exerciseId: "dumbbell_row",
+        variationId: "standard",
+      }),
+    ),
+  ];
+
+  const profile = buildAthleteProfile({
+    profile: beginnerProfile,
+    equipment,
+    exercises: EXERCISES,
+    bodyMeasurements: [],
+    benchmarks: [],
+    setLogs: mediumSetLogs,
+    sessions: mediumSessions,
+    recoveryLogs: [recoveryLogs[0]], // nur der heutige Log
+    now,
+  });
+
+  assert.notEqual(profile.strength.overallLevel, null);
+  assert.equal(profile.strength.byExercise.dumbbell_bench_press.e1rmConfidence, "MEDIUM");
+  assert.equal(profile.strength.byExercise.dumbbell_row.e1rmConfidence, "MEDIUM");
+  assert.equal(profile.provenance.confidence.strength, "MEDIUM");
+  assert.equal(profile.provenance.confidence.readiness, "MEDIUM");
+});
+
+// Review-Fund Task 10 (§103, controller ruling): 8 valide 3-10-Wdh-Sätze für eine Übung
+// (trendConfidence(8) = HIGH) plus 3 Recovery-Logs innerhalb der letzten 7 Tage (inkl. heute)
+// treiben beide Konfidenzen auf HIGH.
+test("buildAthleteProfile: confidence.strength/readiness HIGH bei ausreichend Datenpunkten (§103, Review-Fund Task 10)", () => {
+  const benchOffsets = [27, 24, 21, 18, 14, 10, 7, 3];
+
+  const highSessions = [
+    ...benchOffsets.map((daysAgo, i) => session({ daysAgo, dayType: "A", id: `high-bench-${i}` })),
+    session({ daysAgo: 5, dayType: "A", id: "high-row-0", exerciseId: "dumbbell_row" }),
+  ];
+  const highSetLogs = [
+    ...benchOffsets.map((daysAgo, i) => setLog({ sessionId: `high-bench-${i}`, daysAgo, loadEachKg: 20 + i })),
+    setLog({
+      sessionId: "high-row-0",
+      daysAgo: 5,
+      loadEachKg: 16,
+      exerciseId: "dumbbell_row",
+      variationId: "standard",
+    }),
+  ];
+  const highRecoveryLogs = [0, 1, 2].map((daysAgo) => ({
+    date: daysAgoDateStr(daysAgo),
+    sleep_quality_1_to_5: 4,
+    general_fatigue_1_to_5: 2,
+    muscle_soreness_0_to_10: 2,
+    joint_pain_0_to_10: 0,
+  }));
+
+  const profile = buildAthleteProfile({
+    profile: beginnerProfile,
+    equipment,
+    exercises: EXERCISES,
+    bodyMeasurements: [],
+    benchmarks: [],
+    setLogs: highSetLogs,
+    sessions: highSessions,
+    recoveryLogs: highRecoveryLogs,
+    now,
+  });
+
+  assert.notEqual(profile.strength.overallLevel, null);
+  assert.equal(profile.strength.byExercise.dumbbell_bench_press.e1rmConfidence, "HIGH");
+  assert.equal(profile.provenance.confidence.strength, "HIGH");
   assert.equal(profile.provenance.confidence.readiness, "HIGH");
+});
+
+// README §55/§103: fallendes e1RM über die letzten 3 Expositionen + anhaltende Erschöpfung
+// (Ø general_fatigue_1_to_5 >= 4 in den letzten 3 Recovery-Logs) -> deloadRecommendedFor enthält
+// die betroffene Übung.
+test("buildAthleteProfile: fallendes e1RM + anhaltende Erschöpfung -> deloadRecommendedFor enthält die Übung (§55/§103, Review-Fund Task 10)", () => {
+  const offsets = [14, 7, 0];
+  const deloadSessions = offsets.map((daysAgo, i) =>
+    session({ daysAgo, dayType: "A", id: `deload-s-${i}`, exerciseId: "dumbbell_shoulder_press" }),
+  );
+  const deloadLoads = [24, 22, 20]; // streng fallend über die letzten 3 Expositionen
+  const deloadSetLogs = offsets.map((daysAgo, i) =>
+    setLog({
+      sessionId: `deload-s-${i}`,
+      daysAgo,
+      loadEachKg: deloadLoads[i],
+      exerciseId: "dumbbell_shoulder_press",
+      variationId: "standard",
+    }),
+  );
+  const fatigueLogs = [2, 1, 0].map((daysAgo) => ({
+    date: daysAgoDateStr(daysAgo),
+    sleep_quality_1_to_5: 3,
+    general_fatigue_1_to_5: 4,
+    muscle_soreness_0_to_10: 2,
+    joint_pain_0_to_10: 0,
+  }));
+
+  const profile = buildAthleteProfile({
+    profile: beginnerProfile,
+    equipment,
+    exercises: EXERCISES,
+    bodyMeasurements: [],
+    benchmarks: [],
+    setLogs: deloadSetLogs,
+    sessions: deloadSessions,
+    recoveryLogs: fatigueLogs,
+    now,
+  });
+
+  assert.ok(profile.readiness.deloadRecommendedFor.includes("dumbbell_shoulder_press"));
+});
+
+// README §53/§103: mindestens 4 e1RM-Punkte innerhalb von 28 Tagen mit < 1% Änderung UND
+// adherence28d >= 0.8 -> plateauSuspectedFor enthält die Übung. Adherence >= 0.8 braucht hier
+// tatsächlich vollständig geloggte A/B-Trainingstage über das ganze 28-Tage-Fenster (nicht nur
+// die eine Übung), sonst bleibt `trainingStatus.adherence28d` unter der Plateau-Schwelle.
+const DAY_A_IDS = [
+  "dumbbell_bench_press",
+  "pull_up",
+  "bulgarian_split_squat",
+  "dumbbell_row",
+  "dumbbell_romanian_deadlift",
+  "dumbbell_shoulder_press",
+];
+const DAY_B_IDS = ["push_up", "pull_up", "goblet_squat", "dumbbell_row", "single_leg_romanian_deadlift", "lateral_raise"];
+const DAY_TYPE_BY_WEEKDAY = { 0: null, 1: "A", 2: "B", 3: "A", 4: "B", 5: "A", 6: null };
+
+test("buildAthleteProfile: konstante Last über den Trainingsverlauf + hohe Adherence -> plateauSuspectedFor enthält die Übung (§53/§103, Review-Fund Task 10)", () => {
+  const windowStart = new Date(now.getTime() - 28 * DAY_MS);
+  const plateauSessions = [];
+  const plateauSetLogs = [];
+  let counter = 0;
+
+  for (let d = new Date(windowStart); d <= now; d.setDate(d.getDate() + 1)) {
+    const dayType = DAY_TYPE_BY_WEEKDAY[d.getDay()];
+    if (!dayType) continue;
+    const ids = dayType === "A" ? DAY_A_IDS : DAY_B_IDS;
+    for (const exerciseId of ids) {
+      const id = `plateau-s-${counter++}`;
+      const iso = new Date(d).toISOString();
+      plateauSessions.push({
+        id,
+        date: toLocalDateString(d),
+        day_type: dayType,
+        completed: true,
+        exercise_id: exerciseId,
+        actual_time: iso,
+        started_at: iso,
+        duration_seconds: 60,
+      });
+      if (exerciseId === "dumbbell_bench_press") {
+        plateauSetLogs.push({
+          id: `${id}-log`,
+          session_id: id,
+          set_index: 0,
+          exercise_id: "dumbbell_bench_press",
+          variation_id: "flat_bench",
+          load_each_kg: 20,
+          total_external_load_kg: 40,
+          reps: 8,
+          rir: 2,
+          technique_score: "good",
+          pain_score: "none",
+          timestamp: iso,
+        });
+      }
+    }
+  }
+
+  const profile = buildAthleteProfile({
+    profile: beginnerProfile,
+    equipment,
+    exercises: EXERCISES,
+    bodyMeasurements: [],
+    benchmarks: [],
+    setLogs: plateauSetLogs,
+    sessions: plateauSessions,
+    recoveryLogs: [],
+    now,
+  });
+
+  assert.ok(profile.trainingStatus.adherence28d >= 0.8, `adherence28d war ${profile.trainingStatus.adherence28d}`);
+  assert.ok(profile.readiness.plateauSuspectedFor.includes("dumbbell_bench_press"));
 });

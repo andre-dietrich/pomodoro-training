@@ -30,6 +30,14 @@ test("Übung mit fehlender Teilausrüstung (nur Kurzhanteln, keine Bank) ist nic
   assert.deepEqual(result, ["push_up"]);
 });
 
+// Review-Fund Task 10 (§103 Athletenmodell): Onboarding speichert das Profil, bevor Equipment
+// erfasst ist - `equipment` kann also null sein, statt eines leeren Objekts. Muss ohne Exception
+// einfach "keine Ausrüstung vorhanden" bedeuten (nur ausrüstungsfreie Übungen bleiben übrig).
+test("equipment: null (Equipment noch nicht erfasst) wirft nicht, nur ausrüstungsfreie Übungen bleiben übrig", () => {
+  const result = getAvailableExercises(EXERCISES, null).map((e) => e.id);
+  assert.deepEqual(result, ["push_up"]);
+});
+
 // Nutzer-Entscheidung 2026-08-28 (Übungsbibliothek-Redesign): manuelle Verfügbarkeits-Markierung
 // ergänzt die Equipment-Filterung, kein README-Punkt.
 test("Manuell ausgeschlossene Übung ist trotz vorhandener Ausrüstung nicht verfügbar", () => {
