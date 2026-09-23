@@ -16,6 +16,7 @@ import { Separator } from "@/components/ui/separator";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toast";
 import { useProfileStore } from "../../stores/profile.js";
+import { PROFILE_BOUNDS } from "@/lib/profileBounds.js";
 
 // Spec Phase 4 §4.3 "Du" ("Profil"-Zeilen → ProfileEditSheet(profileStore.update)) + §4.6 (2x2-Ziel-
 // ToggleGroup mit denselben lucide-Icons wie das Onboarding: Dumbbell/Layers/Sparkles/HeartPulse).
@@ -86,7 +87,7 @@ async function save() {
         <div class="grid grid-cols-2 gap-3">
           <div class="flex flex-col gap-1">
             <label class="metric-label" for="edit-age">{{ $t("onboarding.steps.about.age") }}</label>
-            <NumberField id="edit-age" v-model="form.age" :min="18" :max="99" :step="1">
+            <NumberField id="edit-age" v-model="form.age" :min="PROFILE_BOUNDS.age.min" :max="PROFILE_BOUNDS.age.max" :step="1">
               <NumberFieldContent>
                 <NumberFieldDecrement />
                 <NumberFieldInput />
@@ -96,7 +97,13 @@ async function save() {
           </div>
           <div class="flex flex-col gap-1">
             <label class="metric-label" for="edit-height">{{ $t("onboarding.steps.about.height") }}</label>
-            <NumberField id="edit-height" v-model="form.height_cm" :min="120" :max="230" :step="1">
+            <NumberField
+              id="edit-height"
+              v-model="form.height_cm"
+              :min="PROFILE_BOUNDS.height_cm.min"
+              :max="PROFILE_BOUNDS.height_cm.max"
+              :step="1"
+            >
               <NumberFieldContent>
                 <NumberFieldDecrement />
                 <NumberFieldInput />
@@ -108,7 +115,13 @@ async function save() {
 
         <div class="flex flex-col gap-1">
           <label class="metric-label" for="edit-weight">{{ $t("onboarding.steps.about.bodyMass") }}</label>
-          <NumberField id="edit-weight" v-model="form.body_mass_kg" :min="20" :step="0.5">
+          <NumberField
+            id="edit-weight"
+            v-model="form.body_mass_kg"
+            :min="PROFILE_BOUNDS.body_mass_kg.min"
+            :max="PROFILE_BOUNDS.body_mass_kg.max"
+            :step="0.5"
+          >
             <NumberFieldContent>
               <NumberFieldDecrement />
               <NumberFieldInput />

@@ -358,7 +358,8 @@
     "comingSoon": "Coming soon",
     "close": "Close",
     "today": "Today",
-    "saved": "Saved."
+    "saved": "Saved.",
+    "saveError": "Couldn't save. Please try again."
   },
   "chart": {
     "forecast": "Forecast",
@@ -379,7 +380,6 @@
   "onboarding": {
     "next": "Next",
     "start": "Let's go",
-    "back": "Back",
     "step": "Step {n} of {total}",
     "steps": {
       "goal": {

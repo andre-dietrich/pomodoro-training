@@ -8,18 +8,17 @@ import {
   NumberFieldIncrement,
 } from "@/components/ui/number-field";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { PROFILE_BOUNDS } from "@/lib/profileBounds.js";
 
 // Spec Phase 4 §4.6 step 2 "Über dich": age/height/weight as NumberFields with large +/- (bigger
 // touch targets than the old native number Inputs), prefilled with sensible defaults so the step is
 // valid from the moment it's shown; sex as a ToggleGroup instead of the old <select>. Same v-model
 // object shape as the former ProfileStep.vue slice of the profile record (age/height_cm/
 // body_mass_kg/sex_for_reference_data) - profileStore.save() still gets exactly these fields.
+// Bounds come from the shared PROFILE_BOUNDS (fix round 1: this step and ProfileEditSheet.vue had
+// drifted to different age bounds).
 const SEX_OPTIONS = ["unspecified", "male", "female"];
-const BOUNDS = {
-  age: { min: 14, max: 99 },
-  height_cm: { min: 120, max: 230 },
-  body_mass_kg: { min: 30, max: 250 },
-};
+const BOUNDS = PROFILE_BOUNDS;
 
 const props = defineProps({ modelValue: { type: Object, required: true } });
 const emit = defineEmits(["update:modelValue", "update:valid"]);

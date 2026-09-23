@@ -358,7 +358,8 @@
     "comingSoon": "Bald verfügbar",
     "close": "Schließen",
     "today": "Heute",
-    "saved": "Gespeichert."
+    "saved": "Gespeichert.",
+    "saveError": "Speichern fehlgeschlagen. Bitte versuche es erneut."
   },
   "chart": {
     "forecast": "Prognose",
@@ -379,7 +380,6 @@
   "onboarding": {
     "next": "Weiter",
     "start": "Los geht's",
-    "back": "Zurück",
     "step": "Schritt {n} von {total}",
     "steps": {
       "goal": {
