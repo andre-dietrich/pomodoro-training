@@ -70,6 +70,7 @@
     "estimatedLoadHint": "Schätzwert – bei Bedarf direkt anpassen.",
     "maxDifficultyReached": "Maximalstufe erreicht – Volumen statt Schwierigkeit steigern (mehr Wiederholungen oder Sätze).",
     "saveError": "Speichern fehlgeschlagen. Bitte erneut versuchen.",
+    "prescriptionWhy": "Vorgabe angepasst: {reasons}",
     "lastSet": "Letztes Mal: {load} kg × {reps} (RIR {rir})",
     "lastSetNoLoad": "Letztes Mal: {reps} Wdh (RIR {rir})",
     "loadDeltaChange": "{sign}{value} kg",
@@ -512,5 +513,24 @@
       "travel": "Reise"
     },
     "pausedReasonSaved": "Als Pausentag markiert."
+  },
+  "readiness": {
+    "reason": {
+      "poorSleepFatigue": "Schlecht geschlafen, erschöpft",
+      "soreness": "Starker Muskelkater",
+      "jointPain": "Gelenkschmerz",
+      "fatigueTrend": "Anhaltend erschöpft"
+    }
+  },
+  "prescription": {
+    "reason": {
+      "rampInWeek1": "Einstiegswoche 1",
+      "rampInWeek2": "Einstiegswoche 2",
+      "rampInWeek3": "Einstiegswoche 3",
+      "readinessLow": "Tagesform niedrig",
+      "deload": "Entlastungswoche",
+      "blockedByPain": "Wegen Schmerz pausiert",
+      "blockedByLoadReduction": "Wegen Lastreduktion pausiert"
+    }
   }
 }

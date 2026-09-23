@@ -8,7 +8,8 @@ import { usePlanStore } from "../stores/plan.js";
 import { useTrainingLogStore } from "../stores/trainingLog.js";
 import { useAthleteStore } from "../stores/athlete.js";
 import { loadBenchmarksOrRedirect } from "../router/index.js";
-import { getDayType, getTargetForExercise, getSetsPerBlock, BASE_SETS_PER_BLOCK } from "../domain/planGenerator.js";
+import { getDayType, getTargetForExercise, BASE_SETS_PER_BLOCK } from "../domain/planGenerator.js";
+import { prescribeSession } from "../domain/athlete/prescribeSession.js";
 import { getRecommendedLoad, groupSetLogsIntoExposures, resolveStartingLoadKg } from "../domain/loadRecommendation.js";
 import { getWarmupPlan } from "../domain/warmup.js";
 import { toLocalDateString } from "../domain/date.js";
@@ -24,7 +25,6 @@ import {
 } from "../domain/progress.js";
 import { calculatePointsForSet } from "../domain/gamification.js";
 import { trendConfidence } from "../domain/metrics.js";
-import { getRestSeconds } from "../domain/timer.js";
 import RestTimer from "../components/training/RestTimer.vue";
 import SetLogger from "../components/training/SetLogger.vue";
 import LoadingSpinner from "../components/LoadingSpinner.vue";
@@ -44,7 +44,14 @@ const athleteStore = useAthleteStore();
 
 const exerciseId = ref(route.query.exercise ?? null);
 const exercise = computed(() => EXERCISES.find((e) => e.id === exerciseId.value));
-const restSeconds = computed(() => getRestSeconds(exercise.value?.movement_pattern));
+// §103/§105: no longer a plain getRestSeconds(pattern) computed - prescribeSession folds in
+// strength-level pause mapping (§103) and Tagesform LOW (§105), set once in onMounted once the
+// athlete/deload/load-status inputs it needs are known (see prescribeSession() call below).
+const restSeconds = ref(150);
+// §103/§105: reasons prescribeSession returned for the CURRENT display vorgabe (rampIn/readiness/
+// deload/blockedBy) - shown as a muted "why" line under the exercise name, same pattern as
+// warmupReasons below but for the prescription itself instead of the warm-up.
+const prescriptionReasons = ref([]);
 const loading = ref(true);
 const noBlockDue = ref(false);
 const phase = ref("set"); // 'rampup' | 'set' | 'rest' | 'done'
@@ -105,6 +112,10 @@ const saveError = ref(null);
 
 let dayType = null;
 let target = null;
+// §105 Punkt 4: die reinen Basis-Bewertungsregeln (aus getTargetForExercise, NIE aus `target`/
+// prescribeSession's display) - für die Lastempfehlung, evaluateExercise/finish() und die
+// Punkteberechnung im gesamten Verlauf dieser Einheit dieselbe Referenz.
+let targetRules = null;
 let recommendedLoad = null;
 let existingSetLogs = [];
 let nonDeloadSetLogs = [];
@@ -127,6 +138,13 @@ const loadLabelKey = computed(() => {
 });
 
 const showLoadField = computed(() => exercise.value?.load_mode !== "bodyweight");
+
+// §103/§105: gleiches "Warum"-Muster wie training.warmup.why, aber für prescribeSession's eigene
+// Gründe (Rampe/Tagesform/Deload/Blockade) statt der Warm-up-Begründung.
+const prescriptionWhyText = computed(() => {
+  if (prescriptionReasons.value.length === 0) return null;
+  return t("training.prescriptionWhy", { reasons: prescriptionReasons.value.map((key) => t(key)).join(" · ") });
+});
 
 // Mockup-Brief 2026-08-28, Designer-Vorschlag Batch 1 Abschnitt 5: Datenquelle planStore.blocks
 // (reine Anzeige, keine neue Logik) - Index des aktuell aktiven Blocks für "Mikro-Workout n von total".
@@ -184,9 +202,12 @@ onMounted(async () => {
       recoveryLogs,
       sessions,
     });
-    target = getTargetForExercise(exercise.value, dayType, deloadActive);
-    setsPerBlock = getSetsPerBlock(BASE_SETS_PER_BLOCK, deloadActive);
-    const targetRules = { lowerReps: target.repRange[0], upperReps: target.repRange[1], targetRir: target.rirRange[0] };
+    // §105 Punkt 4: die reinen Basis-Bewertungsregeln (nicht die evtl. rampen-/tagesform-angepasste
+    // Anzeige-Vorgabe `target`, die erst weiter unten nach prescribeSession() feststeht) - dieselbe
+    // Referenz für die bodyweight-ladder-Progressionsprüfung hier, die Lastempfehlung, die letzte-
+    // Exposition-Auswertung, die Punkteberechnung (onSetSaved) und finish()'s Progressionsauswertung.
+    const base = getTargetForExercise(exercise.value, dayType, deloadActive);
+    targetRules = { lowerReps: base.repRange[0], upperReps: base.repRange[1], targetRir: base.rirRange[0] };
 
     // §7: "Zusatzgewicht" (Weste/Rucksack) available - same equipment[key]?.available === true
     // pattern as exerciseFilter.js#getAvailableExercises.
@@ -238,6 +259,13 @@ onMounted(async () => {
     // evaluation (their eased RIR-4 target would trivially "qualify").
     nonDeloadSetLogs = excludeDeloadSessions(existingSetLogs, sessions);
 
+    // §105 Vorrang 1: Status der letzten Exposition dieser Übung, mit den Basisregeln (targetRules)
+    // ausgewertet - PAUSED_PAIN blockiert weiter unten jede Rampen-/Tagesform-Adaption.
+    const lastExposureStatus = evaluateExercise(groupSetLogsIntoExposures(nonDeloadSetLogs), targetRules).status;
+    // §105 Vorrang 1: die AKTUELLE Lastempfehlung (nicht die letzte Exposition) blockiert genauso,
+    // wenn sie gerade LOAD_REDUCTION_RECOMMENDED ist - siehe prescribeSession()-Aufruf unten.
+    let loadStatus = null;
+
     if (showLoadField.value && exercise.value.progression_type === "load") {
       const recommendation = getRecommendedLoad({
         setLogs: nonDeloadSetLogs,
@@ -247,6 +275,7 @@ onMounted(async () => {
         equipment: equipmentStore.data?.dumbbells,
       });
       recommendedLoad = recommendation.loadKg;
+      loadStatus = recommendation.status;
     } else if (showLoadField.value && exercise.value.progression_type === "bodyweight_ladder" && hasAddedWeightEquipment) {
       // §32/§78: added-weight path - progresses added_load_kg via getRecommendedLoad like a normal
       // "load" exercise instead of switching variation.
@@ -261,9 +290,28 @@ onMounted(async () => {
         equipment: equipmentStore.data?.dumbbells,
       });
       recommendedLoad = recommendation.loadKg;
+      loadStatus = recommendation.status;
     } else if (showLoadField.value) {
       recommendedLoad = currentLoadKg;
     }
+
+    // §103/§105: Rampe (§23) und Tagesform (§105) auf die Basis-Vorgabe angewendet - erst jetzt
+    // möglich, da loadStatus/lastExposureStatus (Vorrang 1, §56/§79) bereits bekannt sein müssen,
+    // bevor irgendeine Adaption angewendet werden darf. `target`/`setsPerBlock`/`restSeconds` sind ab
+    // hier die (evtl. angepasste) Anzeige-Vorgabe - `targetRules` (oben) bleibt für Bewertung/Punkte
+    // unverändert die Basisregel.
+    const prescription = prescribeSession({
+      athlete: athleteStore.profile,
+      exercise: exercise.value,
+      dayType,
+      deloadActive,
+      loadStatus,
+      lastExposureStatus,
+    });
+    target = { repRange: prescription.display.repRange, rirRange: prescription.display.rirRange };
+    setsPerBlock = prescription.display.sets;
+    restSeconds.value = prescription.display.restSeconds;
+    prescriptionReasons.value = prescription.reasons;
 
     // §104: adaptive warm-up context, derived from today's set logs (all exercises, for the
     // firstBlock/alreadyWarm signals) plus this exercise's own logs (for lastPainScore, "letzte
@@ -356,7 +404,10 @@ async function onSetSaved({ load, reps, rir, technique, pain }) {
             rirRange: target.rirRange,
             restSeconds: restSeconds.value,
             warmupTier: warmupTier.value,
-            reasons: warmupReasons.value,
+            // §103/§105: Warm-up-Begründung (§104) + prescribeSession's eigene Gründe (Rampe/
+            // Tagesform/Deload/Blockade), in dieser Reihenfolge - beides sind bereits fertige
+            // i18n-Keys.
+            reasons: [...warmupReasons.value, ...prescriptionReasons.value],
           },
         });
       }
@@ -384,10 +435,12 @@ async function onSetSaved({ load, reps, rir, technique, pain }) {
     newLogs.push(log);
     recordedSets.value.push({ load, reps, rir, technique, pain });
 
-    const rules = { lowerReps: target.repRange[0], upperReps: target.repRange[1], targetRir: target.rirRange[0] };
+    // §105 Punkt 4: Punkte werden gegen die Basis-Bewertungsregeln berechnet, nicht gegen die evtl.
+    // rampen-/tagesform-angepasste Anzeige-Vorgabe (`target`) - sonst würde z.B. Tagesform LOW's
+    // RIR+1 eine normale Leistung fälschlich großzügiger bewerten (§105).
     const points = calculatePointsForSet(
       { reps, rir, technique, pain },
-      rules,
+      targetRules,
       { setIndex: currentSetNumber.value - 1, plannedSets: setsPerBlock },
     );
     if (points > 0) {
@@ -437,7 +490,8 @@ async function finish() {
 
   // §55: this session's own sets are excluded from progression evaluation too if it's itself a
   // deload session — only non-deload exposures ever feed READY_TO_PROGRESS/LOAD_REDUCTION.
-  const targetRules = { lowerReps: target.repRange[0], upperReps: target.repRange[1], targetRir: target.rirRange[0] };
+  // §105 Punkt 4: `targetRules` (module scope, set in onMounted) sind die Basis-Bewertungsregeln,
+  // nicht `target` (die evtl. angepasste Anzeige-Vorgabe).
   const progressionLogs = deloadActive ? nonDeloadSetLogs : [...nonDeloadSetLogs, ...newLogs];
   const history = groupSetLogsIntoExposures(progressionLogs);
   const evaluation = evaluateExercise(history, targetRules);
@@ -576,6 +630,15 @@ const showTrendInDeloadAdvisory = computed(() => deloadActive && doneTrendSlope.
     </div>
 
     <h2>{{ $t(`exercises.${exercise.id}.name`) }}</h2>
+
+    <!-- §103/§105: nur sichtbar, wenn prescribeSession Rampe/Tagesform/Deload/Blockade angewendet
+         hat - prescriptionReasons ist sonst ein leeres Array. -->
+    <p
+      v-if="prescriptionWhyText && (phase === 'rampup' || phase === 'set')"
+      class="prescription-why"
+    >
+      {{ prescriptionWhyText }}
+    </p>
 
     <ExerciseSteps
       v-if="phase === 'rampup' || phase === 'set'"
@@ -729,6 +792,13 @@ const showTrendInDeloadAdvisory = computed(() => deloadActive && doneTrendSlope.
 
 /* Same muted-caption pattern as .today-last in TodayView.vue. */
 .estimated-load-hint {
+  margin: 0 0 var(--space-2);
+  font-size: 0.85rem;
+  color: var(--color-text-muted);
+}
+
+/* §103/§105: gleiches Muster, eigener Klassenname für die prescribeSession-Begründungszeile. */
+.prescription-why {
   margin: 0 0 var(--space-2);
   font-size: 0.85rem;
   color: var(--color-text-muted);

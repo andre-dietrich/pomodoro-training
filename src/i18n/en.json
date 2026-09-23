@@ -70,6 +70,7 @@
     "estimatedLoadHint": "Estimate — adjust as needed.",
     "maxDifficultyReached": "Maximum difficulty reached – increase volume instead of difficulty (more reps or sets).",
     "saveError": "Saving failed. Please try again.",
+    "prescriptionWhy": "Prescription adjusted: {reasons}",
     "lastSet": "Last time: {load} kg × {reps} (RIR {rir})",
     "lastSetNoLoad": "Last time: {reps} reps (RIR {rir})",
     "loadDeltaChange": "{sign}{value} kg",
@@ -512,5 +513,24 @@
       "travel": "Travel"
     },
     "pausedReasonSaved": "Marked as rest day."
+  },
+  "readiness": {
+    "reason": {
+      "poorSleepFatigue": "Slept poorly, fatigued",
+      "soreness": "High muscle soreness",
+      "jointPain": "Joint pain",
+      "fatigueTrend": "Persistently fatigued"
+    }
+  },
+  "prescription": {
+    "reason": {
+      "rampInWeek1": "Ramp-in week 1",
+      "rampInWeek2": "Ramp-in week 2",
+      "rampInWeek3": "Ramp-in week 3",
+      "readinessLow": "Low readiness",
+      "deload": "Deload week",
+      "blockedByPain": "Paused due to pain",
+      "blockedByLoadReduction": "Paused due to load reduction"
+    }
   }
 }

@@ -6,9 +6,11 @@ import { useProfileStore } from "../stores/profile.js";
 import { useEquipmentStore } from "../stores/equipment.js";
 import { usePlanStore } from "../stores/plan.js";
 import { useTrainingLogStore } from "../stores/trainingLog.js";
+import { useAthleteStore } from "../stores/athlete.js";
 import { loadBenchmarksOrRedirect } from "../router/index.js";
 import { EXERCISES } from "../data/exercises.js";
-import { getDayType, getTargetForExercise, getSetsPerBlock, BASE_SETS_PER_BLOCK } from "../domain/planGenerator.js";
+import { getDayType, BASE_SETS_PER_BLOCK } from "../domain/planGenerator.js";
+import { prescribeSession } from "../domain/athlete/prescribeSession.js";
 import { isBenchmarkDue } from "../domain/benchmark.js";
 import {
   isDeloadActiveForExercise,
@@ -37,6 +39,7 @@ const profileStore = useProfileStore();
 const equipmentStore = useEquipmentStore();
 const planStore = usePlanStore();
 const trainingLog = useTrainingLogStore();
+const athleteStore = useAthleteStore();
 
 const loading = ref(true);
 const lastPerformance = ref(null);
@@ -74,11 +77,33 @@ const nextExercise = computed(() =>
   planStore.nextBlock ? EXERCISES.find((e) => e.id === planStore.nextBlock.exercise_id) : null,
 );
 
-const target = computed(() =>
-  nextExercise.value ? getTargetForExercise(nextExercise.value, planStore.dayType, deloadActive.value) : null,
+// §103/§105: prescribeSession bündelt Rampe (§23) und Tagesform (§105) auf die reguläre
+// Plan-Vorgabe - Startseite zeigt nur `display` (angepasste Anzeige) und `reasons`,
+// `evaluationRules` bleiben unten für getRecommendedLoad die reinen Basisregeln (§105 Punkt 4).
+// `loadStatus` bleibt hier bewusst null - die Startseite kennt (anders als TrainingView) noch keine
+// aktuelle Lastempfehlung, wenn die Vorgabe berechnet wird (die hängt selbst von `evaluationRules`
+// ab, siehe recommendedLoadKg unten).
+const prescription = computed(() =>
+  nextExercise.value
+    ? prescribeSession({
+        athlete: athleteStore.profile,
+        exercise: nextExercise.value,
+        dayType: planStore.dayType,
+        deloadActive: deloadActive.value,
+        loadStatus: null,
+      })
+    : null,
 );
 
-const setsPerBlock = computed(() => getSetsPerBlock(BASE_SETS_PER_BLOCK, deloadActive.value));
+const target = computed(() => prescription.value?.display ?? null);
+
+const setsPerBlock = computed(() => prescription.value?.display.sets ?? BASE_SETS_PER_BLOCK);
+
+const prescriptionReasonsText = computed(() => {
+  const reasons = prescription.value?.reasons ?? [];
+  if (reasons.length === 0) return null;
+  return t("training.prescriptionWhy", { reasons: reasons.map((key) => t(key)).join(" · ") });
+});
 
 // Batch-4-Umsetzungsplan Punkt 1: gleiches Dot-Pattern wie der Block-Fortschritt in TrainingView.vue
 // (Batch 1), hier auf planStore.blocks angewendet statt fest auf den aktuellen Block.
@@ -119,10 +144,13 @@ onMounted(async () => {
     if (!benchmarks) return;
     benchmarkDue.value = isBenchmarkDue(benchmarks, new Date());
 
-    await equipmentStore.load();
+    // §103: athleteStore.ensure() loads profile/equipment/trainingLog together (profileStore.load()
+    // here is a cheap repeat of the call above, needed for the onboarding-redirect check) - this
+    // guarantees athleteStore.profile (used by prescribeSession below) is never built from a still-
+    // empty trainingLog/equipment store.
+    await athleteStore.ensure();
     await planStore.loadToday(equipmentStore.data);
 
-    await trainingLog.load();
     const recoveryLogs = trainingLog.recoveryLogs;
     todayRecoveryLog.value = trainingLog.todayRecoveryLog(todayDateStr);
 
@@ -237,11 +265,9 @@ onMounted(async () => {
             setLogs: exerciseLogs,
             currentLoadKg,
             movementPattern: nextExercise.value.movement_pattern,
-            targetRules: {
-              lowerReps: target.value.repRange[0],
-              upperReps: target.value.repRange[1],
-              targetRir: target.value.rirRange[0],
-            },
+            // §105 Punkt 4: immer die Basis-Bewertungsregeln aus prescribeSession, nie die evtl.
+            // rampen-/tagesform-angepasste Anzeige-Vorgabe (target.value).
+            targetRules: prescription.value.evaluationRules,
             equipment: equipmentStore.data?.dumbbells,
           }).loadKg;
         } else {
@@ -324,6 +350,10 @@ async function saveRecoveryLog(record) {
             {{ $t("today.targetRir", { rirMin: target.rirRange[0], rirMax: target.rirRange[1] }) }}
           </p>
         </div>
+
+        <!-- §103/§105: nur sichtbar, wenn prescribeSession Rampe/Tagesform/Deload/Blockade angewendet
+             hat - reasons ist sonst ein leeres Array. -->
+        <p v-if="prescriptionReasonsText" class="today-prescription-why">{{ prescriptionReasonsText }}</p>
 
         <p v-if="lastPerformance" class="today-last">
           {{ $t("today.lastTime", { reps: lastPerformance.reps, rir: lastPerformance.rir }) }}
@@ -465,6 +495,14 @@ async function saveRecoveryLog(record) {
 
 .today-last {
   margin: 0;
+  font-size: 0.85rem;
+  color: var(--color-text-muted);
+}
+
+/* §103/§105: gleiches gedämpfte Hinweiszeile-Muster wie .today-last, eigener Klassenname für die
+   Rampe/Tagesform/Deload/Blockade-Begründung aus prescribeSession. */
+.today-prescription-why {
+  margin: 0 0 var(--space-1);
   font-size: 0.85rem;
   color: var(--color-text-muted);
 }
