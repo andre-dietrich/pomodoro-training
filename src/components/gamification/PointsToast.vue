@@ -1,12 +1,13 @@
 <script setup>
 import { watch } from "vue";
-import SafetyBanner from "../SafetyBanner.vue";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { CircleCheck } from "@lucide/vue";
 
-// Mockup-Brief 2026-08-28, Designer-Vorschlag Batch 1 Abschnitt 6: baut auf SafetyBanner
+// Mockup-Brief 2026-08-28, Designer-Vorschlag Batch 1 Abschnitt 6: baut auf Alert
 // (variant="success") auf statt neuer Optik, bleibt --color-success (Grün). Nur bei points > 0
 // gefeuert (Trainer-Vorschlag Abschnitt 1 + Auflösung der offenen Fragen Punkt 4: bei
 // pain === "severe" liefert calculatePointsForSet 0, der Aufrufer zeigt diesen Toast dann gar nicht
-// erst an - die bestehende Pain-Stop-SafetyBanner bleibt die einzige sichtbare Meldung).
+// erst an - die bestehende Pain-Stop-Alert bleibt die einzige sichtbare Meldung).
 const props = defineProps({
   show: { type: Boolean, default: false },
   points: { type: Number, default: 0 },
@@ -28,9 +29,10 @@ watch(
 
 <template>
   <div v-if="show" class="points-toast" role="status">
-    <SafetyBanner variant="success" icon="✓">
-      {{ $t("gamification.pointsToast", { points, streak: streakDays }) }}
-    </SafetyBanner>
+    <Alert variant="success">
+      <template #icon><CircleCheck /></template>
+      <AlertDescription>{{ $t("gamification.pointsToast", { points, streak: streakDays }) }}</AlertDescription>
+    </Alert>
     <div class="points-toast__confetti" aria-hidden="true">
       <span v-for="i in 10" :key="i" class="points-toast__confetti-piece" :class="`points-toast__confetti-piece--${i}`" />
     </div>

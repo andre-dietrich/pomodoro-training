@@ -47,6 +47,7 @@
     "rir": "RIR",
     "increment": "Erhöhen",
     "decrement": "Verringern",
+    "saveSet": "Satz speichern",
     "technique": "Technik",
     "techniqueOptions": {
       "good": "sauber",
@@ -67,6 +68,9 @@
     "confirmValuesCorrect": "Ja, diese Werte stimmen",
     "rest": "Pause bis zum nächsten Satz",
     "continue": "Weiter",
+    "pause": "Pausieren",
+    "resume": "Fortsetzen",
+    "resetTimer": "Zurücksetzen",
     "estimatedLoadHint": "Schätzwert – bei Bedarf direkt anpassen.",
     "maxDifficultyReached": "Maximalstufe erreicht – Volumen statt Schwierigkeit steigern (mehr Wiederholungen oder Sätze).",
     "saveError": "Speichern fehlgeschlagen. Bitte erneut versuchen.",

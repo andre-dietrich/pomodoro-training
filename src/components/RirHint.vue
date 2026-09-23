@@ -8,7 +8,7 @@ const props = defineProps({
 });
 
 // 5 (easy) -> green, 0 (at the limit) -> orange. Deliberately stops at hue 30 (orange),
-// never reaching the red hues (~0-10) that --color-danger*/SafetyBanner use for actual
+// never reaching the red hues (~0-10) that --color-danger*/Alert critical use for actual
 // pain/medical warnings (§16: RIR 0 is a normal, sometimes intended endpoint, not a hazard —
 // see also §47 benchmark, which targets RIR≈1 on purpose).
 function color(v) {

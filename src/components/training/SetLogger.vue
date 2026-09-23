@@ -2,11 +2,13 @@
 import { ref, computed, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import RirHint from "../RirHint.vue";
-import SafetyBanner from "../SafetyBanner.vue";
 import LineChart from "../charts/LineChart.vue";
 import { setQualifiesForProgression, setNeedsLoadReduction } from "../../domain/progression.js";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { TriangleAlert, OctagonAlert, Check } from "@lucide/vue";
 
 const props = defineProps({
   setNumber: { type: Number, required: true },
@@ -55,7 +57,7 @@ const lastSetText = computed(() => {
 });
 
 // Rein kosmetischer Vergleich zum letzten Mal - löst nie selbst eine Warnung aus (das bleibt
-// exklusiv Aufgabe von wouldTriggerReduction/SafetyBanner unten).
+// exklusiv Aufgabe von wouldTriggerReduction/Alert unten).
 const loadDelta = computed(() => {
   if (props.previousSet?.load == null || load.value == null) return null;
   return load.value - props.previousSet.load;
@@ -246,23 +248,31 @@ function save() {
       </div>
     </div>
 
-    <SafetyBanner v-if="needsExtraConfirm" variant="warning">
-      {{ $t(wouldTriggerReduction ? "training.confirmReduction" : "training.confirmProgress") }}
-      <label class="set-logger__confirm-check">
-        <input type="checkbox" v-model="extraConfirmed" name="set_confirm_values" />
-        {{ $t("training.confirmValuesCorrect") }}
-      </label>
-    </SafetyBanner>
+    <Alert v-if="needsExtraConfirm" variant="warning">
+      <template #icon><TriangleAlert /></template>
+      <AlertDescription>
+        {{ $t(wouldTriggerReduction ? "training.confirmReduction" : "training.confirmProgress") }}
+        <label class="set-logger__confirm-check">
+          <input type="checkbox" v-model="extraConfirmed" name="set_confirm_values" />
+          {{ $t("training.confirmValuesCorrect") }}
+        </label>
+      </AlertDescription>
+    </Alert>
 
-    <SafetyBanner v-if="isPainModerate" variant="caution">
-      {{ $t("training.painAdjust") }}
-    </SafetyBanner>
+    <Alert v-if="isPainModerate" variant="caution">
+      <template #icon><TriangleAlert /></template>
+      <AlertDescription>{{ $t("training.painAdjust") }}</AlertDescription>
+    </Alert>
 
-    <SafetyBanner v-if="isPainSevere" variant="critical">
-      {{ $t("training.painStop") }}
-    </SafetyBanner>
+    <Alert v-if="isPainSevere" variant="critical">
+      <template #icon><OctagonAlert /></template>
+      <AlertDescription>{{ $t("training.painStop") }}</AlertDescription>
+    </Alert>
 
-    <button type="button" class="set-logger__confirm" :disabled="!canSave || saving" @click="save">✓</button>
+    <Button type="button" size="lg" :disabled="!canSave || saving" @click="save">
+      <Check class="h-5 w-5" />
+      {{ $t("training.saveSet") }}
+    </Button>
   </Card>
 </template>
 
@@ -310,7 +320,7 @@ function save() {
   background: var(--color-surface);
 }
 
-/* Purely cosmetic - never the channel for safety-relevant info, that stays on SafetyBanner above. */
+/* Purely cosmetic - never the channel for safety-relevant info, that stays on Alert above. */
 .set-logger__delta-chip--up {
   color: var(--color-accent);
   background: var(--color-accent-secondary);
@@ -414,29 +424,4 @@ label {
   color: var(--color-accent-contrast);
 }
 
-.set-logger__confirm {
-  padding: var(--space-3);
-  border: none;
-  border-radius: var(--radius);
-  background: var(--color-success);
-  color: var(--color-accent-contrast);
-  font-size: 1.5rem;
-}
-
-.set-logger__confirm:disabled {
-  opacity: 0.4;
-}
-
-/* apple-design: respond on pointer-down, not release - instant press feedback, no spring needed
-   for a one-shot tap (the component unmounts right after, so nothing to animate post-click). */
-.set-logger__confirm:active:not(:disabled) {
-  transform: scale(0.97);
-  transition: transform 100ms ease-out;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .set-logger__confirm:active:not(:disabled) {
-    transform: none;
-  }
-}
 </style>

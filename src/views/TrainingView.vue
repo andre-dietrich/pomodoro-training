@@ -29,10 +29,11 @@ import RestTimer from "../components/training/RestTimer.vue";
 import SetLogger from "../components/training/SetLogger.vue";
 import LoadingSpinner from "../components/LoadingSpinner.vue";
 import ExerciseSteps from "../components/ExerciseSteps.vue";
-import SafetyBanner from "../components/SafetyBanner.vue";
 import PointsToast from "../components/gamification/PointsToast.vue";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
+import { Dumbbell, CircleCheck, TriangleAlert } from "@lucide/vue";
 
 const { t } = useI18n();
 const route = useRoute();
@@ -90,7 +91,7 @@ const deloadReason = ref(null); // "FATIGUE" | "JOINT_PAIN" | null
 const newRecordSet = ref(null);
 // Mockup-Brief 2026-08-28, Finaler Batch-1-Umsetzungsplan Punkt 8: Punkte-Toast pro Satz, nur bei
 // points > 0 (Pain>=5 nullt calculatePointsForSet - dann bleibt exklusiv die bestehende
-// Pain-Stop-SafetyBanner sichtbar, siehe Auflösung der offenen Fragen Punkt 4).
+// Pain-Stop-Alert sichtbar, siehe Auflösung der offenen Fragen Punkt 4).
 const pointsToastVisible = ref(false);
 const pointsToastPoints = ref(0);
 const pointsToastStreakDays = ref(0);
@@ -611,9 +612,7 @@ const showTrendInDeloadAdvisory = computed(() => deloadActive && doneTrendSlope.
          planStore.blocks/nextBlock, keine neue Datenquelle. -->
     <div v-if="blockIndex !== -1" class="block-progress">
       <p class="block-progress__label">
-        <svg class="block-progress__icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-          <path d="M4 10v4M2 9.5v5M8 7v10M6 7h4v10H6zM18 7h-4v10h4zM16 7v10M22 9.5v5M20 10v4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
-        </svg>
+        <Dumbbell class="block-progress__icon" aria-hidden="true" />
         {{ $t("training.blockProgress", { n: blockIndex + 1, total: totalBlocks }) }}
       </p>
       <div class="block-progress__dots">
@@ -718,17 +717,22 @@ const showTrendInDeloadAdvisory = computed(() => deloadActive && doneTrendSlope.
 
       <p v-if="comparisonText" class="done-comparison metric-value">{{ comparisonText }}</p>
 
-      <SafetyBanner v-if="newRecordSet" variant="success" icon="✓">
-        {{
-          newRecordSet.load != null
-            ? $t("training.done.newRecord", { load: newRecordSet.load, reps: newRecordSet.reps })
-            : $t("training.done.newRecordReps", { reps: newRecordSet.reps })
-        }}
-      </SafetyBanner>
+      <Alert v-if="newRecordSet" variant="success">
+        <template #icon><CircleCheck /></template>
+        <AlertDescription>
+          {{
+            newRecordSet.load != null
+              ? $t("training.done.newRecord", { load: newRecordSet.load, reps: newRecordSet.reps })
+              : $t("training.done.newRecordReps", { reps: newRecordSet.reps })
+          }}
+        </AlertDescription>
+      </Alert>
 
-      <SafetyBanner v-if="showTrendInDeloadAdvisory" variant="warning" :title="$t('benchmark.deload.title')">
-        {{ $t(deloadReasonKey) }}
-      </SafetyBanner>
+      <Alert v-if="showTrendInDeloadAdvisory" variant="warning">
+        <template #icon><TriangleAlert /></template>
+        <AlertTitle>{{ $t("benchmark.deload.title") }}</AlertTitle>
+        <AlertDescription>{{ $t(deloadReasonKey) }}</AlertDescription>
+      </Alert>
       <p v-else class="done-trend">{{ doneTrendText ?? $t("progress.notEnoughData") }}</p>
 
       <p v-if="nextRecommendedLoad !== null" class="done-next-load">
@@ -804,7 +808,7 @@ const showTrendInDeloadAdvisory = computed(() => deloadActive && doneTrendSlope.
   color: var(--color-text-muted);
 }
 
-/* Task 3 fix round 1: startSession/logSet failed - same danger color as SafetyBanner's critical
+/* Task 3 fix round 1: startSession/logSet failed - same danger color as Alert's critical
    variant, but plain text (no banner chrome) since it's shown right under the still-usable
    SetLogger, not blocking the whole screen. */
 .save-error {

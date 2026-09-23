@@ -4,7 +4,7 @@ export { default as Alert } from "./Alert.vue";
 export { default as AlertTitle } from "./AlertTitle.vue";
 export { default as AlertDescription } from "./AlertDescription.vue";
 
-/* §56 legacy SafetyBanner variants, ported to shadcn Alert with token colours (no new tokens):
+/* §56 legacy pre-Task-19 banner variants, ported to shadcn Alert with token colours (no new tokens):
    "caution" is the non-blocking Pain 3-4 state, same amber tone as "warning". "critical" reuses the
    danger tokens. "info" is new (neutral accent-tinted), "success" keeps the achievement-moment shadow. */
 export const alertVariants = cva(

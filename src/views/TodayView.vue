@@ -26,13 +26,14 @@ import {
 import { getStreakMilestone, getPointsForDate } from "../domain/gamification.js";
 import { getRecommendedLoad, groupSetLogsIntoExposures, resolveStartingLoadKg } from "../domain/loadRecommendation.js";
 import { toLocalDateString, startOfWeek } from "../domain/date.js";
-import SafetyBanner from "../components/SafetyBanner.vue";
 import LoadingSpinner from "../components/LoadingSpinner.vue";
 import RecoveryCheckIn from "../components/RecoveryCheckIn.vue";
 import StreakBadge from "../components/gamification/StreakBadge.vue";
 import StreakMilestoneBadge from "../components/gamification/StreakMilestoneBadge.vue";
 import ProgressRing from "../components/ProgressRing.vue";
 import { Button } from "@/components/ui/button";
+import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
+import { Clock, ChartNoAxesColumn, TrendingUp, Crown, ArrowUp, ArrowDown, TriangleAlert } from "@lucide/vue";
 
 const { t, locale } = useI18n();
 const router = useRouter();
@@ -328,9 +329,7 @@ async function saveRecoveryLog(record) {
          Batch 13 (catchier): additiver Card-Wrapper + Section-Icon, kein neues Datenmodell. -->
     <section v-if="timelineBlocks.length" class="today-timeline rounded-xl border bg-card text-card-foreground shadow">
       <h3 class="section-title">
-        <svg class="section-title__icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-          <path d="M12 7v5l3.5 2M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
-        </svg>
+        <Clock class="section-title__icon" aria-hidden="true" />
         {{ $t("today.timeline.title", { count: timelineBlocks.length }) }}
       </h3>
       <ol class="today-timeline__list">
@@ -353,9 +352,11 @@ async function saveRecoveryLog(record) {
       <router-link to="/benchmark">{{ $t("benchmark.start") }}</router-link>
     </div>
 
-    <SafetyBanner v-if="deloadActive" variant="warning" :title="$t('benchmark.deload.title')">
-      {{ $t(deloadTextKey) }}
-    </SafetyBanner>
+    <Alert v-if="deloadActive" variant="warning">
+      <template #icon><TriangleAlert /></template>
+      <AlertTitle>{{ $t("benchmark.deload.title") }}</AlertTitle>
+      <AlertDescription>{{ $t(deloadTextKey) }}</AlertDescription>
+    </Alert>
 
     <p v-if="planStore.dayType === null">{{ $t("today.restDay") }}</p>
 
@@ -390,9 +391,7 @@ async function saveRecoveryLog(record) {
          Domain-Konzept. Batch 13 (catchier): Icon je Kachel + Tap-Feedback, gleiche Daten. -->
     <section v-if="quickStats.length" class="today-quickstats">
       <h3 class="section-title">
-        <svg class="section-title__icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-          <path d="M4 19h16M8 19V9m4 10V5m4 14v-7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
-        </svg>
+        <ChartNoAxesColumn class="section-title__icon" aria-hidden="true" />
         {{ $t("today.quickStats.title") }}
       </h3>
       <div class="today-quickstats__grid">
@@ -407,9 +406,8 @@ async function saveRecoveryLog(record) {
               'today-quickstats__delta--negative': stat.delta < 0,
             }"
           >
-            <svg v-if="stat.delta" class="today-quickstats__delta-arrow" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-              <path :d="stat.delta > 0 ? 'M12 19V5M6 11l6-6 6 6' : 'M12 5v14M6 13l6 6 6-6'" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
-            </svg>
+            <ArrowUp v-if="stat.delta > 0" class="today-quickstats__delta-arrow" aria-hidden="true" />
+            <ArrowDown v-else-if="stat.delta < 0" class="today-quickstats__delta-arrow" aria-hidden="true" />
             {{ stat.deltaText }}
           </span>
         </div>
@@ -422,9 +420,7 @@ async function saveRecoveryLog(record) {
          explizit vor, war bisher nicht umgesetzt). -->
     <section v-if="weeklyPoints.length" class="today-week rounded-xl border bg-card text-card-foreground shadow">
       <h3 class="section-title">
-        <svg class="section-title__icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-          <path d="M3 3v18h18M7 15l4-5 3 3 5-7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
-        </svg>
+        <TrendingUp class="section-title__icon" aria-hidden="true" />
         {{ $t("today.week.title") }}
       </h3>
       <div class="today-week__days">
@@ -434,9 +430,7 @@ async function saveRecoveryLog(record) {
           class="today-week__day"
           :class="{ 'today-week__day--today': day.isToday }"
         >
-          <svg v-if="day.isBest" class="today-week__crown" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-            <path d="M3 8l3.5 3L12 5l5.5 6L21 8l-2 10H5L3 8z" />
-          </svg>
+          <Crown v-if="day.isBest" class="today-week__crown" fill="currentColor" aria-hidden="true" />
           <ProgressRing :percent="day.percent" :size="32" :stroke-width="4">
             <span class="today-week__day-points">{{ day.points }}</span>
           </ProgressRing>

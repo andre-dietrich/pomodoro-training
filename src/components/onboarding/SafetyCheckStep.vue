@@ -1,8 +1,9 @@
 <script setup>
 import { reactive, computed } from "vue";
 import { SAFETY_CHECK_QUESTIONS, evaluateSafetyCheck } from "../../domain/safetyCheck.js";
-import SafetyBanner from "../SafetyBanner.vue";
 import { Button } from "@/components/ui/button";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { OctagonAlert } from "@lucide/vue";
 
 const props = defineProps({ modelValue: { type: Object, required: true } });
 const emit = defineEmits(["update:modelValue", "next"]);
@@ -37,9 +38,10 @@ function submit() {
       </label>
     </fieldset>
 
-    <SafetyBanner v-if="status === 'MEDICAL_CLEARANCE_REQUIRED'" variant="critical">
-      {{ $t("onboarding.safety.clearanceRequired") }}
-    </SafetyBanner>
+    <Alert v-if="status === 'MEDICAL_CLEARANCE_REQUIRED'" variant="critical">
+      <template #icon><OctagonAlert /></template>
+      <AlertDescription>{{ $t("onboarding.safety.clearanceRequired") }}</AlertDescription>
+    </Alert>
 
     <Button type="submit" :disabled="!allAnswered">
       {{ $t("common.next") }}

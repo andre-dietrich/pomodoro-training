@@ -11,11 +11,11 @@ import { useExerciseAvailabilityStore } from "../../stores/exerciseAvailability.
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Toggle } from "@/components/ui/toggle";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { BADGE_TONE } from "@/lib/badgeTone.js";
-import { PILL, PILL_ACTIVE, TAB_PILL, TAB_PILL_ACTIVE } from "@/lib/pillClasses.js";
+import { Bookmark } from "@lucide/vue";
 
 // Erwartet, dass profileStore/favoritesStore/exerciseAvailabilityStore bereits von der
 // aufrufenden View geladen wurden (ExerciseLibraryView.vue lädt sie einmal in onMounted) - keine
@@ -123,27 +123,20 @@ async function markAvailable() {
         :aria-pressed="isFavorite"
         @click="toggleFavorite"
       >
-        <svg viewBox="0 0 24 24" :fill="isFavorite ? 'currentColor' : 'none'" aria-hidden="true">
-          <path d="M6 4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v16l-6-4-6 4V4Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" />
-        </svg>
+        <Bookmark :fill="isFavorite ? 'currentColor' : 'none'" aria-hidden="true" />
       </button>
     </div>
 
     <div class="exercise-detail__badges">
-      <Badge variant="outline" :class="BADGE_TONE[getDifficultyTone(exercise.library_difficulty)]">
+      <Badge :variant="getDifficultyTone(exercise.library_difficulty)">
         {{ $t(`library.difficulty.${exercise.library_difficulty}`) }}
       </Badge>
       <span class="exercise-detail__equipment">{{ equipmentLabels }}</span>
     </div>
 
     <Tabs v-if="layout === 'tabs'" :model-value="activeTab" @update:model-value="(v) => (activeTab = v)">
-      <TabsList class="tabs h-auto justify-start gap-2 rounded-none bg-transparent p-0">
-        <TabsTrigger
-          v-for="tab in TABS"
-          :key="tab"
-          :value="tab"
-          :class="[TAB_PILL, activeTab === tab && TAB_PILL_ACTIVE]"
-        >
+      <TabsList variant="pills" class="tabs h-auto">
+        <TabsTrigger v-for="tab in TABS" :key="tab" :value="tab">
           {{ $t(`library.detail.tabs.${tab}`) }}
         </TabsTrigger>
       </TabsList>
@@ -205,18 +198,15 @@ async function markAvailable() {
 
     <div class="exercise-detail__cards" :class="{ 'exercise-detail__cards--grid': layout === 'cards' }">
       <div class="exercise-detail__availability" :class="{ card: layout === 'cards' }">
-        <div class="tabs">
-          <button
-            type="button"
-            :class="[TAB_PILL, !isExcluded && TAB_PILL_ACTIVE]"
-            @click="markAvailable"
-          >
-            {{ $t("library.availability.available") }}
-          </button>
-          <button type="button" :class="[TAB_PILL, isExcluded && TAB_PILL_ACTIVE]" @click="startEditAvailability">
-            {{ $t("library.availability.notAvailable") }}
-          </button>
-        </div>
+        <ToggleGroup
+          type="single"
+          class="tabs justify-start"
+          :model-value="isExcluded ? 'excluded' : 'available'"
+          @update:model-value="(v) => (v === 'excluded' ? startEditAvailability() : v === 'available' ? markAvailable() : null)"
+        >
+          <ToggleGroupItem value="available" variant="chip">{{ $t("library.availability.available") }}</ToggleGroupItem>
+          <ToggleGroupItem value="excluded" variant="chip">{{ $t("library.availability.notAvailable") }}</ToggleGroupItem>
+        </ToggleGroup>
 
         <form v-if="editingAvailability" class="exercise-detail__availability-form" @submit.prevent="confirmExclude">
           <label>
@@ -245,7 +235,7 @@ async function markAvailable() {
       </div>
 
       <div class="exercise-detail__similar" :class="{ card: layout === 'cards' }">
-        <Toggle :model-value="showSimilar" :class="PILL" @update:model-value="(v) => (showSimilar = v)">
+        <Toggle :model-value="showSimilar" variant="chip" @update:model-value="(v) => (showSimilar = v)">
           {{ $t("library.similar.show") }}
         </Toggle>
         <div v-if="showSimilar" class="exercise-detail__similar-list">

@@ -47,6 +47,7 @@
     "rir": "RIR",
     "increment": "Increase",
     "decrement": "Decrease",
+    "saveSet": "Save set",
     "technique": "Technique",
     "techniqueOptions": {
       "good": "clean",
@@ -67,6 +68,9 @@
     "confirmValuesCorrect": "Yes, these values are correct",
     "rest": "Rest until the next set",
     "continue": "Continue",
+    "pause": "Pause",
+    "resume": "Resume",
+    "resetTimer": "Reset",
     "estimatedLoadHint": "Estimate — adjust as needed.",
     "maxDifficultyReached": "Maximum difficulty reached – increase volume instead of difficulty (more reps or sets).",
     "saveError": "Saving failed. Please try again.",

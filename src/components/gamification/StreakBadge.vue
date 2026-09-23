@@ -83,7 +83,8 @@ defineProps({
   background: var(--color-streak-bg);
   border-color: var(--color-streak-border);
   /* Batch 13 (catchier): dezenter Glow, gleiche "ein-Sonderfall-bekommt-Schatten"-Logik wie
-     SafetyBanner (Batch 1) - nur der aktive Streak, kein pauschaler Card-Shadow. */
+     dem früheren Warn-/Erfolgs-Banner (Batch 1, seit Task 19 die shadcn Alert-Komponente) -
+     nur der aktive Streak, kein pauschaler Card-Shadow. */
   box-shadow: 0 0 10px color-mix(in srgb, var(--color-streak) 30%, transparent);
 }
 
