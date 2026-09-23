@@ -36,12 +36,14 @@ function isGerman(locale) {
 }
 
 // Formatierungs-Layer-Regel (lib/format.js): Einheit ist Teil des dritten `formatDelta`-Arguments,
-// hier "kg/Wo" (de) bzw. "kg/wk" (en) statt einer zweiten Übersetzungstabelle.
-const rateLabel = computed(() => {
-  const unitPart = props.unit ? `${props.unit}` : "";
+// hier "kg/Wo" (de) bzw. "kg/wk" (en) statt einer zweiten Übersetzungstabelle. Review fix round 1
+// #5a: ohne Basiseinheit wird daraus nur "/Wo" - formatDelta hängt eine mit "/" beginnende Einheit
+// ohne Leerzeichen an ("−0,3/Wo" statt "−0,3 /Wo").
+const rateUnit = computed(() => {
   const perWeek = isGerman(props.locale) ? "Wo" : "wk";
-  return formatDelta(props.ratePerWeek, props.locale, unitPart ? `${unitPart}/${perWeek}` : `/${perWeek}`);
+  return props.unit ? `${props.unit}/${perWeek}` : `/${perWeek}`;
 });
+const rateLabel = computed(() => formatDelta(props.ratePerWeek, props.locale, rateUnit.value));
 
 const confidenceKey = computed(() => {
   const key = (props.confidence ?? "").toLowerCase();
@@ -49,6 +51,23 @@ const confidenceKey = computed(() => {
 });
 
 const isLowConfidence = computed(() => confidenceKey.value === "low");
+
+// Review fix round 1 #2: `role="img"` needs an accessible name - a caller that doesn't supply one
+// gets a synthesized summary sentence instead of a silent/empty aria-label. The delta here omits
+// the "/Wo" rate suffix (unlike `rateLabel` above) because the sentence already says "pro Woche".
+const ariaDelta = computed(() => formatDelta(props.ratePerWeek, props.locale, props.unit));
+
+const effectiveAriaLabel = computed(
+  () =>
+    props.ariaLabel ??
+    t("chart.ariaSummary", {
+      title: props.title,
+      current: props.current,
+      unit: props.unit,
+      delta: ariaDelta.value,
+      confidence: t(`chart.confidenceWord.${confidenceKey.value}`),
+    }),
+);
 
 // §51/§107: das Band bei niedriger Konfidenz dezenter zeichnen (0.08 statt 0.14 Deckkraft) - es
 // drückt dieselbe Unsicherheit aus, die die Fußzeile schon in Worten sagt.
@@ -87,7 +106,7 @@ const xDomain = computed(() => [
       :milestones="milestones"
       :x-domain="xDomain"
       :band-opacity="bandOpacity"
-      :aria-label="ariaLabel"
+      :aria-label="effectiveAriaLabel"
     />
 
     <div class="forecast-chart__footer">

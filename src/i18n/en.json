@@ -264,7 +264,13 @@
       "medium": "Confidence: medium",
       "high": "Confidence: high"
     },
-    "lowConfidence": "Not much data yet"
+    "confidenceWord": {
+      "low": "low",
+      "medium": "medium",
+      "high": "high"
+    },
+    "lowConfidence": "Not much data yet",
+    "ariaSummary": "{title}: currently {current} {unit}, trend {delta} per week, 12-week forecast, confidence {confidence}"
   },
   "onboarding": {
     "welcome": "Welcome to MicroStrength",

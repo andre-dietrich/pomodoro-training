@@ -264,7 +264,13 @@
       "medium": "Sicherheit der Schätzung: mittel",
       "high": "Sicherheit der Schätzung: hoch"
     },
-    "lowConfidence": "Noch wenig Daten"
+    "confidenceWord": {
+      "low": "niedrig",
+      "medium": "mittel",
+      "high": "hoch"
+    },
+    "lowConfidence": "Noch wenig Daten",
+    "ariaSummary": "{title}: aktuell {current} {unit}, Trend {delta} pro Woche, Prognose 12 Wochen, Sicherheit {confidence}"
   },
   "onboarding": {
     "welcome": "Willkommen bei MicroStrength",

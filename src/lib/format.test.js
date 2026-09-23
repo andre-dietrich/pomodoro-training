@@ -61,6 +61,17 @@ test("formatDelta: ohne Einheit", () => {
   assert.equal(formatDelta(2, "en"), "+2.0");
 });
 
+// Review fix round 1 #5a: eine Raten-Einheit wie "/Wo" ist Teil der Zahl, kein eigenständiges Wort
+// - kein Leerzeichen davor, im Unterschied zu einer echten Einheit wie "kg" oder "kg/Wo".
+test("formatDelta: eine mit '/' beginnende Einheit wird ohne Leerzeichen angehängt", () => {
+  assert.equal(formatDelta(-0.3, "de", "/Wo"), "−0,3/Wo");
+  assert.equal(formatDelta(0, "de", "/Wo"), "±0/Wo");
+});
+
+test("formatDelta: eine normale Einheit behält das Leerzeichen, auch mit '/' darin", () => {
+  assert.equal(formatDelta(-0.3, "de", "kg/Wo"), "−0,3 kg/Wo");
+});
+
 test("formatPercent: rundet auf ganze Prozent, de mit geschütztem Leerzeichen vor %", () => {
   assert.equal(formatPercent(0.4256, "de"), "43 %");
 });

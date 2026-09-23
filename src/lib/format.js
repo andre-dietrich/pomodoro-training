@@ -47,14 +47,18 @@ export function formatKg(n, locale, { decimals = 1 } = {}) {
 
 // Signed delta: "+0,4 kg" / "−0,3 kg" (U+2212, not a hyphen-minus) / "±0" for exactly zero, where
 // zero deliberately never carries a sign or decimals - a delta of nothing is neither up nor down.
+// Review fix round 1 #5a: a unit that is itself a rate suffix (starts with "/", e.g. "/Wo"/"/wk"
+// for a slope chip with no base unit) joins WITHOUT a space ("−0,3/Wo", not "−0,3 /Wo") - it reads
+// as part of the number, not a separate unit word.
 export function formatDelta(n, locale, unit = "", { decimals = 1 } = {}) {
-  if (n === 0) return unit ? `±0 ${unit}` : "±0";
+  const separator = unit.startsWith("/") ? "" : " ";
+  if (n === 0) return unit ? `±0${separator}${unit}` : "±0";
   const sign = n > 0 ? "+" : "−";
   const value = new Intl.NumberFormat(locale, {
     minimumFractionDigits: decimals,
     maximumFractionDigits: decimals,
   }).format(Math.abs(n));
-  return unit ? `${sign}${value} ${unit}` : `${sign}${value}`;
+  return unit ? `${sign}${value}${separator}${unit}` : `${sign}${value}`;
 }
 
 // n is a fraction (0..1), matching Intl's own percent-style contract - callers already computing a

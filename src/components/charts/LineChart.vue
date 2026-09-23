@@ -41,6 +41,12 @@ const { t, locale } = useI18n();
 const wrapperRef = ref(null);
 const { width: measuredWidth } = useElementSize(wrapperRef);
 
+// Review fix round 1 #5b: clamp the floating tooltip label to the wrapper's actual pixel width
+// using its own measured box width, not a guessed constant - a long "Prognose · 12,3 kg · 5. Nov"
+// label near a chart edge must never spill outside the card.
+const tooltipRef = ref(null);
+const { width: tooltipWidth } = useElementSize(tooltipRef);
+
 // Responsive width for the full chart (measured pixel width becomes the viewBox width, so the SVG
 // renders at a true 1:1 scale and text never gets stretched/squashed by CSS scaling); compact stays
 // a fixed inline sparkline size, matching its behaviour before this component became responsive.
@@ -125,7 +131,11 @@ const xTickMarks = computed(() => {
   const n = props.xTicks;
   return Array.from({ length: n }, (_, i) => {
     const time = xMin + (i / (n - 1)) * (xMax - xMin);
-    return { t: time, x: scale.value.x(time), label: format.format(new Date(time)) };
+    // Review fix round 1 #4: a centre-anchored label at the very first/last tick spills half its
+    // width past the viewBox edge and gets clipped ("ug 20" instead of "Aug 20") - the outer two
+    // ticks anchor to the inside instead, only interior ticks stay centred.
+    const anchor = i === 0 ? "start" : i === n - 1 ? "end" : "middle";
+    return { t: time, x: scale.value.x(time), label: format.format(new Date(time)), anchor };
   });
 });
 
@@ -158,6 +168,19 @@ function handlePointer(event) {
 function handlePointerLeave() {
   tooltip.value = null;
 }
+
+// Review fix round 1 #5b: keep the tooltip's own box (centred via CSS translateX(-50%)) fully
+// inside the wrapper, using its actually measured width - falls back to a conservative estimate
+// before the ResizeObserver has reported a real size (e.g. the very first frame it's shown).
+const tooltipLeft = computed(() => {
+  if (!tooltip.value) return 0;
+  const halfWidth = (tooltipWidth.value || 80) / 2;
+  const margin = 4;
+  const min = halfWidth + margin;
+  const max = width.value - halfWidth - margin;
+  if (max < min) return width.value / 2; // chart narrower than the label - just centre it
+  return Math.min(Math.max(tooltip.value.x, min), max);
+});
 </script>
 
 <template>
@@ -177,6 +200,8 @@ function handlePointerLeave() {
       :aria-label="ariaLabel ?? undefined"
       @pointerdown="handlePointer"
       @pointermove="handlePointer"
+      @pointerup="handlePointerLeave"
+      @pointercancel="handlePointerLeave"
       @pointerleave="handlePointerLeave"
     >
       <template v-if="hasContent">
@@ -278,7 +303,7 @@ function handlePointerLeave() {
             :key="mark.t"
             :x="mark.x"
             :y="height - 6"
-            text-anchor="middle"
+            :text-anchor="mark.anchor"
             class="line-chart__label"
           >
             {{ mark.label }}
@@ -301,7 +326,12 @@ function handlePointerLeave() {
       </text>
     </svg>
 
-    <div v-if="interactive && tooltip" class="line-chart__tooltip" :style="{ left: `${tooltip.x}px` }">
+    <div
+      v-if="interactive && tooltip"
+      ref="tooltipRef"
+      class="line-chart__tooltip"
+      :style="{ left: `${tooltipLeft}px` }"
+    >
       {{ tooltip.label }}
     </div>
   </div>

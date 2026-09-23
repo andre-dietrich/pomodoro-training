@@ -43,18 +43,22 @@ export function buildScale({
   const rawMin = values.length ? Math.min(...values) : 0;
   const rawMax = values.length ? Math.max(...values) : 1;
   const rawRange = rawMax - rawMin;
-  // 5% Polsterung (oder 5% von |max| bei einer flachen Serie, damit eine konstante Reihe nicht auf
-  // eine einzelne Pixelzeile kollabiert).
-  const pad5 = rawRange > 0 ? rawRange * 0.05 : Math.abs(rawMax || 1) * 0.05;
+  // Review fix round 1 #1: this must match the original LineChart formula bit-for-bit - a plain
+  // 5%-of-range padding compresses a realistic small-range absolute reading (e.g. e1RM 78-82kg)
+  // into an axis so tight it overstates a week-to-week trend by ~3x, which is exactly the
+  // "don't hide/overstate small changes" failure §53/§94 warn against. `rawRange * 0.125` keeps a
+  // real trend readable; `|max| * 0.05` is the floor for a near-flat series so it doesn't collapse
+  // onto a single pixel row.
+  const yPad = Math.max(rawRange * 0.125, Math.abs(rawMax || 1) * 0.05);
 
   let yMin;
   let yMax;
   if (yZero && rawMin >= 0) {
     yMin = 0;
-    yMax = rawMax + pad5;
+    yMax = rawMax + yPad;
   } else {
-    yMin = rawMin - pad5;
-    yMax = rawMax + pad5;
+    yMin = rawMin - yPad;
+    yMax = rawMax + yPad;
   }
   const yRange = yMax - yMin || 1;
   const xRange = xMax - xMin || 1;

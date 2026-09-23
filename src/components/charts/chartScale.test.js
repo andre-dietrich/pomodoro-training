@@ -33,6 +33,22 @@ test("buildScale: ohne yZero wird um die Datenspanne gepolstert, nicht auf 0 gez
   assert.ok(scale.yMin < 78, "yMin sollte trotzdem unter dem kleinsten Wert gepolstert sein");
 });
 
+// Review fix round 1 #1: eine reine 5%-der-Spanne-Polsterung würde bei dieser realistischen
+// e1RM-Serie (78-82kg, Spanne 4) auf 73,9-... nein: auf einen nur ~4,4 breiten statt ~12,2 breiten
+// Bereich kommen - der Trend würde optisch ~3x steiler wirken, als er ist (§53/§94: "kleine
+// Änderungen nicht überzeichnen"). Diese Formel muss exakt der alten LineChart-Formel entsprechen:
+// max(Spanne × 0,125, |Max| × 0,05).
+test("buildScale: Polsterung entspricht der alten LineChart-Formel (max(Spanne×0,125, |Max|×0,05))", () => {
+  const points = [
+    { t: 0, value: 78 },
+    { t: 100, value: 82 },
+  ];
+  const scale = buildScale({ points, width: 200, height: 100, padding: P });
+  // max(4 * 0.125, 82 * 0.05) = max(0.5, 4.1) = 4.1 -> [73.9, 86.1]
+  assert.ok(Math.abs(scale.yMin - 73.9) < 0.05, `yMin sollte ~73.9 sein, war ${scale.yMin}`);
+  assert.ok(Math.abs(scale.yMax - 86.1) < 0.05, `yMax sollte ~86.1 sein, war ${scale.yMax}`);
+});
+
 test("buildScale: xDomain überschreibt den aus den Punkten abgeleiteten Zeitbereich", () => {
   const points = [{ t: 50, value: 1 }];
   const scale = buildScale({ points, width: 200, height: 100, padding: P, xDomain: [0, 1000] });
