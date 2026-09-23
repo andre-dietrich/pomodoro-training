@@ -11,7 +11,9 @@ import { useExerciseAvailabilityStore } from "./exerciseAvailability.js";
 import { useTrainingLogStore } from "./trainingLog.js";
 import { useScheduleStore } from "./schedule.js";
 
-const DAY_WINDOW = { startTime: "08:00", endTime: "18:00" };
+// Exported (Task 27): views/more/ScheduleView.vue reads this to show the (fixed, read-only) daily
+// window per row instead of hardcoding "08:00"/"18:00" a second time.
+export const DAY_WINDOW = { startTime: "08:00", endTime: "18:00" };
 
 export const usePlanStore = defineStore("plan", {
   state: () => ({
