@@ -55,11 +55,20 @@ Strict layering, data flows one direction: **domain → stores → views/compone
   before they hit IndexedDB's structured clone (a `DataCloneError` here means a reactive object leaked in
   — see the regression tests in `db/index.test.js`).
 
+- **`src/domain/athlete/`** — the Athletenmodell (README §103–§105): pure functions that derive a
+  point-in-time view of the trainee (body state, strength level, training status, ramp-in, readiness)
+  from profile + logged training data, never persisted. `buildAthleteProfile.js` composes them into the
+  `AthleteProfile` consumed by `stores/athlete.js` — see README §103 before changing any thresholds here
+  (they must match `src/data/strengthStandards.js` exactly).
+
 - **`src/stores/`** — Pinia stores, the only layer allowed to call both `db/` and `domain/`. Most
   single-record entities (`profile`, `equipment`, `settings`) are generated via
   `createSingletonRecordStore(storeName, recordId)` in `singletonRecordStore.js` rather than hand-written
   — reuse that factory for any new one-record-per-store data. `plan.js` is the more complex store: it
   calls into `domain/planGenerator.js` to build/distribute today's blocks and tracks `nextBlock`.
+  `trainingLog.js` is the single source for `sessions`/`setLogs`/`recoveryLogs`/`bodyMeasurements`/
+  `benchmarks` — views read/write these through it, not `db/index.js` directly. `athlete.js` (planned)
+  exposes the Athletenmodell as a getter over `profile` + `equipment` + `trainingLog`.
 
 - **`src/views/`** + **`src/components/`** — one view per bottom-nav route (`router/index.js`): Today,
   Training, Calendar, Progress, More, plus flow views Onboarding, BaselineAssistant, Benchmark. Views

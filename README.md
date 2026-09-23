@@ -842,6 +842,9 @@ Ziel-RIR gemäß Trainingsplan
 
 Für erfahrene Nutzer kann die App direkt mit 2 Arbeitssätzen beginnen.
 
+Die Einstiegsphase gilt für `training_experience` none/beginner; Woche 1 beginnt mit der ersten
+regulären Trainingseinheit (Kalibrierung zählt nicht).
+
 ---
 
 # 24. Zeitliche Verteilung
@@ -2943,6 +2946,75 @@ Erwartet:
 PAUSED_PAIN
 ```
 
+## Test 6 – Anfänger-Rampe über 4 Wochen (§23 Test)
+
+Input:
+
+```text
+training_experience = beginner
+Woche 1: erste reguläre A/B-Einheit (Kalibrierung zählt nicht)
+Woche 2, 3, 4: je eine weitere reguläre Einheit
+```
+
+Erwartet:
+
+```text
+Woche 1: 1 Arbeitssatz, RIR 3-4
+Woche 2: 1 Arbeitssatz, RIR 2-3
+Woche 3: 2 Arbeitssätze, RIR 2-3
+Woche 4: Plan-Sätze, Plan-RIR (keine Rampe mehr aktiv)
+```
+
+## Test 7 – Tagesform LOW (§105 Test)
+
+Input:
+
+```text
+Plan: 2 Arbeitssätze, RIR-Ziel 5-8 @2, Pause 150 s
+Heutiges Recovery-Log: joint_pain_0_to_10 = 5
+```
+
+Erwartet:
+
+```text
+Anzeige-Vorgabe: 1 Arbeitssatz, RIR-Zielband 3, Pause 180 s
+Bewertungsregeln (evaluationRules): unverändert 5-8 @ RIR2
+=> eine 8/8 @2/2-Leistung wertet weiterhin READY_TO_PROGRESS, nicht großzügiger
+```
+
+## Test 8 – Warm-up-Tier EXTENDED (§104 Test)
+
+Input:
+
+```text
+setsLoggedToday = 0 (erster Block des Tages)
+localHour = 8 (vor 10 Uhr)
+=> Score = 2
+```
+
+Erwartet:
+
+```text
+Tier = EXTENDED
+Geschätzte Dauer <= 60 s (§25-Budget)
+```
+
+## Test 9 – Deload schlägt Rampe (§105 Test)
+
+Input:
+
+```text
+training_experience = beginner, Woche 1 (Rampe wäre aktiv: 1 Arbeitssatz, RIR 3-4)
+deloadActive = true
+```
+
+Erwartet:
+
+```text
+Standard-Deload (§55): Arbeitssätze -50 %, RIR ca. 4
+Rampen-Tabelle wird NICHT angewendet
+```
+
 ---
 
 # 99. Forschungsreferenzen
@@ -3042,3 +3114,238 @@ CONSISTENCY
 LONG-TERM PROGRESS
 ```
 
+
+---
+
+# 103. Athletenmodell
+
+Aus dem Onboarding-Profil und den bisher geloggten Trainingsdaten wird laufend ein **Athletenmodell**
+abgeleitet (`AthleteProfile`, Pinia-Getter in `stores/athlete.js`, gebaut von
+`domain/athlete/buildAthleteProfile.js`). Es wird **nie persistiert** — jede Ableitung liest die
+vorhandenen Fakten neu und rechnet sie zu einer aktuellen Einschätzung von Körper, Kraft, Trainingsstand
+und Tagesform zusammen.
+
+## Eingaben
+
+```text
+profile          (+ age_recorded_at, updated_at)
+profileHistory
+bodyMeasurements
+benchmarks
+sessions          (+ started_at, duration_seconds, prescription)
+setLogs           (+ set_index, Timestamp je Satz)
+recoveryLogs
+equipment, exercises (Stammdaten)
+```
+
+Fehlt das Profil, liefert das Modell ein leeres, aber gültiges Ergebnis — alle Kraftlevel/Konfidenzen
+bleiben `null`/`LOW`, nichts wird geraten.
+
+## Grundregel: Das Modell rät keine Lasten
+
+§6 verbietet, Alter/Geschlecht/Körpergewicht direkt in ein Trainingsgewicht zu übersetzen. Das
+Athletenmodell hält sich strikt daran: Es **klassifiziert** (Kraftlevel, Tagesform, Trainingsphase) und
+**passt Vorgaben an** (Sätze, RIR-Zielband, Pausen, Warm-up-Umfang) — es schlägt an keiner Stelle ein
+konkretes Kilogramm-Gewicht vor. Startbelastungen und Lasterhöhungen kommen weiterhin ausschließlich aus
+§17/§28/§29 (reale Leistungstests und Progressionsregeln).
+
+## e1RM-Basis
+
+`progress.js` rechnet weiterhin **je Hantel** (`load_each_kg`, `e1rmEachKg`) — das bleibt die Anzeige für
+Bestwerte in Heute/Training. Das Athletenmodell leitet zusätzlich eine **Gesamtlast** ab:
+
+```text
+external_each_hand (zwei Kurzhanteln):  e1rmTotalKg = e1rmEachKg × 2
+external_total     (eine Hantel):        e1rmTotalKg = e1rmEachKg × 1
+```
+
+**Relative Kraft (§39), Kraftlevel-Klassifikation sowie spätere Prognosen und Ziele rechnen
+ausschließlich mit `e1rmTotalKg / Körpergewicht`.** Wo die UI das explizit zeigt, heißt es „geschätztes
+Maximum (beide Hanteln)“ — die Last je Hantel bleibt an allen anderen Stellen unverändert sichtbar.
+
+## Kraftlevel
+
+Enum: `untrained | novice | intermediate | advanced | null` (`null` = keine Klassifikation möglich,
+z. B. zu wenig Daten oder ein Muster/eine Übung ohne hinterlegten Standard).
+
+Alter wirkt nur als Abschlag auf die Klassifikations-**Schwelle**, nie auf ein Trainingsgewicht:
+
+```text
+ageFactor(Alter) = 1 − 0,05 × max(0, (Alter − 40) / 10)
+```
+
+Ab 40 Jahren also −5 % Schwelle je angefangene Dekade, linear interpoliert; ohne bekanntes Alter kein
+Abschlag. Ohne Geschlechtsangabe (`unspecified`) wird der Mittelwert aus den männlichen und weiblichen
+Schwellen verwendet.
+
+Die folgenden Tabellen sind **grobe Referenzwerte** (Annahmen, aus Langhantel-Standards umgerechnet,
+Alter −5 %/Dekade ab 40, ohne Geschlechtsangabe Mittelwert) — keine für MicroStrength gemessene
+Kraftstandard-Studie, sondern eine grobe Einordnung „wo stehe ich ungefähr?“.
+
+**Relative Kraft** (`e1rmTotalKg / Körpergewicht`, Untergrenzen je Level):
+
+| Muster | novice (m/w) | intermediate (m/w) | advanced (m/w) |
+|---|---|---|---|
+| horizontal_push | 0,45 / 0,27 | 0,80 / 0,49 | 1,10 / 0,70 |
+| vertical_push | 0,35 / 0,22 | 0,63 / 0,42 | 0,85 / 0,58 |
+| horizontal_pull | 0,45 / 0,27 | 0,80 / 0,49 | 1,10 / 0,70 |
+| knee_dominant | 0,35 / 0,25 | 0,60 / 0,44 | 0,85 / 0,62 |
+| hip_hinge | 0,55 / 0,40 | 1,00 / 0,75 | 1,35 / 1,00 |
+
+**Körpergewichtsübungen** (Wiederholungen der Standardvariante, Untergrenzen je Level):
+
+| Übung | untrained | novice (m/w) | intermediate (m/w) | advanced (m/w) |
+|---|---|---|---|---|
+| push_up | < 8 / < 5 | 8–15 / 5–11 | 16–28 / 12–20 | ≥ 29 / ≥ 21 |
+| pull_up | 0–2 / 0 | 3–7 / 1–3 | 8–12 / 4–7 | ≥ 13 / ≥ 8 |
+
+Klimmzug-Wiederholungen in einer assistierten Variante (`variationRank ≤ 3`) sind nicht mit der vollen
+Körpergewichtsvariante vergleichbar und werden auf höchstens `novice` gedeckelt.
+
+`shoulder_accessory`, `core` und `calf` bekommen bewusst **kein** Kraftlevel (`null`) — für diese
+Muster gibt es keinen belastbaren Standard, analog zum Wochenzielmodell (§60).
+
+Das Gesamtlevel (`overallLevel`) ist der Median der klassifizierten Bewegungsmuster-Level; bei weniger
+als zwei klassifizierten Mustern bleibt es `null` (keine sinnvolle Gesamtaussage).
+
+## Rampen-Annahmen
+
+Die Anfänger-Rampe (§23) gilt für `training_experience` `none`/`beginner` und für **alle** Blöcke
+inklusive Accessory (konservative Lesart). Woche 1 beginnt mit der **ersten regulären A/B-Einheit**;
+eine Kalibrierung zählt nicht als Trainingsbeginn. Die Wochen-Tabelle steht in §23.
+
+## Pausen-Mapping
+
+Die Pausenlänge einer Hauptübung richtet sich nach dem Kraftlevel und wird bei Tagesform LOW verlängert
+(§25 gibt weiterhin den Rahmen von 2–3 Minuten vor):
+
+| Level | Pause Hauptübung |
+|---|---|
+| Basis | 150 s |
+| untrained / novice | 120 s |
+| intermediate / advanced | 180 s |
+| Tagesform LOW | +30 s (Cap 180 s) |
+
+Accessory-Übungen (`shoulder_accessory`, `core`, `calf`) bekommen unabhängig von Kraftlevel und
+Tagesform immer **90 s**.
+
+## Provenienz & Konfidenz
+
+Jeder abgeleitete Bereich trägt eine Konfidenz `LOW | MEDIUM | HIGH` (z. B. aus der Anzahl brauchbarer
+Sätze, §65) sowie die Eingaben, aus denen er gebaut wurde (`provenance.builtAt`, `provenance.inputs`,
+`provenance.confidence`). Die UI zeigt nie eine Einschätzung ohne erkennbare Grundlage an.
+
+Abgeleitete Felder (Auszug, vollständige Form siehe `domain/athlete/athleteProfile.js`):
+
+```yaml
+static: { age, ageConfidence, sex, heightCm, trainingExperience, primaryGoal }
+body: { massKg, massSource, massAsOf, massStaleDays, mass7dAvgKg, bmi, trendKgPerWeek }
+strength:
+  byExercise: { e1rmEachKg, e1rmTotalKg, bestSet, e1rmConfidence, relativeStrength,
+                maxReps28d, currentVariationId, variationRank, level, trendSlopePerWeek, lastTrainedAt }
+  byPattern: { e1rmTotalKg, relativeStrength, level, sourceExerciseId }
+  overallLevel
+trainingStatus: { firstTrainingDate, trainingAgeWeeks, rampIn, adherence28d, weeklySets, sessionsLast7d, lastSessionAt }
+readiness: { score, todayLogged, reasons, deloadRecommendedFor, plateauSuspectedFor }
+provenance: { builtAt, inputs, confidence, version }
+```
+
+---
+
+# 104. Adaptives Aufwärmen
+
+Das Ramp-up aus §26 bleibt die Grundidee, wird aber kontextabhängig um Stufen erweitert oder verkürzt
+(„Tier"). Ohne Athletenmodell (z. B. während der Baseline) verhält sich das Warm-up wie bisher.
+
+## Tier-Score
+
+| Bedingung | Δ |
+|---|---|
+| erster Block des Tages | +1 |
+| vor 10 Uhr | +1 |
+| Alter ≥ 50 | +1 |
+| Muster ist knee_dominant oder hip_hinge | +1 |
+| Bewegungsmuster-Level ist intermediate oder advanced | +1 |
+| bereits ein Satz in den letzten 60 Minuten, oder dasselbe Muster in den letzten 90 Minuten | −2 |
+
+Zusätzliche Untergrenzen (überschreiben die Summe nach unten, nicht nach oben):
+
+- Tagesform LOW oder Schmerz `moderate`/`severe` in der letzten Exposition dieser Übung → mindestens
+  STANDARD.
+- Deload aktiv → immer STANDARD, unabhängig vom Score.
+
+## Tier-Schwellen
+
+```text
+Score <= -1:  MINIMAL
+Score 0-1:    STANDARD
+Score >= 2:   EXTENDED
+```
+
+## Stufen je Übungsklasse
+
+| Übungsklasse | MINIMAL (~16 s) | STANDARD (heute, §26) | EXTENDED (~49 s) |
+|---|---|---|---|
+| Lastübung, Oberkörper | 80 % × 3 | 55 % × 8, 80 % × 3–5 | 40 % × 5, 60 % × 3, 80 % × 2 |
+| Lastübung, Beine | leichte Zielübung × 3–5 | 5–10 freie Kniebeugen, leichte Zielübung × 3–5 | + 75 % × 2 (nur mit bekanntem Arbeitsgewicht) |
+| Klimmzug | leichte Zielübung × 1–3 | 5 Scapular Pull-ups, leichte Zielübung × 1–3 | 8 Scapular Pull-ups, leichte Zielübung × 2–3 |
+| sonstige Körpergewichtsübung | leichte Zielübung × 1–3 | 5 Vorbereitungswdh., leichte Zielübung × 1–3 | 8 Vorbereitungswdh., leichte Zielübung × 2–3 |
+| Accessory (shoulder_accessory, core, calf) | – | – | – |
+
+Für Lastübungen bleibt immer **mindestens eine Stufe** erhalten (die 80-%-Stufe dient zugleich als
+Technik-/Lastcheck); Accessory-Übungen bekommen auf keinem Tier ein Warm-up.
+
+## Zeitbudget (§25)
+
+Jede Stufe bleibt innerhalb des in §25 vorgesehenen Warm-up-Fensters von 30–60 s:
+
+```text
+geschätzte Sekunden = 2,5 s je Wiederholung + 8 s je Satzwechsel
+```
+
+Die App zeigt das Tier-Label und eine kurze, gedämpfte Begründungszeile aus den ausgelösten Gründen.
+
+---
+
+# 105. Tagesform-Anpassung
+
+Ergänzend zum Erholungsmonitoring (§54) und der Deload-Logik (§55) leitet das Athletenmodell aus dem
+heutigen und den letzten drei Recovery-Logs eine **Tagesform** ab und passt die **Anzeige-Vorgabe**
+(Sätze, RIR-Zielband, Pause) einer Trainingseinheit entsprechend an.
+
+Enum: `LOW | NORMAL | UNKNOWN`. Es gibt bewusst **kein HIGH** — aus gutem Tagesgefühl allein darf die
+App kein härteres als das geplante Training ableiten (§67: keine tägliche Maximaltestung; §79: Workload
+Guardrail). Ob mehr möglich ist, zeigen weiterhin ausschließlich die normalen Progressionsregeln
+(§28).
+
+## Ableitung
+
+| Bedingung (eine reicht) | Tagesform |
+|---|---|
+| kein Recovery-Log heute | UNKNOWN |
+| Schlafqualität ≤ 2 UND allgemeine Müdigkeit ≥ 4 (heute) | LOW |
+| Muskelkater ≥ 7 (heute, gleiche Schwelle wie Deload §55) | LOW |
+| Gelenkschmerz ≥ 5 (heute, §56) | LOW |
+| allgemeine Müdigkeit ≥ 4 an ≥ 2 der letzten 3 Logs (§54) | LOW |
+| sonst | NORMAL |
+
+## Wirkung bei LOW
+
+```text
+RIR-Zielband:  +1 auf beide Grenzen (Cap 4)
+Sätze:         -1 (Floor 1)
+Pause:         +30 s (Cap 180 s)
+```
+
+## Vorrangreihenfolge
+
+1. Letzte Exposition dieser Übung war `PAUSED_PAIN` oder `LOAD_REDUCTION_RECOMMENDED` → **keine**
+   Adaption; die bestehenden Schmerz-/Lastreduktions-Banner (§30/§56) übernehmen unverändert.
+2. Deload aktiv (§55) → nur die Deload-Regeln (Sätze −50 %, RIR ≈ 4); Rampe und Tagesform werden nicht
+   zusätzlich angewendet.
+3. Anfänger-Rampe (§23), danach ggf. Tagesform LOW obendrauf — die Caps (RIR-Cap 4, Pause-Cap 180 s)
+   machen dieses Stapeln sicher.
+4. Die **Bewertungsregeln** (`evaluationRules`: untere/obere Wiederholungsgrenze, Ziel-RIR aus §28/§30)
+   bleiben in jedem Fall die Basisregeln des Trainingsplans. Rampe und Tagesform verändern ausschließlich
+   die **Anzeige-Vorgabe** — sonst würde z. B. „RIR +1“ eine normale RIR-2-Leistung fälschlich als
+   `LOAD_REDUCTION_RECOMMENDED` bewerten.
