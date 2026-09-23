@@ -1,121 +1,72 @@
 <script setup>
-import { reactive, ref, computed, onMounted } from "vue";
+// Spec Phase 4 §4.5 (Mehr, Rewrite): reine Einstellungs-Liste - Level-Zeile (nur Lesen, keine Writes
+// beim Mounten), Training (Zeitplan/Ausrüstung/Benchmark), App (Sprache/Erscheinungsbild/Erinnerungen),
+// Daten (Export-/Datenschutz-Sheet), Versions-Fußzeile. Die vorherigen "Ziele"- und "Körperdaten"-
+// Sektionen sind entfallen (§3.1): Ziele leben jetzt unter Fortschritt › Prognose, Körperdaten im
+// "Wiegen"-Sheet von Fortschritt › Du.
+import { computed, ref, onMounted } from "vue";
 import { useI18n } from "vue-i18n";
-import { useProfileStore } from "../stores/profile.js";
 import { useSettingsStore } from "../stores/settings.js";
 import { useEquipmentStore } from "../stores/equipment.js";
+import { useProfileStore } from "../stores/profile.js";
 import { useTrainingLogStore } from "../stores/trainingLog.js";
 import { useGamificationStore } from "../stores/gamification.js";
-import { bmi } from "../domain/metrics.js";
-import { toLocalDateString } from "../domain/date.js";
 import { exportSetLogsToCSV, exportSetLogsToMarkdown, exportToJSON } from "../domain/export.js";
 import { getTheme, setTheme } from "../theme.js";
-import { EXERCISES } from "../data/exercises.js";
-import { evaluateExercise, progressionPercent } from "../domain/progression.js";
-import { groupSetLogsIntoExposures } from "../domain/loadRecommendation.js";
-import { getDayType, getTargetForExercise } from "../domain/planGenerator.js";
+import { formatDate } from "@/lib/format.js";
+import { version as APP_VERSION } from "../../package.json";
+import PageHeader from "../components/PageHeader.vue";
+import SectionHeader from "../components/SectionHeader.vue";
+import SettingsRow from "../components/SettingsRow.vue";
 import LevelBadge from "../components/gamification/LevelBadge.vue";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Card, CardContent } from "@/components/ui/card";
+import { Separator } from "@/components/ui/separator";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Trophy, Target, ChartNoAxesColumn, Settings, Download } from "@lucide/vue";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { Switch } from "@/components/ui/switch";
+import { Progress } from "@/components/ui/progress";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet";
+import { CalendarDays, Dumbbell, Activity, Globe, SunMoon, Monitor, Sun, Moon, Bell, Download, ShieldCheck, TriangleAlert } from "@lucide/vue";
 
-const CARD_SECTION = "rounded-xl border bg-card p-4 text-card-foreground shadow";
-
-const { locale } = useI18n();
-const profileStore = useProfileStore();
+const { t, locale } = useI18n();
 const settingsStore = useSettingsStore();
 const equipmentStore = useEquipmentStore();
+const profileStore = useProfileStore();
 const trainingLog = useTrainingLogStore();
-const measurements = ref([]);
-const saved = ref(false);
+const gamificationStore = useGamificationStore();
+
 const theme = ref(getTheme());
 const notificationPermission = ref(
   typeof Notification === "undefined" ? "unsupported" : Notification.permission,
 );
-// Task 23: XP werden jetzt am Ende einer Einheit vergeben (TrainingView -> awardPendingXp), diese
-// Seite liest nur noch den persistierten Stand.
-const gamificationStore = useGamificationStore();
+const exportOpen = ref(false);
+const privacyOpen = ref(false);
+
 const totalXp = computed(() => gamificationStore.totalXp);
 const levelInfo = computed(() => gamificationStore.levelInfo);
-const goalExercises = ref([]);
-
-const form = reactive({
-  date: toLocalDateString(new Date()),
-  body_mass_kg: null,
-  body_fat_percent: null,
-  water_percent: null,
-  waist_cm: null,
-  chest_cm: null,
-  upper_arm_cm: null,
-  thigh_cm: null,
-});
-
-const currentBmi = computed(() => {
-  const heightCm = profileStore.data?.height_cm;
-  if (!heightCm || !form.body_mass_kg) return null;
-  return bmi(form.body_mass_kg, heightCm).toFixed(1);
-});
-
-const recentMeasurements = computed(() =>
-  [...measurements.value].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 5),
+const levelProgressPercent = computed(() =>
+  Math.min(100, (levelInfo.value.xpIntoLevel / levelInfo.value.xpForNextLevel) * 100),
 );
 
-onMounted(async () => {
-  await profileStore.load();
-  await settingsStore.load();
-  await trainingLog.load();
-  measurements.value = trainingLog.bodyMeasurements;
-  await gamificationStore.load();
-  await loadGoals();
+const lastBenchmarkLabel = computed(() => {
+  const benchmarks = trainingLog.benchmarks;
+  if (benchmarks.length === 0) return t("more.training.noBenchmark");
+  const newest = [...benchmarks].sort((a, b) => b.date.localeCompare(a.date))[0];
+  return t("more.training.lastBenchmark", {
+    date: formatDate(new Date(`${newest.date}T00:00:00`), locale.value),
+  });
 });
 
-// Mockup-Brief 2026-08-28, Batch 9: "Ziele"-Sektion - reiner Wrapper um evaluateExercise (§28),
-// keine neue Persistenz. Übungsauswahl (Developer-Entscheidung laut Umsetzungsplan): die bis zu 3
-// zuletzt trainierten Übungen mit vorhandener Historie, sonst hat "nächste Laststeigerung" noch
-// keine Datenbasis.
-// ponytail: rechnet ohne Deload-Ausschluss (anders als TrainingView.vue), da diese Übersichtskarte
-// nur zur Motivation dient, nicht die tatsächliche Lastempfehlung steuert - Upgrade bei Bedarf:
-// gleiche recoveryLogs/sessions-Filterung wie in TrainingView.vue übernehmen.
-async function loadGoals() {
-  const setLogs = trainingLog.setLogs;
-  const dayType = getDayType(new Date()) ?? "A";
-
-  const logsByExercise = new Map();
-  for (const log of setLogs) {
-    if (!logsByExercise.has(log.exercise_id)) logsByExercise.set(log.exercise_id, []);
-    logsByExercise.get(log.exercise_id).push(log);
-  }
-
-  goalExercises.value = [...logsByExercise.entries()]
-    .map(([exerciseId, logs]) => ({
-      exercise: EXERCISES.find((e) => e.id === exerciseId),
-      logs,
-      lastTimestamp: logs.reduce((max, l) => (l.timestamp > max ? l.timestamp : max), ""),
-    }))
-    .filter((entry) => entry.exercise)
-    .sort((a, b) => b.lastTimestamp.localeCompare(a.lastTimestamp))
-    .slice(0, 3)
-    .map(({ exercise, logs }) => {
-      const target = getTargetForExercise(exercise, dayType);
-      const rules = { lowerReps: target.repRange[0], upperReps: target.repRange[1], targetRir: target.rirRange[0] };
-      const evaluation = evaluateExercise(groupSetLogsIntoExposures(logs), rules);
-      return { id: exercise.id, percent: progressionPercent(evaluation) };
-    });
-}
-
-function goalStatusKey(goal) {
-  if (goal.percent === 100) return "more.goals.statusReady";
-  if (goal.percent === 50) return "more.goals.statusPending";
-  return "more.goals.statusTraining";
-}
-
-async function save() {
-  const record = { ...form };
-  await trainingLog.saveBodyMeasurement(record);
-  measurements.value = trainingLog.bodyMeasurements;
-  saved.value = true;
-}
+// Nur Lesen (settingsStore.load/trainingLog.load/gamificationStore.load) - keine Schreibzugriffe beim
+// Mounten (§4.5 "keine Writes beim Mounten"). equipmentStore/profileStore werden erst beim JSON-Export
+// bei Bedarf geladen.
+onMounted(async () => {
+  await settingsStore.load();
+  await trainingLog.load();
+  await gamificationStore.load();
+});
 
 function setLocale(newLocale) {
   locale.value = newLocale;
@@ -123,21 +74,16 @@ function setLocale(newLocale) {
 }
 
 function changeTheme(newTheme) {
+  if (!newTheme) return;
   theme.value = newTheme;
   setTheme(newTheme);
 }
 
-async function toggleNotifications(event) {
-  const enabled = event.target.checked;
-
+async function toggleNotifications(enabled) {
   if (enabled && notificationPermission.value !== "granted") {
     notificationPermission.value = await Notification.requestPermission();
-    if (notificationPermission.value !== "granted") {
-      event.target.checked = false;
-      return;
-    }
+    if (notificationPermission.value !== "granted") return;
   }
-
   await settingsStore.save({ ...settingsStore.data, notificationsEnabled: enabled });
 }
 
@@ -160,7 +106,7 @@ async function exportAs(format) {
   } else if (format === "md") {
     downloadFile("microstrength-export.md", exportSetLogsToMarkdown(setLogs), "text/markdown");
   } else {
-    await equipmentStore.load();
+    await Promise.all([equipmentStore.load(), profileStore.load()]);
     const bundle = {
       profile: profileStore.data,
       equipment: equipmentStore.data,
@@ -176,237 +122,142 @@ async function exportAs(format) {
 </script>
 
 <template>
-  <h1>{{ $t("nav.more") }}</h1>
+  <div class="flex flex-col gap-5">
+    <PageHeader :title="$t('nav.more')" />
 
-  <section class="level-section" :class="CARD_SECTION">
-    <h2 class="section-title">
-      <Trophy class="section-title__icon" aria-hidden="true" />
-      {{ $t("gamification.levelTitle") }}
-    </h2>
-    <LevelBadge
-      :level="levelInfo.level"
-      :xp-into-level="levelInfo.xpIntoLevel"
-      :xp-for-next-level="levelInfo.xpForNextLevel"
-    />
-    <p class="metric-value">{{ $t("gamification.levelSummary", { level: levelInfo.level, xp: totalXp }) }}</p>
-  </section>
+    <Card>
+      <router-link to="/progress/you" class="flex items-center gap-3 p-4 text-foreground no-underline">
+        <LevelBadge
+          :level="levelInfo.level"
+          :xp-into-level="levelInfo.xpIntoLevel"
+          :xp-for-next-level="levelInfo.xpForNextLevel"
+          :size="40"
+          :show-track="false"
+          class="shrink-0"
+        />
+        <div class="flex min-w-0 flex-1 flex-col gap-1.5">
+          <span class="text-base font-medium">
+            {{ $t("gamification.levelSummary", { level: levelInfo.level, xp: totalXp }) }}
+          </span>
+          <Progress :model-value="levelProgressPercent" class="h-1.5" :aria-label="$t('gamification.levelTitle')" />
+        </div>
+      </router-link>
+    </Card>
 
-  <section v-if="goalExercises.length > 0" class="goals-section" :class="CARD_SECTION">
-    <h2 class="section-title">
-      <Target class="section-title__icon" aria-hidden="true" />
-      {{ $t("more.goals.title") }}
-    </h2>
-    <div v-for="goal in goalExercises" :key="goal.id" class="goal-card">
-      <p class="goal-card__name">{{ $t(`exercises.${goal.id}.name`) }}</p>
-      <div
-        class="goal-card__track"
-        role="progressbar"
-        :aria-valuenow="goal.percent"
-        aria-valuemin="0"
-        aria-valuemax="100"
-      >
-        <div class="goal-card__fill" :style="{ width: `${goal.percent}%` }" />
-      </div>
-      <p class="goal-card__label">{{ $t(goalStatusKey(goal)) }}</p>
-    </div>
-  </section>
+    <Card>
+      <CardContent class="flex flex-col gap-1 p-4">
+        <SectionHeader :title="$t('more.sections.training')" />
+        <SettingsRow :icon="CalendarDays" :label="$t('more.training.schedule')" to="/more/schedule" />
+        <Separator />
+        <SettingsRow :icon="Dumbbell" :label="$t('more.training.equipment')" to="/more/equipment" />
+        <Separator />
+        <SettingsRow :icon="Activity" :label="$t('benchmark.start')" :value="lastBenchmarkLabel" to="/assessment/benchmark" />
+      </CardContent>
+    </Card>
 
-  <section :class="CARD_SECTION">
-    <h2 class="section-title">
-      <ChartNoAxesColumn class="section-title__icon" aria-hidden="true" />
-      {{ $t("more.bodyData.title") }}
-    </h2>
-    <form class="form" @submit.prevent="save">
-      <label>
-        {{ $t("more.bodyData.date") }}
-        <Input v-model="form.date" name="body_date" type="date" required />
-      </label>
-      <label>
-        {{ $t("more.bodyData.bodyMass") }}
-        <Input v-model.number="form.body_mass_kg" name="body_mass_kg" type="number" step="0.1" min="20" required />
-      </label>
-      <label>
-        {{ $t("more.bodyData.bodyFat") }}
-        <Input v-model.number="form.body_fat_percent" name="body_fat_percent" type="number" step="0.1" min="0" max="80" />
-      </label>
-      <label>
-        {{ $t("more.bodyData.water") }}
-        <Input v-model.number="form.water_percent" name="water_percent" type="number" step="0.1" min="0" max="80" />
-      </label>
-      <label>
-        {{ $t("more.bodyData.waist") }}
-        <Input v-model.number="form.waist_cm" name="waist_cm" type="number" step="0.5" min="0" />
-      </label>
-      <label>
-        {{ $t("more.bodyData.chest") }}
-        <Input v-model.number="form.chest_cm" name="chest_cm" type="number" step="0.5" min="0" />
-      </label>
-      <label>
-        {{ $t("more.bodyData.upperArm") }}
-        <Input v-model.number="form.upper_arm_cm" name="upper_arm_cm" type="number" step="0.5" min="0" />
-      </label>
-      <label>
-        {{ $t("more.bodyData.thigh") }}
-        <Input v-model.number="form.thigh_cm" name="thigh_cm" type="number" step="0.5" min="0" />
-      </label>
+    <Card>
+      <CardContent class="flex flex-col gap-3 p-4">
+        <SectionHeader :title="$t('more.sections.app')" />
 
-      <p v-if="currentBmi">{{ $t("more.bodyData.currentBmi", { value: currentBmi }) }}</p>
+        <SettingsRow :icon="Globe" :label="$t('more.settings.language')">
+          <Select :model-value="locale" @update:model-value="setLocale">
+            <SelectTrigger class="h-9 w-32" :aria-label="$t('more.settings.language')"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="de">Deutsch</SelectItem>
+              <SelectItem value="en">English</SelectItem>
+            </SelectContent>
+          </Select>
+        </SettingsRow>
+        <Separator />
 
-      <Button type="submit">{{ $t("more.bodyData.save") }}</Button>
-      <p v-if="saved" class="saved">{{ $t("more.bodyData.saved") }}</p>
-    </form>
+        <div class="flex flex-col gap-2 py-2">
+          <span class="flex items-center gap-3 text-base">
+            <SunMoon class="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden="true" />
+            {{ $t("more.settings.theme") }}
+          </span>
+          <ToggleGroup
+            type="single"
+            variant="chip"
+            class="grid grid-cols-3 gap-2"
+            :model-value="theme"
+            :aria-label="$t('more.settings.theme')"
+            @update:model-value="changeTheme"
+          >
+            <ToggleGroupItem value="system" class="flex items-center justify-center gap-1.5">
+              <Monitor class="h-4 w-4" aria-hidden="true" />
+              {{ $t("more.settings.themeSystem") }}
+            </ToggleGroupItem>
+            <ToggleGroupItem value="light" class="flex items-center justify-center gap-1.5">
+              <Sun class="h-4 w-4" aria-hidden="true" />
+              {{ $t("more.settings.themeLight") }}
+            </ToggleGroupItem>
+            <ToggleGroupItem value="dark" class="flex items-center justify-center gap-1.5">
+              <Moon class="h-4 w-4" aria-hidden="true" />
+              {{ $t("more.settings.themeDark") }}
+            </ToggleGroupItem>
+          </ToggleGroup>
+        </div>
+        <Separator />
 
-    <template v-if="recentMeasurements.length > 0">
-      <h3>{{ $t("more.bodyData.recentTitle") }}</h3>
-      <ul>
-        <li v-for="m in recentMeasurements" :key="m.date">
-          {{ m.date }}: {{ m.body_mass_kg }} kg
-        </li>
-      </ul>
-    </template>
-  </section>
+        <template v-if="notificationPermission !== 'unsupported'">
+          <SettingsRow :icon="Bell" :label="$t('more.settings.notifications')">
+            <Switch
+              :model-value="settingsStore.data?.notificationsEnabled === true"
+              :aria-label="$t('more.settings.notifications')"
+              @update:model-value="toggleNotifications"
+            />
+          </SettingsRow>
+          <Alert v-if="notificationPermission === 'denied'" variant="warning">
+            <template #icon><TriangleAlert /></template>
+            <AlertDescription>{{ $t("more.settings.notificationsDenied") }}</AlertDescription>
+          </Alert>
+        </template>
+        <p v-else class="text-sm text-muted-foreground">{{ $t("more.settings.notificationsUnsupported") }}</p>
+      </CardContent>
+    </Card>
 
-  <section :class="CARD_SECTION">
-    <h2 class="section-title">
-      <Settings class="section-title__icon" aria-hidden="true" />
-      {{ $t("more.settings.title") }}
-    </h2>
-    <label class="inline">
-      {{ $t("more.settings.language") }}
-      <Select :model-value="locale" name="locale" @update:model-value="setLocale">
-        <SelectTrigger><SelectValue /></SelectTrigger>
-        <SelectContent>
-          <SelectItem value="de">Deutsch</SelectItem>
-          <SelectItem value="en">English</SelectItem>
-        </SelectContent>
-      </Select>
-    </label>
+    <Card>
+      <CardContent class="flex flex-col gap-1 p-4">
+        <SectionHeader :title="$t('more.sections.data')" />
+        <SettingsRow :icon="Download" :label="$t('more.export.title')" :chevron="true" @click="exportOpen = true" />
+        <Separator />
+        <SettingsRow :icon="ShieldCheck" :label="$t('privacy.title')" :chevron="true" @click="privacyOpen = true" />
+      </CardContent>
+    </Card>
 
-    <label class="inline">
-      {{ $t("more.settings.theme") }}
-      <Select :model-value="theme" name="theme" @update:model-value="changeTheme">
-        <SelectTrigger><SelectValue /></SelectTrigger>
-        <SelectContent>
-          <SelectItem value="system">{{ $t("more.settings.themeSystem") }}</SelectItem>
-          <SelectItem value="light">{{ $t("more.settings.themeLight") }}</SelectItem>
-          <SelectItem value="dark">{{ $t("more.settings.themeDark") }}</SelectItem>
-        </SelectContent>
-      </Select>
-    </label>
+    <p class="pb-2 text-center text-xs text-muted-foreground">{{ $t("more.footer.version", { version: APP_VERSION }) }}</p>
 
-    <label v-if="notificationPermission !== 'unsupported'" class="inline">
-      <input
-        type="checkbox"
-        name="notifications_enabled"
-        :checked="settingsStore.data?.notificationsEnabled === true"
-        @change="toggleNotifications"
-      />
-      {{ $t("more.settings.notifications") }}
-    </label>
-    <p v-else class="hint">{{ $t("more.settings.notificationsUnsupported") }}</p>
-    <p v-if="notificationPermission === 'denied'" class="hint">
-      {{ $t("more.settings.notificationsDenied") }}
-    </p>
-  </section>
+    <Sheet :open="exportOpen" @update:open="exportOpen = $event">
+      <SheetContent side="bottom">
+        <SheetHeader class="text-left">
+          <SheetTitle>{{ $t("more.export.title") }}</SheetTitle>
+          <SheetDescription class="sr-only">{{ $t("more.export.title") }}</SheetDescription>
+        </SheetHeader>
+        <div class="flex flex-col gap-4">
+          <div class="flex flex-col gap-1">
+            <Button type="button" variant="outline" class="w-full" @click="exportAs('csv')">{{ $t("more.export.csv") }}</Button>
+            <p class="text-xs text-muted-foreground">{{ $t("more.export.csvHint") }}</p>
+          </div>
+          <div class="flex flex-col gap-1">
+            <Button type="button" variant="outline" class="w-full" @click="exportAs('md')">{{ $t("more.export.markdown") }}</Button>
+            <p class="text-xs text-muted-foreground">{{ $t("more.export.markdownHint") }}</p>
+          </div>
+          <div class="flex flex-col gap-1">
+            <Button type="button" variant="outline" class="w-full" @click="exportAs('json')">{{ $t("more.export.json") }}</Button>
+            <p class="text-xs text-muted-foreground">{{ $t("more.export.jsonHint") }}</p>
+          </div>
+        </div>
+      </SheetContent>
+    </Sheet>
 
-  <section :class="CARD_SECTION">
-    <h2 class="section-title">
-      <Download class="section-title__icon" aria-hidden="true" />
-      {{ $t("more.export.title") }}
-    </h2>
-    <div class="export-buttons">
-      <Button type="button" @click="exportAs('csv')">{{ $t("more.export.csv") }}</Button>
-      <Button type="button" @click="exportAs('md')">{{ $t("more.export.markdown") }}</Button>
-      <Button type="button" @click="exportAs('json')">{{ $t("more.export.json") }}</Button>
-    </div>
-  </section>
+    <Sheet :open="privacyOpen" @update:open="privacyOpen = $event">
+      <SheetContent side="bottom">
+        <SheetHeader class="text-left">
+          <SheetTitle>{{ $t("privacy.title") }}</SheetTitle>
+          <SheetDescription class="sr-only">{{ $t("privacy.title") }}</SheetDescription>
+        </SheetHeader>
+        <p class="text-sm text-muted-foreground">{{ $t("privacy.text") }}</p>
+      </SheetContent>
+    </Sheet>
+  </div>
 </template>
-
-<style scoped>
-section {
-  margin-bottom: var(--space-6);
-}
-
-.level-section {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--space-2);
-  text-align: center;
-}
-
-.goals-section {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-}
-
-.goal-card {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-}
-
-.goal-card__name {
-  margin: 0;
-  font-weight: var(--font-weight-medium);
-}
-
-.goal-card__track {
-  width: 100%;
-  height: 8px;
-  border-radius: var(--radius-pill);
-  background: var(--color-border);
-  overflow: hidden;
-}
-
-.goal-card__fill {
-  height: 100%;
-  border-radius: var(--radius-pill);
-  background: var(--color-accent-vivid);
-}
-
-.goal-card__label {
-  margin: 0;
-  font-size: 0.85rem;
-  color: var(--color-text-muted);
-}
-
-.inline {
-  flex-direction: row !important;
-  align-items: center;
-  gap: var(--space-2) !important;
-  margin-bottom: var(--space-3);
-}
-
-.hint {
-  font-size: 0.85rem;
-  color: var(--color-text-muted);
-}
-
-.export-buttons {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  max-width: 320px;
-}
-
-.form {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  max-width: 320px;
-}
-
-label {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  font-size: 0.9rem;
-  color: var(--color-text-muted);
-}
-
-.saved {
-  color: var(--color-success);
-}
-</style>

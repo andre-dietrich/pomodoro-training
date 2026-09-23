@@ -2,19 +2,29 @@
 // Mockup-Brief 2026-08-28, "Batch 3: Umsetzungsplan" Punkt 4: Hexagon-Level-Badge (Seite 10 Profil)
 // per reinem CSS clip-path, kein SVG-Import. Levelzahl in --color-accent-Füllung/-Kontrastfarbe,
 // XP-Fortschrittsbalken darunter (--color-accent-vivid auf --color-border-Track, --radius-pill).
-defineProps({
+// Task 27: `size` (px, Standard 64 - unverändert für bestehende Aufrufer) + `showTrack` (Standard
+// true) hinzugefügt, damit MoreView (§4.5) das Badge kompakt (40 px, ohne eigenen Balken) als reines
+// Icon links in der Level-Zeile nutzen kann - die Zeile zeigt den Fortschritt stattdessen über die
+// eine kanonische `ui/progress`-Instanz (§3.4) daneben an.
+const props = defineProps({
   level: { type: Number, required: true },
   xpIntoLevel: { type: Number, required: true },
   xpForNextLevel: { type: Number, required: true },
+  size: { type: Number, default: 64 },
+  showTrack: { type: Boolean, default: true },
 });
 </script>
 
 <template>
   <div class="level-badge">
-    <div class="level-badge__hexagon">
+    <div
+      class="level-badge__hexagon"
+      :style="{ width: `${size}px`, height: `${size}px`, fontSize: `${size * 0.34}px` }"
+    >
       <span class="level-badge__number">{{ level }}</span>
     </div>
     <div
+      v-if="showTrack"
       class="level-badge__progress-track"
       role="progressbar"
       :aria-valuenow="xpIntoLevel"
@@ -38,8 +48,6 @@ defineProps({
 }
 
 .level-badge__hexagon {
-  width: 64px;
-  height: 64px;
   display: flex;
   align-items: center;
   justify-content: center;

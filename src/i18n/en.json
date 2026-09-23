@@ -3,7 +3,6 @@
     "today": "Today",
     "training": "Training",
     "exercises": "Exercises",
-    "calendar": "Calendar",
     "progress": "Progress",
     "more": "More"
   },
@@ -210,36 +209,6 @@
       "cancel": "Keep training"
     }
   },
-  "calendar": {
-    "placeholder": "Your weekly overview appears here.",
-    "crossDayNotSupported": "Blocks can currently only be moved within the same day.",
-    "adherenceTitle": "Adherence (last 4 weeks)",
-    "weekType": {
-      "title": "Week type",
-      "restDay": "Rest day"
-    },
-    "hardSets": {
-      "title": "Weekly hard sets",
-      "noTargetNote": "* no README target defined (vertical push/calf)",
-      "patterns": {
-        "horizontal_push": "H-Push",
-        "vertical_pull": "V-Pull",
-        "horizontal_pull": "H-Pull",
-        "knee_dominant": "Knee",
-        "hip_hinge": "Hip",
-        "vertical_push": "V-Push",
-        "shoulder_accessory": "Shoulder",
-        "core": "Core",
-        "calf": "Calf"
-      }
-    },
-    "dayModal": {
-      "restDay": "Rest day / active recovery — no blocks planned.",
-      "timeLabel": "Time",
-      "save": "Save",
-      "cancel": "Cancel"
-    }
-  },
   "progress": {
     "placeholder": "Your progress trends appear here.",
     "notEnoughData": "Not enough data yet.",
@@ -329,24 +298,18 @@
     }
   },
   "more": {
-    "placeholder": "Profile, equipment, body data and settings.",
-    "bodyData": {
-      "title": "Body Data",
-      "date": "Date",
-      "bodyMass": "Body weight (kg)",
-      "bodyFat": "Body fat (%, optional)",
-      "water": "Body water (%, optional)",
-      "waist": "Waist (cm, optional)",
-      "chest": "Chest (cm, optional)",
-      "upperArm": "Upper arm (cm, optional)",
-      "thigh": "Thigh (cm, optional)",
-      "save": "Save",
-      "saved": "Saved.",
-      "currentBmi": "Current BMI: {value}",
-      "recentTitle": "Recent entries"
+    "sections": {
+      "training": "Training",
+      "app": "App",
+      "data": "Data"
+    },
+    "training": {
+      "schedule": "Schedule",
+      "equipment": "Equipment",
+      "lastBenchmark": "Last: {date}",
+      "noBenchmark": "None yet"
     },
     "settings": {
-      "title": "Settings",
       "language": "Language",
       "theme": "Appearance",
       "themeSystem": "System",
@@ -359,15 +322,32 @@
     "export": {
       "title": "Export",
       "csv": "Export CSV",
+      "csvHint": "Training sets as a table for Excel, Numbers or Google Sheets.",
       "markdown": "Export Markdown",
-      "json": "Export JSON backup"
+      "markdownHint": "Training sets as a readable text file.",
+      "json": "Export JSON backup",
+      "jsonHint": "A full backup of all your data for restoring later."
     },
-    "goals": {
-      "title": "Goals",
-      "statusTraining": "Keep training",
-      "statusPending": "1 of 2 confirmations",
-      "statusReady": "Ready to increase load!"
+    "footer": {
+      "version": "MicroStrength {version}"
     }
+  },
+  "schedule": {
+    "title": "Schedule",
+    "dayType": {
+      "A": "Strength day",
+      "B": "Volume day",
+      "rest": "Rest day"
+    },
+    "units": "{n} session | {n} sessions",
+    "rhythmNote": "The weekly rhythm (Mon/Wed/Fri strength, Tue/Thu volume) is fixed in this version."
+  },
+  "equipment": {
+    "title": "Equipment"
+  },
+  "privacy": {
+    "title": "Privacy",
+    "text": "Your health and training data stays entirely on this device - there is no cloud sync and no server. Only what training and progress need is collected. Use \"Export\" any time to download a full copy of your data; clearing the app's data in your browser removes it permanently."
   },
   "common": {
     "loading": "Loading…",

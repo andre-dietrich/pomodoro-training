@@ -3,7 +3,6 @@
     "today": "Heute",
     "training": "Training",
     "exercises": "Übungen",
-    "calendar": "Kalender",
     "progress": "Fortschritt",
     "more": "Mehr"
   },
@@ -210,36 +209,6 @@
       "cancel": "Weiter trainieren"
     }
   },
-  "calendar": {
-    "placeholder": "Deine Wochenübersicht erscheint hier.",
-    "crossDayNotSupported": "Blöcke können aktuell nur innerhalb desselben Tages verschoben werden.",
-    "adherenceTitle": "Adherence (letzte 4 Wochen)",
-    "weekType": {
-      "title": "Wochentyp",
-      "restDay": "Ruhetag"
-    },
-    "hardSets": {
-      "title": "Wöchentliche Hard Sets",
-      "noTargetNote": "* kein README-Zielwert hinterlegt (vertikales Drücken/Wade)",
-      "patterns": {
-        "horizontal_push": "H-Push",
-        "vertical_pull": "V-Zug",
-        "horizontal_pull": "H-Zug",
-        "knee_dominant": "Knie",
-        "hip_hinge": "Hüfte",
-        "vertical_push": "V-Push",
-        "shoulder_accessory": "Schulter",
-        "core": "Rumpf",
-        "calf": "Wade"
-      }
-    },
-    "dayModal": {
-      "restDay": "Trainingsfrei / aktive Erholung — keine geplanten Blöcke.",
-      "timeLabel": "Uhrzeit",
-      "save": "Speichern",
-      "cancel": "Abbrechen"
-    }
-  },
   "progress": {
     "placeholder": "Deine Fortschritts-Trends erscheinen hier.",
     "notEnoughData": "Noch nicht genug Daten.",
@@ -329,24 +298,18 @@
     }
   },
   "more": {
-    "placeholder": "Profil, Ausrüstung, Körperdaten und Einstellungen.",
-    "bodyData": {
-      "title": "Körperdaten",
-      "date": "Datum",
-      "bodyMass": "Körpergewicht (kg)",
-      "bodyFat": "Körperfett (%, optional)",
-      "water": "Körperwasser (%, optional)",
-      "waist": "Bauchumfang (cm, optional)",
-      "chest": "Brustumfang (cm, optional)",
-      "upperArm": "Oberarmumfang (cm, optional)",
-      "thigh": "Oberschenkelumfang (cm, optional)",
-      "save": "Speichern",
-      "saved": "Gespeichert.",
-      "currentBmi": "Aktueller BMI: {value}",
-      "recentTitle": "Letzte Einträge"
+    "sections": {
+      "training": "Training",
+      "app": "App",
+      "data": "Daten"
+    },
+    "training": {
+      "schedule": "Zeitplan",
+      "equipment": "Ausrüstung",
+      "lastBenchmark": "Zuletzt: {date}",
+      "noBenchmark": "Noch keiner"
     },
     "settings": {
-      "title": "Einstellungen",
       "language": "Sprache",
       "theme": "Erscheinungsbild",
       "themeSystem": "System",
@@ -357,17 +320,34 @@
       "notificationsDenied": "Benachrichtigungen wurden blockiert. Bitte in den Browser-Einstellungen erlauben."
     },
     "export": {
-      "title": "Export",
+      "title": "Exportieren",
       "csv": "CSV exportieren",
+      "csvHint": "Trainingssätze als Tabelle für Excel, Numbers oder Google Sheets.",
       "markdown": "Markdown exportieren",
-      "json": "JSON-Backup exportieren"
+      "markdownHint": "Trainingssätze als lesbare Textdatei.",
+      "json": "JSON-Backup exportieren",
+      "jsonHint": "Vollständige Sicherung aller Daten zum Wiederherstellen."
     },
-    "goals": {
-      "title": "Ziele",
-      "statusTraining": "Trainiere weiter",
-      "statusPending": "1 von 2 Bestätigungen",
-      "statusReady": "Bereit für Laststeigerung!"
+    "footer": {
+      "version": "MicroStrength {version}"
     }
+  },
+  "schedule": {
+    "title": "Zeitplan",
+    "dayType": {
+      "A": "Krafttag",
+      "B": "Volumentag",
+      "rest": "Ruhetag"
+    },
+    "units": "{n} Einheit | {n} Einheiten",
+    "rhythmNote": "Der Wochenrhythmus (Mo/Mi/Fr Krafttag, Di/Do Volumentag) ist in dieser Version fest eingestellt."
+  },
+  "equipment": {
+    "title": "Ausrüstung"
+  },
+  "privacy": {
+    "title": "Datenschutz",
+    "text": "Deine Gesundheits- und Trainingsdaten bleiben ausschließlich lokal auf diesem Gerät gespeichert - es gibt keine Cloud-Synchronisierung und keinen Server. Erfasst wird nur, was für Training und Fortschritt nötig ist. Über \"Exportieren\" kannst du jederzeit eine vollständige Kopie deiner Daten herunterladen; das Löschen der App-Daten im Browser entfernt sie unwiderruflich."
   },
   "common": {
     "loading": "Lädt …",
