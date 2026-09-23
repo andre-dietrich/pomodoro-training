@@ -50,7 +50,7 @@ const route = useRoute();
   gap: 2px;
   text-decoration: none;
   color: var(--color-text-muted);
-  font-size: 0.75rem;
+  font-size: var(--font-size-xs);
 }
 
 .bottom-nav__icon {

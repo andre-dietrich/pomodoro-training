@@ -79,7 +79,7 @@ const today = computed(() =>
   color: var(--color-text-muted);
   text-decoration: none;
   border-left: 3px solid transparent;
-  font-size: 0.95rem;
+  font-size: var(--font-size-sm);
 }
 
 .sidebar-nav__item:hover {
