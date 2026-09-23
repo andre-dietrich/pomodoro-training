@@ -8,16 +8,10 @@ import { usePlanStore } from "../stores/plan.js";
 import { useTrainingLogStore } from "../stores/trainingLog.js";
 import { useAthleteStore } from "../stores/athlete.js";
 import { useGamificationStore } from "../stores/gamification.js";
-import { getDayType, getTargetForExercise, BASE_SETS_PER_BLOCK } from "../domain/planGenerator.js";
-import { prescribeSession } from "../domain/athlete/prescribeSession.js";
-import { getRecommendedLoad, groupSetLogsIntoExposures, resolveStartingLoadKg } from "../domain/loadRecommendation.js";
-import { getWarmupPlan } from "../domain/warmup.js";
-import { toLocalDateString } from "../domain/date.js";
-import { evaluateExercise, isValidSet, chooseNextDifficultyVariation, resolveCurrentVariation } from "../domain/progression.js";
+import { BASE_SETS_PER_BLOCK } from "../domain/planGenerator.js";
+import { getRecommendedLoad, groupSetLogsIntoExposures } from "../domain/loadRecommendation.js";
+import { evaluateExercise, isValidSet } from "../domain/progression.js";
 import {
-  isDeloadActiveForExercise,
-  getDeloadReasonForExercise,
-  excludeDeloadSessions,
   getE1RMTrendPoints,
   getExerciseTrendSlopePerWeek,
   getPersonalRecords,
@@ -139,7 +133,6 @@ let targetRules = null;
 let recommendedLoad = null;
 let existingSetLogs = [];
 let nonDeloadSetLogs = [];
-let allSetLogs = [];
 let deloadActive = false;
 // Task 3: session is started lazily on the first saved set (not upfront in onMounted), so a set
 // is never lost if the app closes before any set is recorded. `newLogs` collects the store's
@@ -239,185 +232,38 @@ onMounted(async () => {
       return;
     }
 
-    dayType = getDayType(new Date()) ?? "A";
+    // Final-Review I2: Variante, Deload, Basis-Bewertungsregeln, Lastempfehlung, Status und
+    // Vorgabe kommen aus demselben Resolver wie die "Nächste Einheit"-Karte auf Heute.
+    const plan = await planStore.resolveSessionPlan(exercise.value.id, { now: new Date() });
+    dayType = plan.dayType;
+    deloadActive = plan.deloadActive;
+    deloadReason.value = plan.deloadReason;
+    // §105 Punkt 4: die reinen Basis-Bewertungsregeln - dieselbe Referenz für SetLogger-Warnungen,
+    // Lastempfehlung und finish()'s Progressionsauswertung.
+    targetRules = plan.evaluationRules;
+    hasAddedWeightEquipment = plan.hasAddedWeightEquipment;
+    currentVariation.value = plan.variation;
+    maxDifficultyReached.value = plan.maxDifficultyReached;
 
-    await trainingLog.load();
-    allSetLogs = trainingLog.setLogs;
-    const exerciseSetLogs = allSetLogs.filter((log) => log.exercise_id === exercise.value.id);
-
-    // §55: an active deload for this exercise reduces working sets and fixes RIR to ~4. It's sticky
-    // (persisted via TrainingSession.day_type "deload") for DELOAD_PARAMETERS.durationWeeks once
-    // triggered, so a session mid-window doesn't re-derive it from the raw trend every time.
-    // Deload detection stays exercise-wide (all variations) - §55 fatigue/pain trend isn't tied to
-    // a specific ladder rung.
-    const recoveryLogs = trainingLog.recoveryLogs;
-    const sessions = trainingLog.sessions;
-    deloadActive = isDeloadActiveForExercise({
-      setLogs: exerciseSetLogs,
-      exerciseId: exercise.value.id,
-      recoveryLogs,
-      sessions,
-      now: new Date(),
-    });
-    deloadReason.value = getDeloadReasonForExercise({
-      setLogs: exerciseSetLogs,
-      exerciseId: exercise.value.id,
-      recoveryLogs,
-      sessions,
-    });
-    // §105 Punkt 4: die reinen Basis-Bewertungsregeln (nicht die evtl. rampen-/tagesform-angepasste
-    // Anzeige-Vorgabe `target`, die erst weiter unten nach prescribeSession() feststeht) - dieselbe
-    // Referenz für die bodyweight-ladder-Progressionsprüfung hier, die Lastempfehlung, die letzte-
-    // Exposition-Auswertung, die Punkteberechnung (onSetSaved) und finish()'s Progressionsauswertung.
-    const base = getTargetForExercise(exercise.value, dayType, deloadActive);
-    targetRules = { lowerReps: base.repRange[0], upperReps: base.repRange[1], targetRir: base.rirRange[0] };
-
-    // §7: "Zusatzgewicht" (Weste/Rucksack) available - same equipment[key]?.available === true
-    // pattern as exerciseFilter.js#getAvailableExercises.
-    hasAddedWeightEquipment =
-      equipmentStore.data?.weighted_vest?.available === true || equipmentStore.data?.backpack_loading?.available === true;
-
-    currentVariation.value = resolveCurrentVariation(exercise.value, exerciseSetLogs);
-    maxDifficultyReached.value = false;
-
-    // §63/§78: the difficulty-ladder fallback only applies when no added-weight equipment is
-    // available - otherwise progression runs through getRecommendedLoad()/added_load_kg below like
-    // any other "load" exercise, and the variation stays fixed.
-    if (exercise.value.progression_type === "bodyweight_ladder" && !hasAddedWeightEquipment) {
-      const nonDeloadForVariation = excludeDeloadSessions(
-        exerciseSetLogs.filter((log) => log.variation_id === currentVariation.value.id),
-        sessions,
-      );
-      const variationEvaluation = evaluateExercise(groupSetLogsIntoExposures(nonDeloadForVariation), targetRules);
-      if (variationEvaluation.status === "READY_TO_PROGRESS") {
-        const next = chooseNextDifficultyVariation(exercise.value, currentVariation.value.id);
-        if (next) {
-          // §31: a variant switch starts a fresh measurement series - the variation-scoped filters
-          // below naturally see zero prior logs for the new variation.id.
-          currentVariation.value = next;
-        } else {
-          maxDifficultyReached.value = true;
-        }
-      }
-    }
-
-    // §31: everything below is scoped to currentVariation.id, so a freshly switched ladder variant
-    // naturally starts with no history (firstExposure/previousSet/trendPoints all reset).
-    existingSetLogs = exerciseSetLogs.filter((log) => log.variation_id === currentVariation.value.id);
+    // §31: alles Weitere ist auf currentVariation.id bezogen - eine frisch gewechselte Sprosse
+    // startet ohne Historie (firstExposure/previousSet/trendPoints).
+    existingSetLogs = plan.variationSetLogs;
+    nonDeloadSetLogs = plan.nonDeloadSetLogs;
     firstExposure.value = existingSetLogs.length === 0;
-    const lastLog = [...existingSetLogs].sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp))[0];
+    const lastLog = plan.lastPerformance;
     previousSet.value = lastLog ? { load: lastLog.load_each_kg, reps: lastLog.reps, rir: lastLog.rir } : null;
     trendPoints.value = getE1RMTrendPoints(existingSetLogs, exercise.value.id);
-    // §17: no bodyweight-% formula, no forced mini-calibration UI — resolveStartingLoadKg's
-    // equipment-minimum fallback plus the existing rampup/SetLogger flow already gives an
-    // interactive probe-set adjustment.
-    isEstimatedLoad.value = lastLog?.load_each_kg == null && exercise.value.progression_type === "load";
-    const currentLoadKg = resolveStartingLoadKg(
-      lastLog?.load_each_kg,
-      exercise.value.progression_type,
-      equipmentStore.data?.dumbbells,
-    );
+    isEstimatedLoad.value = plan.isEstimatedLoad;
+    recommendedLoad = plan.recommendedLoad;
 
-    // §55: deload sets must not count toward the following normal session's progression/reduction
-    // evaluation (their eased RIR-4 target would trivially "qualify").
-    nonDeloadSetLogs = excludeDeloadSessions(existingSetLogs, sessions);
-
-    // §105 Vorrang 1: Status der letzten Exposition dieser Übung, mit den Basisregeln (targetRules)
-    // ausgewertet - PAUSED_PAIN blockiert weiter unten jede Rampen-/Tagesform-Adaption.
-    const lastExposureStatus = evaluateExercise(groupSetLogsIntoExposures(nonDeloadSetLogs), targetRules).status;
-    // §105 Vorrang 1: die AKTUELLE Lastempfehlung (nicht die letzte Exposition) blockiert genauso,
-    // wenn sie gerade LOAD_REDUCTION_RECOMMENDED ist - siehe prescribeSession()-Aufruf unten.
-    let loadStatus = null;
-
-    if (showLoadField.value && exercise.value.progression_type === "load") {
-      const recommendation = getRecommendedLoad({
-        setLogs: nonDeloadSetLogs,
-        currentLoadKg,
-        movementPattern: exercise.value.movement_pattern,
-        targetRules,
-        equipment: equipmentStore.data?.dumbbells,
-      });
-      recommendedLoad = recommendation.loadKg;
-      loadStatus = recommendation.status;
-    } else if (showLoadField.value && exercise.value.progression_type === "bodyweight_ladder" && hasAddedWeightEquipment) {
-      // §32/§78: added-weight path - progresses added_load_kg via getRecommendedLoad like a normal
-      // "load" exercise instead of switching variation.
-      // ponytail: weighted_vest/backpack_loading have no min/max/increment_kg step config in the
-      // equipment schema (§7) - reuse the dumbbell step size as the closest available discretized
-      // load unit for added_load_kg. Revisit if vest/backpack ever get their own step config.
-      const recommendation = getRecommendedLoad({
-        setLogs: nonDeloadSetLogs,
-        currentLoadKg,
-        movementPattern: exercise.value.movement_pattern,
-        targetRules,
-        equipment: equipmentStore.data?.dumbbells,
-      });
-      recommendedLoad = recommendation.loadKg;
-      loadStatus = recommendation.status;
-    } else if (showLoadField.value) {
-      recommendedLoad = currentLoadKg;
-    }
-
-    // §103/§105: Rampe (§23) und Tagesform (§105) auf die Basis-Vorgabe angewendet - erst jetzt
-    // möglich, da loadStatus/lastExposureStatus (Vorrang 1, §56/§79) bereits bekannt sein müssen,
-    // bevor irgendeine Adaption angewendet werden darf. `target`/`setsPerBlock`/`restSeconds` sind ab
-    // hier die (evtl. angepasste) Anzeige-Vorgabe - `targetRules` (oben) bleibt für Bewertung/Punkte
-    // unverändert die Basisregel.
-    const prescription = prescribeSession({
-      athlete: athleteStore.profile,
-      exercise: exercise.value,
-      dayType,
-      deloadActive,
-      loadStatus,
-      lastExposureStatus,
-    });
+    // §103/§105: `target`/`setsPerBlock`/`restSeconds` sind die (evtl. angepasste) Anzeige-Vorgabe.
+    const prescription = plan.prescription;
     target.value = { repRange: prescription.display.repRange, rirRange: prescription.display.rirRange };
     setsPerBlock.value = prescription.display.sets;
     restSeconds.value = prescription.display.restSeconds;
     prescriptionReasons.value = prescription.reasons;
 
-    // §104: adaptive warm-up context, derived from today's set logs (all exercises, for the
-    // firstBlock/alreadyWarm signals) plus this exercise's own logs (for lastPainScore, "letzte
-    // Exposition dieser Übung").
-    const now = new Date();
-    const today = toLocalDateString(now);
-    const setsLoggedToday = allSetLogs.filter((log) => toLocalDateString(new Date(log.timestamp)) === today).length;
-    const byRecency = [...allSetLogs].sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
-    const lastLogAny = byRecency[0];
-    const minutesSinceLastSet = lastLogAny ? (now - new Date(lastLogAny.timestamp)) / 60000 : null;
-    const lastLogSamePattern = byRecency.find(
-      (log) => EXERCISES.find((e) => e.id === log.exercise_id)?.movement_pattern === exercise.value.movement_pattern,
-    );
-    const minutesSinceLastSetSamePattern = lastLogSamePattern
-      ? (now - new Date(lastLogSamePattern.timestamp)) / 60000
-      : null;
-    // §104 "Schmerz ... in der letzten Exposition dieser Übung" - an exposure is a whole
-    // session's sets (groupSetLogsIntoExposures), not a single set row: the newest exposure counts
-    // as "moderate"/"severe" if ANY of its sets was, not just its last logged set.
-    const exerciseExposures = groupSetLogsIntoExposures(exerciseSetLogs);
-    const lastExposure = exerciseExposures[exerciseExposures.length - 1];
-    let lastPainScore = null;
-    if (lastExposure) {
-      const painValues = lastExposure.sets.map((set) => set.pain);
-      if (painValues.includes("severe")) lastPainScore = "severe";
-      else if (painValues.includes("moderate")) lastPainScore = "moderate";
-      else lastPainScore = painValues[painValues.length - 1] ?? null;
-    }
-
-    const warmupPlan = getWarmupPlan({
-      exercise: exercise.value,
-      workingLoadKg: recommendedLoad,
-      equipment: equipmentStore.data?.dumbbells,
-      athlete: athleteStore.profile,
-      context: {
-        setsLoggedToday,
-        localHour: now.getHours(),
-        minutesSinceLastSet,
-        minutesSinceLastSetSamePattern,
-        lastPainScore,
-        deloadActive,
-      },
-    });
+    const warmupPlan = plan.warmup;
     rampUpSets.value = warmupPlan.steps;
     warmupTier.value = warmupPlan.tier;
     warmupReasons.value = warmupPlan.reasons;
@@ -588,7 +434,7 @@ async function finish() {
     toast({ title: t("training.done.newRecord"), description: newRecordText.value, variant: "success" });
   }
 
-  // §17 design proposal: same getRecommendedLoad call as onMounted, but seeded with this
+  // §17 design proposal: same getRecommendedLoad call as planStore.resolveSessionPlan, but seeded with this
   // session's own logs/load so the done screen can show the concrete next weight instead of
   // only a status message. bodyweight_ladder exercises without added-weight equipment progress via
   // the variation/rep ladder instead (§63/§78, see done-status text below), not kg, so no
@@ -769,6 +615,7 @@ const CONFETTI_PIECES = 10;
         :equipment="equipmentStore.data?.dumbbells ?? null"
         :target-reps="target.repRange"
         :target-rir="target.rirRange"
+        :evaluation-rules="targetRules"
         :previous-set="previousSet"
         :trend-points="trendPoints"
         :saving="saving"

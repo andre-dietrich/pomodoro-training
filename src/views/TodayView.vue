@@ -22,20 +22,14 @@ import { useProjectionsStore } from "../stores/projections.js";
 import { useScheduleStore } from "../stores/schedule.js";
 import { useExerciseAvailabilityStore } from "../stores/exerciseAvailability.js";
 import { EXERCISES } from "../data/exercises.js";
-import { getDayType, getTargetForExercise } from "../domain/planGenerator.js";
+import { getDayType } from "../domain/planGenerator.js";
 import { planForDate } from "../domain/calendar.js";
-import { prescribeSession } from "../domain/athlete/prescribeSession.js";
 import { isBenchmarkDue } from "../domain/benchmark.js";
-import { evaluateExercise, resolveCurrentVariation } from "../domain/progression.js";
 import {
-  isDeloadActiveForExercise,
-  getDeloadReasonForExercise,
-  excludeDeloadSessions,
   getCurrentStreakDays,
   isStreakPaused,
 } from "../domain/progress.js";
 import { getStreakMilestone } from "../domain/gamification.js";
-import { getRecommendedLoad, groupSetLogsIntoExposures, resolveStartingLoadKg } from "../domain/loadRecommendation.js";
 import { toLocalDateString, startOfWeek } from "../domain/date.js";
 import { getHeroImageUrl } from "../assets/exerciseImages.js";
 import { formatDate, formatKg } from "@/lib/format.js";
@@ -73,15 +67,14 @@ const now = new Date();
 const todayDateStr = toLocalDateString(now);
 
 const loading = ref(true);
-const lastPerformance = ref(null);
+// Final-Review I2: Ergebnis von planStore.resolveSessionPlan (derselbe Resolver wie TrainingView).
+const sessionPlan = ref(null);
+const lastPerformance = computed(() => sessionPlan.value?.lastPerformance ?? null);
 const benchmarkDue = ref(false);
-const deloadActive = ref(false);
-const deloadReason = ref(null); // "FATIGUE" | "JOINT_PAIN" | null
-const recommendedLoadKg = ref(null); // null: reine Körpergewichtsübung, keine Last (§81)
-// Fix round 1 (Task 12 Review): Status der letzten Exposition (§56/§79) und der aktuellen
-// Lastempfehlung (§30) - prescribeSession braucht beide für §105 Vorrang 1.
-const lastExposureStatus = ref(null);
-const loadStatus = ref(null);
+const deloadActive = computed(() => sessionPlan.value?.deloadActive ?? false);
+const deloadReason = computed(() => sessionPlan.value?.deloadReason ?? null); // "FATIGUE" | "JOINT_PAIN" | null
+// null: reine Körpergewichtsübung, keine Last (§81)
+const recommendedLoadKg = computed(() => sessionPlan.value?.recommendedLoad ?? null);
 const streakDays = ref(0);
 const streakPaused = ref(false);
 
@@ -242,20 +235,9 @@ const nextExercise = computed(() =>
   planStore.nextBlock ? EXERCISES.find((e) => e.id === planStore.nextBlock.exercise_id) : null,
 );
 
-// §103/§105: prescribeSession bündelt Rampe (§23) und Tagesform (§105) auf die reguläre
-// Plan-Vorgabe - Heute zeigt nur `display` und `reasons`.
-const prescription = computed(() =>
-  nextExercise.value
-    ? prescribeSession({
-        athlete: athleteStore.profile,
-        exercise: nextExercise.value,
-        dayType: planStore.dayType,
-        deloadActive: deloadActive.value,
-        loadStatus: loadStatus.value,
-        lastExposureStatus: lastExposureStatus.value,
-      })
-    : null,
-);
+// §103/§105: prescribeSession (im Resolver) bündelt Rampe (§23) und Tagesform (§105) auf die
+// reguläre Plan-Vorgabe - Heute zeigt nur `display` und `reasons`.
+const prescription = computed(() => sessionPlan.value?.prescription ?? null);
 
 const prescriptionReasonsText = computed(() => {
   const reasons = prescription.value?.reasons ?? [];
@@ -271,10 +253,7 @@ function kgNumber(kg) {
 const currentVariationName = computed(() => {
   const exercise = nextExercise.value;
   if (!exercise || exercise.variations.length <= 1) return null;
-  const variationId =
-    athleteStore.profile?.strength?.byExercise?.[exercise.id]?.currentVariationId ??
-    resolveCurrentVariation(exercise, trainingLog.setLogsByExercise.get(exercise.id) ?? []).id;
-  const variation = exercise.variations.find((v) => v.id === variationId);
+  const variation = sessionPlan.value?.variation;
   return variation?.nameKey ? t(variation.nameKey) : null;
 });
 
@@ -323,56 +302,11 @@ const deloadTextKey = computed(() => {
 });
 
 async function loadNextUnit() {
-  lastPerformance.value = null;
-  deloadActive.value = false;
-  deloadReason.value = null;
-  recommendedLoadKg.value = null;
-  lastExposureStatus.value = null;
-  loadStatus.value = null;
+  sessionPlan.value = null;
   if (!planStore.nextBlock) return;
-
-  const setLogs = trainingLog.setLogs;
-  const sessions = trainingLog.sessions;
-  const recoveryLogs = trainingLog.recoveryLogs;
-  const exerciseId = planStore.nextBlock.exercise_id;
-  const exercise = nextExercise.value;
-
-  lastPerformance.value = await planStore.getLastPerformance(exerciseId);
-  deloadActive.value = isDeloadActiveForExercise({ setLogs, exerciseId, recoveryLogs, sessions, now: new Date() });
-  deloadReason.value = getDeloadReasonForExercise({ setLogs, exerciseId, recoveryLogs, sessions });
-
-  // §105 Punkt 4: Basis-Bewertungsregeln (unabhängig von Rampe/Tagesform), vorab gebraucht für die
-  // letzte-Exposition-Auswertung UND die Lastempfehlung.
-  const base = getTargetForExercise(exercise, planStore.dayType, deloadActive.value);
-  const baseRules = { lowerReps: base.repRange[0], upperReps: base.repRange[1], targetRir: base.rirRange[0] };
-
-  const exerciseNonDeloadLogs = excludeDeloadSessions(
-    setLogs.filter((log) => log.exercise_id === exerciseId),
-    sessions,
-  );
-  lastExposureStatus.value = evaluateExercise(groupSetLogsIntoExposures(exerciseNonDeloadLogs), baseRules).status;
-
-  // §81: gleiche Lastempfehlung wie TrainingView.vue (onMounted).
-  if (exercise.load_mode !== "bodyweight") {
-    const currentLoadKg = resolveStartingLoadKg(
-      lastPerformance.value?.load_each_kg,
-      exercise.progression_type,
-      equipmentStore.data?.dumbbells,
-    );
-    if (exercise.progression_type === "load") {
-      const recommendation = getRecommendedLoad({
-        setLogs: exerciseNonDeloadLogs,
-        currentLoadKg,
-        movementPattern: exercise.movement_pattern,
-        targetRules: baseRules,
-        equipment: equipmentStore.data?.dumbbells,
-      });
-      recommendedLoadKg.value = recommendation.loadKg;
-      loadStatus.value = recommendation.status;
-    } else {
-      recommendedLoadKg.value = currentLoadKg;
-    }
-  }
+  // Final-Review I2: identisch zu TrainingView (Variante inkl. Leiterwechsel, letzte Exposition,
+  // Laststatus, Lastempfehlung, Tagestyp, Vorgabe) - §28/§31/§105.
+  sessionPlan.value = await planStore.resolveSessionPlan(planStore.nextBlock.exercise_id, { now: new Date() });
 }
 
 function startTraining() {

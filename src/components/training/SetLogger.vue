@@ -25,8 +25,16 @@ const props = defineProps({
   loadLabelKey: { type: String, default: "training.load" },
   // equipmentStore.data?.dumbbells - NumberField step (increment_kg) / min (minimum_kg_each).
   equipment: { type: Object, default: null },
+  // Anzeige-Vorgabe (evtl. rampen-/tagesform-angepasst, prescribeSession().display).
   targetReps: { type: Array, required: true },
   targetRir: { type: Array, required: true },
+  // README §105 Punkt 4: die Basis-Bewertungsregeln ({ lowerReps, upperReps, targetRir } aus
+  // prescribeSession().evaluationRules) - NUR diese entscheiden über die "wird Progression/
+  // Lastreduktion auslösen"-Warnung und die Zwei-Schritt-Bestätigung, genau wie finish() die Einheit
+  // bewertet. Die angepasste Anzeige (targetReps/targetRir) darf das nie, sonst würde z. B. bei
+  // Tagesform LOW (RIR 3-4 angezeigt) ein normaler RIR-2-Satz fälschlich als Lastreduktion gewarnt.
+  // Ohne Prop (Altaufrufer) fällt es auf die Anzeige zurück.
+  evaluationRules: { type: Object, default: null },
   // Last time this exercise was logged - purely cosmetic "Letztes Mal"-line, never a source of
   // safety decisions.
   previousSet: { type: Object, default: null }, // { load, reps, rir } | null
@@ -85,13 +93,17 @@ const repsProgressText = computed(() => {
     : t("training.repsProgressReady");
 });
 
-// Same §28/§30 rules TrainingView builds for evaluateExercise(), applied to the single set currently
-// entered - warns before an unreflected value accidentally triggers progression/load-reduction.
-const rules = computed(() => ({
-  lowerReps: props.targetReps[0],
-  upperReps: props.targetReps[1],
-  targetRir: props.targetRir[0],
-}));
+// Same §28/§30 rules TrainingView uses for evaluateExercise() in finish(), applied to the single set
+// currently entered - warns before an unreflected value accidentally triggers progression/load-
+// reduction. §105 Punkt 4: evaluationRules (Basis), nie die angepasste Anzeige-Vorgabe.
+const rules = computed(
+  () =>
+    props.evaluationRules ?? {
+      lowerReps: props.targetReps[0],
+      upperReps: props.targetReps[1],
+      targetRir: props.targetRir[0],
+    },
+);
 const currentSet = computed(() => ({
   reps: reps.value,
   rir: rir.value,
