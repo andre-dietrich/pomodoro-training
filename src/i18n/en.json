@@ -79,7 +79,8 @@
     "daySheet": {
       "restTitle": "Rest day",
       "restText": "No training is planned for this day.",
-      "timeFor": "Time for {exercise}"
+      "timeFor": "Time for {exercise}",
+      "pastHint": "Past days can't be rescheduled."
     },
     "dayType": {
       "A": "Strength day",

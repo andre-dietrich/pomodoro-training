@@ -24,6 +24,11 @@ export const usePlanStore = defineStore("plan", {
       const dayType = getDayType(new Date());
       this.dayType = dayType;
 
+      // Vor dem Ruhetag-Return geladen: Heute's Wochenstreifen/DaySheet lesen die Overrides der
+      // anderen Tage aus demselben Store, auch wenn heute selbst trainingsfrei ist.
+      const scheduleStore = useScheduleStore();
+      await scheduleStore.load();
+
       if (!dayType) {
         this.blocks = [];
         this.nextBlock = null;
@@ -40,8 +45,6 @@ export const usePlanStore = defineStore("plan", {
       // Task 22: manuelle Uhrzeit-Verschiebungen aus dem DaySheet (scheduleOverrides) gelten auch
       // für den heutigen Plan - danach nach Uhrzeit sortiert, damit getNextBlock den zeitlich
       // nächsten offenen Block liefert, nicht den ursprünglich ersten.
-      const scheduleStore = useScheduleStore();
-      await scheduleStore.load();
       this.blocks = applyScheduleOverrides(
         distributeBlocksAcrossWindow(plan.blocks, DAY_WINDOW),
         scheduleStore.forDate(today),

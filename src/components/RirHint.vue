@@ -55,7 +55,7 @@ function color(v) {
   gap: 2px;
 }
 
-/* Dense by default (see RecoveryCheckIn's --compact pills for the same pattern) — this
+/* Dense by default (compact segments, no card chrome) — this
    sits inline next to the RIR stepper, not as its own card, so it stays as short as possible. */
 .rir-hint__segment {
   flex: 1;

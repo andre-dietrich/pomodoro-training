@@ -125,7 +125,8 @@ function blocksForDate(dateStr) {
 
 const weekDays = computed(() => {
   const weekStart = startOfWeek(now);
-  const letterFormatter = new Intl.DateTimeFormat(locale.value, { weekday: "narrow" });
+  // Zwei Buchstaben ("Mo Di Mi …" / "Mo Tu We …") - "narrow" (M/D/M/D) war mehrdeutig.
+  const letterFormatter = new Intl.DateTimeFormat(locale.value, { weekday: "short" });
   return Array.from({ length: 7 }, (_, i) => {
     const date = new Date(weekStart);
     date.setDate(weekStart.getDate() + i);
@@ -139,7 +140,7 @@ const weekDays = computed(() => {
     else if (done > 0) state = "partial";
     return {
       date: dateStr,
-      letter: letterFormatter.format(date),
+      letter: letterFormatter.format(date).replace(/\.$/, "").slice(0, 2),
       label: weekdayLong(date),
       state,
       isToday: dateStr === todayDateStr,
@@ -163,12 +164,14 @@ const SLOT_ICON = { done: CircleCheck, current: CircleDot, upcoming: Circle };
 const daySheetOpen = ref(false);
 
 const daySheet = computed(() => {
-  if (!daySheetDate.value) return { title: "", description: "", blocks: [] };
+  if (!daySheetDate.value) return { title: "", description: "", blocks: [], editable: false };
   const date = dateFromStr(daySheetDate.value);
   const dayType = getDayType(date);
   const blocks = dayType === null ? [] : blocksForDate(daySheetDate.value);
   return {
     title: formatDate(date, locale.value, { style: "weekday" }),
+    // Nur heute/zukünftige Tage sind verschiebbar - vergangene Blöcke sind bereits gelaufen.
+    editable: daySheetDate.value >= todayDateStr,
     description: dayType ? t(`today.dayType.${dayType}`) : t("today.daySheet.restTitle"),
     blocks: blocks.map((block) => ({ ...block, status: blockStatus(block, daySheetDate.value) })),
   };
@@ -436,7 +439,8 @@ onMounted(async () => {
     // §103: athleteStore.ensure() lädt profile/equipment/trainingLog. Profil-/Baseline-Redirects
     // übernimmt der Router-Guard (requiresProfile/requiresBaseline).
     await athleteStore.ensure();
-    await Promise.all([availabilityStore.load(), scheduleStore.load()]);
+    // scheduleStore.load() übernimmt planStore.loadToday (unten) - hier nicht doppelt laden.
+    await availabilityStore.load();
     benchmarkDue.value = isBenchmarkDue(trainingLog.benchmarks, new Date());
 
     await planStore.loadToday(equipmentStore.data);
@@ -576,6 +580,7 @@ onMounted(async () => {
       :title="daySheet.title"
       :description="daySheet.description"
       :blocks="daySheet.blocks"
+      :editable="daySheet.editable"
       @change-time="changeTime"
     />
 

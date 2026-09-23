@@ -8,7 +8,7 @@ const props = defineProps({ modelValue: { type: Object, required: true } });
 const emit = defineEmits(["update:modelValue", "next"]);
 
 // Mockup-Brief 2026-08-28, Batch 12 Punkt 1: 2x2-Icon-Grid statt <select>, gleiches
-// Chip-Interaktionsmuster wie ExerciseLibraryView.vue/RecoveryCheckIn.vue (aktiver Zustand per
+// Chip-Interaktionsmuster wie ExerciseLibraryView.vue (aktiver Zustand per
 // Border/Farbe, keine neue Auswahl-Pattern). Feld/Werte unverändert (kein neues Domain-Konzept).
 const GOAL_OPTIONS = ["strength", "hypertrophy", "mixed", "general_fitness"];
 
@@ -153,7 +153,7 @@ label {
 }
 
 /* Mockup Seite 2: 2x2-Icon-Grid, gleiches Chip-Aktiv-Muster wie
-   ExerciseLibraryView.vue/RecoveryCheckIn.vue (Border+Farbe statt separater Checkbox). */
+   ExerciseLibraryView.vue (Border+Farbe statt separater Checkbox). */
 .goal-grid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);

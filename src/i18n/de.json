@@ -79,7 +79,8 @@
     "daySheet": {
       "restTitle": "Ruhetag",
       "restText": "An diesem Tag ist kein Training geplant.",
-      "timeFor": "Uhrzeit für {exercise}"
+      "timeFor": "Uhrzeit für {exercise}",
+      "pastHint": "Vergangene Tage lassen sich nicht mehr verschieben."
     },
     "dayType": {
       "A": "Krafttag",

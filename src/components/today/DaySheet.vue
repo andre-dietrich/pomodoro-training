@@ -14,6 +14,8 @@ const props = defineProps({
   title: { type: String, required: true },
   description: { type: String, default: null },
   blocks: { type: Array, default: () => [] },
+  // false für vergangene Tage: Uhrzeiten nur anzeigen, nicht ändern.
+  editable: { type: Boolean, default: true },
 });
 defineEmits(["update:open", "change-time"]);
 
@@ -50,30 +52,34 @@ const sortedBlocks = computed(() =>
 
       <EmptyState v-if="sortedBlocks.length === 0" :icon="Leaf" :title="$t('today.daySheet.restText')" />
 
-      <ul v-else class="flex flex-col divide-y divide-border">
-        <li v-for="block in sortedBlocks" :key="block.exercise_id" class="flex min-h-14 items-center gap-3 py-2">
-          <component
-            :is="STATUS_ICON[block.status]"
-            :class="['h-5 w-5 shrink-0', block.status === 'upcoming' ? 'text-muted-foreground' : 'text-primary']"
-            :aria-label="$t(`today.slots.status.${block.status}`)"
-          />
-          <span class="min-w-0 flex-1 truncate text-base">{{ $t(`exercises.${block.exercise_id}.name`) }}</span>
-          <Select
-            :model-value="block.scheduled_time"
-            @update:model-value="(time) => $emit('change-time', { exerciseId: block.exercise_id, time })"
-          >
-            <SelectTrigger
-              class="h-11 w-28 shrink-0 metric-value"
-              :aria-label="$t('today.daySheet.timeFor', { exercise: $t(`exercises.${block.exercise_id}.name`) })"
+      <template v-else>
+        <p v-if="!editable" class="text-sm text-muted-foreground">{{ $t("today.daySheet.pastHint") }}</p>
+        <ul class="flex flex-col divide-y divide-border">
+          <li v-for="block in sortedBlocks" :key="block.exercise_id" class="flex min-h-14 items-center gap-3 py-2">
+            <component
+              :is="STATUS_ICON[block.status]"
+              :class="['h-5 w-5 shrink-0', block.status === 'upcoming' ? 'text-muted-foreground' : 'text-primary']"
+              :aria-label="$t(`today.slots.status.${block.status}`)"
+            />
+            <span class="min-w-0 flex-1 truncate text-base">{{ $t(`exercises.${block.exercise_id}.name`) }}</span>
+            <Select
+              :disabled="!editable"
+              :model-value="block.scheduled_time"
+              @update:model-value="(time) => $emit('change-time', { exerciseId: block.exercise_id, time })"
             >
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem v-for="time in timeOptions(block.scheduled_time)" :key="time" :value="time">{{ time }}</SelectItem>
-            </SelectContent>
-          </Select>
-        </li>
-      </ul>
+              <SelectTrigger
+                class="h-11 w-28 shrink-0 metric-value"
+                :aria-label="$t('today.daySheet.timeFor', { exercise: $t(`exercises.${block.exercise_id}.name`) })"
+              >
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem v-for="time in timeOptions(block.scheduled_time)" :key="time" :value="time">{{ time }}</SelectItem>
+              </SelectContent>
+            </Select>
+          </li>
+        </ul>
+      </template>
     </SheetContent>
   </Sheet>
 </template>
