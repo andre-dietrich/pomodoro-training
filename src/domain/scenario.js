@@ -10,11 +10,11 @@
 // `projectSeries` aufgebaut. §107: "Werte ausschließlich als Bereich je 4-Wochen-Block - kein
 // Einzelwert jenseits Woche 12" - Buckets tragen deshalb nur {lower, upper}, nie `value`.
 
-import { projectSeries, weeksUntil, priorsForLevel, PRIORS } from "./forecast.js";
+import { projectSeries, weeksUntil, priorsForLevel, PRIORS, SCENARIO_HORIZON_WEEKS } from "./forecast.js";
 import { nextLevelThreshold } from "./athlete/strengthLevel.js";
 import { bmi } from "./metrics.js";
+import { goalDirection } from "./goals.js";
 
-const SCENARIO_HORIZON_WEEKS = 26;
 const BUCKET_WEEKS = [4, 8, 12, 16, 20, 24, 26];
 const RELATIVE_STRENGTH_RATIOS = [0.5, 0.75, 1.0, 1.25];
 const REPS_THRESHOLDS = [5, 10, 15, 20];
@@ -50,12 +50,13 @@ function pushMilestone(list, kind, labelKey, params, weeks) {
   });
 }
 
-// README §106: Zielrichtung - Körpergewicht kann sowohl ab- als auch zunehmen (start vs. target),
-// alle anderen Zieltypen (§107 Meilenstein-Liste: nächste Kraftstufe, relative Kraft, Wdh.) sind
-// laut Aufgabenstellung immer aufwärts gerichtete Ziele.
+// README §106: Zielrichtung - Körpergewicht kann sowohl ab- als auch zunehmen (gespeichertes
+// `direction`, Altziele: start vs. target; unbekannt -> kein Meilenstein), alle anderen Zieltypen
+// (§107 Meilenstein-Liste: nächste Kraftstufe, relative Kraft, Wdh.) sind immer aufwärts gerichtet.
 function goalMilestoneKeyAndDirection(goal) {
   if (goal.type === "body_mass") {
-    return { key: "bodyMass", direction: goal.target_value < goal.start_value ? "down" : "up" };
+    const direction = goalDirection(goal);
+    return { key: direction != null ? "bodyMass" : null, direction };
   }
   if (goal.type === "exercise_e1rm" || goal.type === "exercise_reps") {
     return { key: `exercise:${goal.exercise_id}`, direction: "up" };

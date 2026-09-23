@@ -51,7 +51,7 @@ function goalsStamp(goals) {
   return goals
     .map(
       (g) =>
-        `${g.id}:${g.type}:${g.exercise_id ?? ""}:${g.variation_id ?? ""}:${g.target_value}:${g.target_date ?? ""}:${g.start_value ?? ""}:${g.achieved_at ?? ""}:${g.archived_at ?? ""}`,
+        `${g.id}:${g.type}:${g.exercise_id ?? ""}:${g.variation_id ?? ""}:${g.target_value}:${g.target_date ?? ""}:${g.start_value ?? ""}:${g.direction ?? ""}:${g.achieved_at ?? ""}:${g.archived_at ?? ""}`,
     )
     .join(",");
 }
@@ -71,8 +71,11 @@ function computeCeiling({ exercise, level, sex, age, massKg }) {
   return threshold.relativeStrength * massKg * 1.15;
 }
 
+// body_mass: 7-Tage-Mittel (§70), sonst die letzte bekannte Masse (Messung/Benchmark/Profil, siehe
+// athlete/bodyState.js) - neue Nutzer haben nach dem Onboarding nur den Profilwert. Erreicht wird
+// ein Körpergewichtsziel trotzdem ausschließlich über das 7-Tage-Mittel (achievementValueForGoal).
 function currentValueForGoal({ goal, athlete, setLogs, now }) {
-  if (goal.type === "body_mass") return athlete.body.mass7dAvgKg ?? null;
+  if (goal.type === "body_mass") return athlete.body.mass7dAvgKg ?? athlete.body.massKg ?? null;
   if (goal.type === "exercise_e1rm") return athlete.strength.byExercise[goal.exercise_id]?.e1rmTotalKg ?? null;
   if (goal.type === "relative_strength") return athlete.strength.byExercise[goal.exercise_id]?.relativeStrength ?? null;
   if (goal.type === "exercise_reps") {
@@ -81,6 +84,12 @@ function currentValueForGoal({ goal, athlete, setLogs, now }) {
     return bestRepsForGoalVariation({ setLogs, exercise, variationId: goal.variation_id, now });
   }
   return null;
+}
+
+// §70/§98 Test 17: der Wert, gegen den "erreicht" geprüft wird - bei body_mass nur das 7-Tage-Mittel.
+function achievementValueForGoal({ goal, athlete, current }) {
+  if (goal.type === "body_mass") return athlete.body.mass7dAvgKg ?? null;
+  return current;
 }
 
 function buildTodayChip(goalEvaluations) {
@@ -188,7 +197,8 @@ export const useProjectionsStore = defineStore("projections", {
 
       for (const goal of openGoals) {
         const current = currentValueForGoal({ goal, athlete, setLogs, now });
-        currentValues[goal.id] = current;
+        const achievementValue = achievementValueForGoal({ goal, athlete, current });
+        currentValues[goal.id] = achievementValue;
 
         const level = resolveLevel({ athlete, exerciseId: goal.exercise_id, experienceLevel });
         const priors = goal.type === "body_mass" ? PRIORS.bodyMass : priorsForLevel(level);
@@ -217,6 +227,7 @@ export const useProjectionsStore = defineStore("projections", {
           currentVariationRank,
           goalVariationRank,
           series26,
+          achievementValue,
         });
 
         goalEvaluations.push({ goal, ...evaluation });

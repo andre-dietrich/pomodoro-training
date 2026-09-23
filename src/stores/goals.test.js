@@ -24,6 +24,7 @@ test("goals-Store: add() setzt id/start_value/start_date/created_at und liefert 
   assert.equal(goal.target_value, 77);
   assert.equal(goal.target_date, "2026-12-31");
   assert.equal(goal.start_value, 80);
+  assert.equal(goal.direction, "down", "§106: Richtung wird beim Anlegen explizit gespeichert");
   assert.ok(goal.start_date, "start_date muss gesetzt sein");
   assert.ok(goal.created_at, "created_at muss gesetzt sein");
   assert.equal(goal.achieved_at, null);

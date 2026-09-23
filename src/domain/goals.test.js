@@ -9,6 +9,8 @@ import {
   detectAchievedGoals,
   suggestGoals,
   bestRepsForGoalVariation,
+  deriveGoalDirection,
+  goalDirection,
 } from "./goals.js";
 import { forecastBodyMass, forecastExercise, forecastRelativeStrength, PRIORS } from "./forecast.js";
 import { toLocalDateString } from "./date.js";
@@ -502,4 +504,55 @@ test("bestRepsForGoalVariation: Zielvariante oder schwerere Sprosse zählt, leic
   assert.equal(bestRepsForGoalVariation({ setLogs: [log("base", 15, 2)], exercise: pullUp, variationId: "pronated", now }), null);
   // Außerhalb des 28-Tage-Fensters zählt nicht.
   assert.equal(bestRepsForGoalVariation({ setLogs: [log("pronated", 9, 40)], exercise: pullUp, variationId: "pronated", now }), null);
+});
+
+// ---- Zielrichtung / §5 ohne aktuellen Wert (Final-Review C1) --------------------------------
+
+test("deriveGoalDirection: Abnehmziel unter aktuellem Wert -> down; body_mass ohne Wert -> unbekannt, Kraftziele -> up (§106)", () => {
+  assert.equal(deriveGoalDirection({ type: "body_mass", target_value: 80, current: 85 }), "down");
+  assert.equal(deriveGoalDirection({ type: "body_mass", target_value: 90, current: 85 }), "up");
+  assert.equal(deriveGoalDirection({ type: "body_mass", target_value: 80, current: null }), null);
+  assert.equal(deriveGoalDirection({ type: "exercise_e1rm", target_value: 60, current: null }), "up");
+});
+
+test("detectAchievedGoals/evaluateGoal: neuer Nutzer ohne Messung, Abnehmziel mit gespeicherter Richtung - erste Wiegung über dem Ziel ist NICHT erreicht (§106, §70)", () => {
+  const now = FIXED_NOW;
+  // Anlegen: kein 7-Tage-Mittel, current fällt auf den Profilwert 85 zurück -> direction "down".
+  const direction = deriveGoalDirection({ type: "body_mass", target_value: 80, current: 85 });
+  const goal = baseGoal({ id: "loss", type: "body_mass", target_value: 80, start_value: 85, direction });
+
+  const results = detectAchievedGoals({ goals: [goal], currentValues: { loss: 85 }, now });
+  assert.equal(results.length, 0);
+
+  const evaluation = evaluateGoal({ goal, current: 85, forecast: null, priors: PRIORS.bodyMass, now });
+  assert.notEqual(evaluation.status, "ACHIEVED");
+  assert.equal(evaluation.direction, "down");
+});
+
+test("detectAchievedGoals/evaluateGoal: Alt-Körpergewichtsziel ohne direction und ohne start_value - Richtung unbekannt, nie ACHIEVED (§106)", () => {
+  const now = FIXED_NOW;
+  const legacy = baseGoal({ id: "legacy", type: "body_mass", target_value: 80, start_value: null });
+
+  assert.equal(goalDirection(legacy), null);
+  assert.equal(detectAchievedGoals({ goals: [legacy], currentValues: { legacy: 85 }, now }).length, 0);
+  const evaluation = evaluateGoal({ goal: legacy, current: 85, forecast: null, priors: PRIORS.bodyMass, now });
+  assert.equal(evaluation.status, "UNKNOWN");
+});
+
+test("goalDirection: Altziel ohne direction, aber mit start_value - bisheriger Vergleich target vs. start (§106)", () => {
+  const legacyLoss = baseGoal({ type: "body_mass", target_value: 75, start_value: 80 });
+  const legacyGain = baseGoal({ type: "body_mass", target_value: 85, start_value: 80 });
+  assert.equal(goalDirection(legacyLoss), "down");
+  assert.equal(goalDirection(legacyGain), "up");
+  // Legacy-Abnehmziel wird weiterhin korrekt erreicht.
+  assert.equal(detectAchievedGoals({ goals: [{ ...legacyLoss, id: "l" }], currentValues: { l: 74.8 }, now: FIXED_NOW }).length, 1);
+});
+
+test("checkGoalPlausibility: UNSAFE (Ziel-BMI < 18,5) bleibt blockiert, auch wenn current == null (§5)", () => {
+  const goal = baseGoal({ type: "body_mass", target_value: 45, start_value: null, target_date: null });
+  const result = checkGoalPlausibility({ goal, current: null, heightCm: 180, now: FIXED_NOW });
+  assert.equal(result.level, "UNSAFE");
+
+  const safe = checkGoalPlausibility({ goal: { ...goal, target_value: 75 }, current: null, heightCm: 180, now: FIXED_NOW });
+  assert.equal(safe.level, "UNKNOWN");
 });

@@ -45,9 +45,35 @@ function clamp(value, min, max) {
   return Math.min(Math.max(value, min), max);
 }
 
-// README §106: "Ziel unter start" -> Richtung "down" (z. B. Körpergewicht abnehmen), sonst "up".
-function goalDirection(goal) {
-  return goal.target_value < goal.start_value ? "down" : "up";
+export const GOAL_DIRECTIONS = ["up", "down"];
+
+// README §106: Zielrichtung beim Anlegen aus Zielwert vs. aktuellem Wert ableiten ("Ziel unter
+// aktuell" -> "down", z. B. Körpergewicht abnehmen, sonst "up"). Ohne aktuellen Wert ist die
+// Richtung nur für body_mass unbekannt (null) - alle anderen Zieltypen (e1RM, Wdh., relative Kraft)
+// sind Steigerungsziele und damit immer "up" (§107 Meilensteine). Wird vom Store als explizites
+// `direction`-Feld am Ziel persistiert, damit es nie aus einem fehlenden `start_value` erraten wird.
+export function deriveGoalDirection({ type, target_value, current }) {
+  if (current == null || target_value == null) return type === "body_mass" ? null : "up";
+  return target_value < current ? "down" : "up";
+}
+
+// Richtung eines gespeicherten Ziels: explizites `direction` (seit dem Fix für §106/§5) gewinnt;
+// Altdatensätze ohne `direction` fallen auf den früheren Vergleich target vs. start zurück - aber
+// nur, wenn `start_value` bekannt ist. Sonst (Altziel, beim Anlegen ohne Messwert gespeichert):
+// body_mass -> null (unbekannt, NIE als "up" geraten - sonst würde ein Abnehmziel nach der ersten
+// Wiegung über dem Ziel fälschlich als erreicht markiert), andere Typen -> "up".
+export function goalDirection(goal) {
+  if (GOAL_DIRECTIONS.includes(goal.direction)) return goal.direction;
+  if (goal.start_value != null && goal.target_value != null) return goal.target_value < goal.start_value ? "down" : "up";
+  return goal.type === "body_mass" ? null : "up";
+}
+
+// Plausibilität (auch für Entwürfe im GoalSheet): gespeicherte/explizite Richtung, sonst aus dem
+// aktuellen Wert abgeleitet.
+function resolveDirection(goal, current) {
+  if (GOAL_DIRECTIONS.includes(goal.direction)) return goal.direction;
+  if (goal.start_value != null) return goalDirection(goal);
+  return deriveGoalDirection({ type: goal.type, target_value: goal.target_value, current });
 }
 
 function computeProgressPercent(goal, current) {
@@ -105,6 +131,10 @@ export function evaluateGoal({
   currentVariationRank = null,
   goalVariationRank = null,
   series26 = null,
+  // Wert, gegen den ACHIEVED geprüft wird (Default: `current`). body_mass: der 7-Tage-Mittelwert
+  // (§70/§98 Test 17) - `current` darf dort für Fortschritt/Rate auf die letzte bekannte Masse
+  // zurückfallen, erreicht ist das Ziel aber nur über das 7-Tage-Mittel.
+  achievementValue = current,
 }) {
   const direction = goalDirection(goal);
   const weeksRemaining = goal.target_date != null ? (localMidnight(goal.target_date) - toMs(now)) / WEEK_MS : null;
@@ -136,9 +166,25 @@ export function evaluateGoal({
     };
   }
 
-  // ACHIEVED: direktionsbewusst, Körpergewicht ausschließlich über den (vom Aufrufer als `current`
-  // übergebenen) 7-Tage-Mittelwert (§70/§98 Test 17).
-  const reached = current != null && (direction === "down" ? current <= goal.target_value : current >= goal.target_value);
+  // Unbekannte Richtung (Alt-Körpergewichtsziel ohne start_value/direction): nie ACHIEVED, keine
+  // Bewertung (§106 "kein aktueller Wert" analog - ohne Richtung ist "erreicht" nicht definiert).
+  if (direction == null) {
+    return {
+      ...base,
+      status: "UNKNOWN",
+      reason: "NOT_ENOUGH_DATA",
+      progressPercent: 0,
+      currentRatePerWeek: null,
+      projectedDate: null,
+      projectedDateRange: null,
+    };
+  }
+
+  // ACHIEVED: direktionsbewusst, Körpergewicht ausschließlich über den (vom Aufrufer als
+  // `achievementValue` übergebenen) 7-Tage-Mittelwert (§70/§98 Test 17).
+  const reached =
+    achievementValue != null &&
+    (direction === "down" ? achievementValue <= goal.target_value : achievementValue >= goal.target_value);
   if (reached) {
     return {
       ...base,
@@ -228,14 +274,23 @@ export function evaluateGoal({
 //
 // `current == null` (noch kein Messwert bekannt) -> "UNKNOWN" mit lauter null-Feldern statt NaN
 // (Review-Ruling Runde 1, Punkt 3) - der Store legt das Ziel trotzdem an (`start_value: null`).
+// Ausnahme §5: die Ziel-BMI-Grenze (< 18,5) hängt nur vom Zielwert und der Größe ab und wird deshalb
+// auch ohne aktuellen Wert geprüft - ein unsicheres Ziel bleibt immer blockiert.
 export function checkGoalPlausibility({ goal, current, priors, level = null, heightCm = null, now }) {
+  const unsafeBmi = goal.type === "body_mass" && heightCm != null && bmi(goal.target_value, heightCm) < 18.5;
+
   if (current == null) {
-    return { level: "UNKNOWN", requiredRatePerWeek: null, maxPlausibleRatePerWeek: null, earliestPlausibleDate: null };
+    return {
+      level: unsafeBmi ? "UNSAFE" : "UNKNOWN",
+      requiredRatePerWeek: null,
+      maxPlausibleRatePerWeek: null,
+      earliestPlausibleDate: null,
+    };
   }
 
   const resolvedPriors = goal.type === "body_mass" ? PRIORS.bodyMass : (priors ?? priorsForLevel(level));
 
-  const direction = goalDirection(goal);
+  const direction = resolveDirection(goal, current);
   const delta = goal.target_value - current;
   const maxRate = maxRateForGoalType({ type: goal.type, direction, current, priors: resolvedPriors });
 
@@ -247,7 +302,7 @@ export function checkGoalPlausibility({ goal, current, priors, level = null, hei
 
   // UNSAFE (§5) - zuerst geprüft, unabhängig vom Zieldatum.
   if (goal.type === "body_mass") {
-    if (heightCm != null && bmi(goal.target_value, heightCm) < 18.5) {
+    if (unsafeBmi) {
       return { level: "UNSAFE", requiredRatePerWeek, maxPlausibleRatePerWeek: maxRate, earliestPlausibleDate };
     }
     if (direction === "down" && requiredRatePerWeek != null && Math.abs(requiredRatePerWeek) > 0.01 * current) {
@@ -311,7 +366,9 @@ export function detectAchievedGoals({ goals, currentValues, now }) {
     const current = currentValues[goal.id];
     if (current == null) continue;
 
+    // Unbekannte Richtung (Alt-Körpergewichtsziel ohne start_value/direction) -> nie erreicht.
     const direction = goalDirection(goal);
+    if (direction == null) continue;
     const reached = direction === "down" ? current <= goal.target_value : current >= goal.target_value;
     if (reached) results.push({ goalId: goal.id, achieved_at: achievedAt });
   }

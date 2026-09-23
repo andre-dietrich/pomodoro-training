@@ -1,6 +1,6 @@
 import { defineStore } from "pinia";
 import { get, getAll, put } from "../db/index.js";
-import { checkGoalPlausibility } from "../domain/goals.js";
+import { checkGoalPlausibility, deriveGoalDirection } from "../domain/goals.js";
 import { toLocalDateString } from "../domain/date.js";
 
 // README §106 Zielmodell: einfacher CRUD-Store über den `goals`-Objectstore (Task 1/DB_VERSION 5).
@@ -21,6 +21,9 @@ export const useGoalsStore = defineStore("goals", {
     // (`start_value: null`), `checkGoalPlausibility` liefert dafür `level: "UNKNOWN"`. `priors`/
     // `level` werden unverändert durchgereicht - checkGoalPlausibility löst sie selbst auf
     // (body_mass -> immer PRIORS.bodyMass, sonst `priors` bzw. `priorsForLevel(level)`, §107).
+    // `direction` (up|down) wird beim Anlegen explizit gespeichert (§106): aus `input.direction`,
+    // sonst aus Zielwert vs. `current` - bei body_mass ohne `current` bleibt sie null (unbekannt),
+    // damit ein Abnehmziel nie als "up" geraten und dann fälschlich als erreicht markiert wird.
     async add(input, { current = null, priors, heightCm = null, level = null } = {}) {
       const now = new Date();
 
@@ -31,6 +34,7 @@ export const useGoalsStore = defineStore("goals", {
         target_date: input.target_date ?? null,
         exercise_id: input.exercise_id ?? null,
         variation_id: input.variation_id ?? null,
+        direction: input.direction ?? deriveGoalDirection({ type: input.type, target_value: input.target_value, current }),
         start_value: current,
         start_date: toLocalDateString(now),
         created_at: now.toISOString(),

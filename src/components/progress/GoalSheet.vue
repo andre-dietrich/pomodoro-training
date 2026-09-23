@@ -32,7 +32,13 @@ import { useProfileStore } from "../../stores/profile.js";
 import { useProjectionsStore } from "../../stores/projections.js";
 import { useTrainingLogStore } from "../../stores/trainingLog.js";
 import { EXERCISES } from "../../data/exercises.js";
-import { GOAL_TYPES, checkGoalPlausibility, suggestGoals, bestRepsForGoalVariation } from "../../domain/goals.js";
+import {
+  GOAL_TYPES,
+  checkGoalPlausibility,
+  suggestGoals,
+  bestRepsForGoalVariation,
+  deriveGoalDirection,
+} from "../../domain/goals.js";
 import { priorsForLevel, levelFromExperience, PRIORS } from "../../domain/forecast.js";
 import { toLocalDateString } from "../../domain/date.js";
 import { formatDate } from "@/lib/format.js";
@@ -113,12 +119,14 @@ function variationFor(type, exerciseId) {
 const variationId = computed(() => (isEdit.value ? props.goal.variation_id : variationFor(form.type, form.exerciseId)));
 
 // Aktueller Wert der Zielkennzahl - dieselben Regeln wie projections.js currentValueForGoal
-// (Körpergewicht: 7-Tage-Mittel §70; Wdh über `bestRepsForGoalVariation`: Zielvariante oder eine
-// schwerere Sprosse zählt, eine leichtere nicht, §63/§106).
+// (Körpergewicht: 7-Tage-Mittel §70, sonst letzte bekannte Masse bzw. Profilwert - neue Nutzer
+// haben nach dem Onboarding keine Messung, Richtung/start_value/§5-Prüfung brauchen trotzdem einen
+// Wert; Wdh über `bestRepsForGoalVariation`: Zielvariante oder eine schwerere Sprosse zählt, eine
+// leichtere nicht, §63/§106).
 function currentValueFor(type, exerciseId, variation) {
   const body = athlete.value.body;
   const entry = exerciseId ? athlete.value.strength.byExercise[exerciseId] : null;
-  if (type === "body_mass") return body.mass7dAvgKg ?? null;
+  if (type === "body_mass") return body.mass7dAvgKg ?? body.massKg ?? profileStore.data?.body_mass_kg ?? null;
   if (type === "exercise_e1rm") return entry?.e1rmTotalKg ?? null;
   if (type === "relative_strength") return entry?.relativeStrength ?? null;
   if (type === "exercise_reps") {
@@ -200,6 +208,16 @@ watch(
 
 // ---- Plausibilität (§106/§5) ----------------------------------------------------------------
 
+// §106: Richtung des Ziels. Neu: aus Zielwert vs. aktuellem Wert. Bearbeiten: relativ zum
+// gespeicherten start_value (sonst aktueller Wert, sonst bisher gespeicherte Richtung).
+const draftDirection = computed(() => {
+  const reference = isEdit.value ? (props.goal.start_value ?? current.value) : current.value;
+  return (
+    deriveGoalDirection({ type: form.type, target_value: form.targetValue, current: reference }) ??
+    (isEdit.value ? (props.goal.direction ?? null) : null)
+  );
+});
+
 const plausibility = computed(() => {
   if (form.targetValue == null) return null;
   if (form.type !== "body_mass" && !form.exerciseId) return null;
@@ -210,6 +228,7 @@ const plausibility = computed(() => {
     exercise_id: form.exerciseId,
     variation_id: variationId.value,
     start_value: current.value ?? props.goal?.start_value ?? null,
+    direction: draftDirection.value,
   };
   return checkGoalPlausibility({
     goal: draft,
@@ -268,7 +287,12 @@ async function save() {
   saving.value = true;
   try {
     if (isEdit.value) {
-      await goalsStore.update({ ...props.goal, target_value: form.targetValue, target_date: targetDate.value });
+      await goalsStore.update({
+        ...props.goal,
+        target_value: form.targetValue,
+        target_date: targetDate.value,
+        direction: draftDirection.value,
+      });
     } else {
       await goalsStore.add(
         {
@@ -277,6 +301,7 @@ async function save() {
           target_date: targetDate.value,
           exercise_id: form.type === "body_mass" ? null : form.exerciseId,
           variation_id: variationId.value,
+          direction: draftDirection.value,
         },
         { current: current.value, priors: priors.value, heightCm: athlete.value.static.heightCm ?? null, level: level.value },
       );
