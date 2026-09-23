@@ -3,9 +3,9 @@ import { ref, computed, onMounted } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRoute, useRouter } from "vue-router";
 import { EXERCISES } from "../data/exercises.js";
-import { getAll, put } from "../db/index.js";
 import { useEquipmentStore } from "../stores/equipment.js";
 import { usePlanStore } from "../stores/plan.js";
+import { useTrainingLogStore } from "../stores/trainingLog.js";
 import { loadBenchmarksOrRedirect } from "../router/index.js";
 import { getDayType, getTargetForExercise, getSetsPerBlock } from "../domain/planGenerator.js";
 import { getRecommendedLoad, groupSetLogsIntoExposures, resolveStartingLoadKg } from "../domain/loadRecommendation.js";
@@ -22,7 +22,6 @@ import {
 } from "../domain/progress.js";
 import { calculatePointsForSet } from "../domain/gamification.js";
 import { trendConfidence } from "../domain/metrics.js";
-import { toLocalDateString } from "../domain/date.js";
 import { getRestSeconds } from "../domain/timer.js";
 import RestTimer from "../components/training/RestTimer.vue";
 import SetLogger from "../components/training/SetLogger.vue";
@@ -40,6 +39,7 @@ const route = useRoute();
 const router = useRouter();
 const equipmentStore = useEquipmentStore();
 const planStore = usePlanStore();
+const trainingLog = useTrainingLogStore();
 
 const exerciseId = ref(route.query.exercise ?? null);
 const exercise = computed(() => EXERCISES.find((e) => e.id === exerciseId.value));
@@ -97,6 +97,11 @@ let nonDeloadSetLogs = [];
 let allSetLogs = [];
 let setsPerBlock = BASE_SETS_PER_BLOCK;
 let deloadActive = false;
+// Task 3: session is started lazily on the first saved set (not upfront in onMounted), so a set
+// is never lost if the app closes before any set is recorded. `newLogs` collects the store's
+// return value from each `logSet` call, in save order, for finish()'s progression evaluation.
+let sessionId = null;
+let newLogs = [];
 // §7/§78: whether added-weight equipment (vest/backpack) is available - set once in onMounted,
 // reused in finish() so the done-screen "next load" preview also covers the bodyweight_ladder +
 // added-weight path (which progresses added_load_kg exactly like a "load" exercise, see below).
@@ -148,7 +153,8 @@ onMounted(async () => {
 
     dayType = getDayType(new Date()) ?? "A";
 
-    allSetLogs = await getAll("setLogs");
+    await trainingLog.load();
+    allSetLogs = trainingLog.setLogs;
     const exerciseSetLogs = allSetLogs.filter((log) => log.exercise_id === exercise.value.id);
 
     // §55: an active deload for this exercise reduces working sets and fixes RIR to ~4. It's sticky
@@ -156,8 +162,8 @@ onMounted(async () => {
     // triggered, so a session mid-window doesn't re-derive it from the raw trend every time.
     // Deload detection stays exercise-wide (all variations) - §55 fatigue/pain trend isn't tied to
     // a specific ladder rung.
-    const recoveryLogs = await getAll("recoveryLogs");
-    const sessions = await getAll("sessions");
+    const recoveryLogs = trainingLog.recoveryLogs;
+    const sessions = trainingLog.sessions;
     deloadActive = isDeloadActiveForExercise({
       setLogs: exerciseSetLogs,
       exerciseId: exercise.value.id,
@@ -269,8 +275,40 @@ function nextRampUp() {
   }
 }
 
-function onSetSaved({ load, reps, rir, technique, pain }) {
+async function onSetSaved({ load, reps, rir, technique, pain }) {
   recordedSets.value.push({ load, reps, rir, technique, pain });
+
+  // Task 3 (§33/§35.3/§35.4): session is started on the first saved set (not upfront), and each
+  // set is persisted immediately with its own timestamp instead of being batched in finish() - so
+  // nothing is lost if the app closes mid-exercise. logSet's set_index derives from the in-memory
+  // array before its own `put`, so these calls must stay sequential (never fired concurrently) -
+  // true here since onSetSaved only ever runs once per user-triggered save.
+  if (!sessionId) {
+    sessionId = await trainingLog.startSession({
+      exercise_id: exercise.value.id,
+      day_type: deloadActive ? "deload" : dayType,
+      prescription: {
+        sets: setsPerBlock,
+        repRange: target.repRange,
+        rirRange: target.rirRange,
+        restSeconds: restSeconds.value,
+        warmupTier: null,
+        reasons: [],
+      },
+    });
+  }
+
+  const log = await trainingLog.logSet(sessionId, {
+    exercise_id: exercise.value.id,
+    variation_id: currentVariation.value.id,
+    load_each_kg: load ?? null,
+    total_external_load_kg: load != null ? load * 2 : null,
+    reps,
+    rir,
+    technique_score: technique,
+    pain_score: pain,
+  });
+  newLogs.push(log);
 
   const rules = { lowerReps: target.repRange[0], upperReps: target.repRange[1], targetRir: target.rirRange[0] };
   const points = calculatePointsForSet(
@@ -279,27 +317,23 @@ function onSetSaved({ load, reps, rir, technique, pain }) {
     { setIndex: currentSetNumber.value - 1, plannedSets: setsPerBlock },
   );
   if (points > 0) {
-    // §98/Redesign-Plan Batch 3: today's set counts as "logged" for the streak the moment it's
-    // saved, even though it only reaches IndexedDB in finish() - a synthetic today-timestamp entry
-    // reflects that without waiting for the persist.
+    // §98/Redesign-Plan Batch 3: the just-saved set is already in trainingLog.setLogs (persisted
+    // above), so the streak calculation reads the store's array directly instead of a synthetic entry.
     pointsToastPoints.value = points;
-    pointsToastStreakDays.value = getCurrentStreakDays(
-      [...allSetLogs, { timestamp: new Date().toISOString() }],
-      new Date(),
-    );
+    pointsToastStreakDays.value = getCurrentStreakDays(trainingLog.setLogs, new Date());
     pointsToastVisible.value = true;
   }
 
   // §56: severe pain (Pain>=5) stops the exercise immediately, no further sets/rest.
   if (pain === "severe") {
-    finish();
+    await finish();
     return;
   }
 
   if (currentSetNumber.value < setsPerBlock) {
     phase.value = "rest";
   } else {
-    finish();
+    await finish();
   }
 }
 
@@ -309,38 +343,12 @@ function afterRest() {
 }
 
 async function finish() {
-  const sessionId = crypto.randomUUID();
-  const now = new Date();
-
-  // §35.3/§55: persist the deload as an actual day_type, not just a live calculation, so it
-  // survives independently of what the raw e1RM trend says in later sessions.
-  await put("sessions", {
-    id: sessionId,
-    date: toLocalDateString(now),
-    day_type: deloadActive ? "deload" : dayType,
-    scheduled_time: null,
-    actual_time: now.toISOString(),
-    exercise_id: exercise.value.id,
-    completed: true,
-  });
-
-  const newLogs = [];
-  for (const set of recordedSets.value) {
-    const log = {
-      id: crypto.randomUUID(),
-      session_id: sessionId,
-      exercise_id: exercise.value.id,
-      variation_id: currentVariation.value.id,
-      load_each_kg: set.load ?? null,
-      total_external_load_kg: set.load != null ? set.load * 2 : null,
-      reps: set.reps,
-      rir: set.rir,
-      technique_score: set.technique,
-      pain_score: set.pain,
-      timestamp: now.toISOString(),
-    };
-    await put("setLogs", log);
-    newLogs.push(log);
+  // Task 3: session + all its sets are already persisted incrementally (startSession/logSet in
+  // onSetSaved) - finish() just marks the session complete. Guard against sessionId being null,
+  // which should not happen (finish() is only reached after onSetSaved records at least one set)
+  // but would otherwise be a no-op session lookup anyway.
+  if (sessionId) {
+    await trainingLog.completeSession(sessionId);
   }
 
   // §55: this session's own sets are excluded from progression evaluation too if it's itself a
