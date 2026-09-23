@@ -2,12 +2,10 @@
 import { onMounted, ref, computed } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRouter } from "vue-router";
-import { useProfileStore } from "../stores/profile.js";
 import { useEquipmentStore } from "../stores/equipment.js";
 import { usePlanStore } from "../stores/plan.js";
 import { useTrainingLogStore } from "../stores/trainingLog.js";
 import { useAthleteStore } from "../stores/athlete.js";
-import { loadBenchmarksOrRedirect } from "../router/index.js";
 import { EXERCISES } from "../data/exercises.js";
 import { getDayType, getTargetForExercise, BASE_SETS_PER_BLOCK } from "../domain/planGenerator.js";
 import { prescribeSession } from "../domain/athlete/prescribeSession.js";
@@ -37,7 +35,6 @@ import { Clock, ChartNoAxesColumn, TrendingUp, Crown, ArrowUp, ArrowDown, Triang
 
 const { t, locale } = useI18n();
 const router = useRouter();
-const profileStore = useProfileStore();
 const equipmentStore = useEquipmentStore();
 const planStore = usePlanStore();
 const trainingLog = useTrainingLogStore();
@@ -141,21 +138,13 @@ const deloadTextKey = computed(() => {
 
 onMounted(async () => {
   try {
-    await profileStore.load();
-    if (!profileStore.isComplete) {
-      router.replace("/onboarding");
-      return;
-    }
-
-    const benchmarks = await loadBenchmarksOrRedirect(router);
-    if (!benchmarks) return;
-    benchmarkDue.value = isBenchmarkDue(benchmarks, new Date());
-
-    // §103: athleteStore.ensure() loads profile/equipment/trainingLog together (profileStore.load()
-    // here is a cheap repeat of the call above, needed for the onboarding-redirect check) - this
-    // guarantees athleteStore.profile (used by prescribeSession below) is never built from a still-
-    // empty trainingLog/equipment store.
+    // §103: athleteStore.ensure() loads profile/equipment/trainingLog together. The router guard
+    // (requiresProfile/requiresBaseline on this route, see src/router/index.js) already guarantees a
+    // complete profile and at least one benchmark before this view is ever reached, so there's no
+    // redirect to do here anymore - just read what the guard's bootstrap store already loaded.
     await athleteStore.ensure();
+    benchmarkDue.value = isBenchmarkDue(trainingLog.benchmarks, new Date());
+
     await planStore.loadToday(equipmentStore.data);
 
     const recoveryLogs = trainingLog.recoveryLogs;

@@ -7,7 +7,6 @@ import { useEquipmentStore } from "../stores/equipment.js";
 import { usePlanStore } from "../stores/plan.js";
 import { useTrainingLogStore } from "../stores/trainingLog.js";
 import { useAthleteStore } from "../stores/athlete.js";
-import { loadBenchmarksOrRedirect } from "../router/index.js";
 import { getDayType, getTargetForExercise, BASE_SETS_PER_BLOCK } from "../domain/planGenerator.js";
 import { prescribeSession } from "../domain/athlete/prescribeSession.js";
 import { getRecommendedLoad, groupSetLogsIntoExposures, resolveStartingLoadKg } from "../domain/loadRecommendation.js";
@@ -154,15 +153,15 @@ const totalBlocks = computed(() => planStore.blocks.length);
 
 onMounted(async () => {
   try {
-    if (!(await loadBenchmarksOrRedirect(router))) return;
-
     // §103/§104: profileStore isn't otherwise loaded on a direct/deep-link visit to this view
     // (unlike Today/Progress/etc.), so athleteStore.profile below would silently fall back to the
     // empty profile (age null, readiness UNKNOWN) without this - ensure() loads profile, equipment
     // AND trainingLog together (Promise.all), so it replaces the separate equipmentStore.load()
     // call that used to be here. Note equipmentStore.load() itself is NOT memoized (unlike
     // trainingLog.load()), so it must not be called a second time below - equipmentStore.data is
-    // already populated by ensure() by the time it's read just after this.
+    // already populated by ensure() by the time it's read just after this. The router guard
+    // (requiresBaseline on this route, see src/router/index.js) already guarantees at least one
+    // benchmark exists before this view is ever reached, replacing the old loadBenchmarksOrRedirect.
     await athleteStore.ensure();
 
     if (!exerciseId.value) {

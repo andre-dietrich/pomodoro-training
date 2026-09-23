@@ -158,6 +158,12 @@
   "progress": {
     "placeholder": "Deine Fortschritts-Trends erscheinen hier.",
     "notEnoughData": "Noch nicht genug Daten.",
+    "tabs": {
+      "overview": "Übersicht",
+      "you": "Du",
+      "forecast": "Prognose",
+      "history": "Verlauf"
+    },
     "range": {
       "label": "Zeitraum",
       "7d": "7 Tage",
@@ -245,7 +251,9 @@
     "next": "Weiter",
     "back": "Zurück",
     "finish": "Fertig",
-    "stepOf": "Schritt {current} von {total}"
+    "stepOf": "Schritt {current} von {total}",
+    "comingSoon": "Bald verfügbar",
+    "close": "Schließen"
   },
   "onboarding": {
     "welcome": "Willkommen bei MicroStrength",

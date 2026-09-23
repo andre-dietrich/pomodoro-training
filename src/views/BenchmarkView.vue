@@ -3,6 +3,7 @@ import { ref, computed, onMounted } from "vue";
 import { useRouter } from "vue-router";
 import { useProfileStore } from "../stores/profile.js";
 import { useTrainingLogStore } from "../stores/trainingLog.js";
+import { useBootstrapStore } from "../stores/bootstrap.js";
 import { EXERCISES } from "../data/exercises.js";
 import { toLocalDateString } from "../domain/date.js";
 import PushupTestStep from "../components/baseline/PushupTestStep.vue";
@@ -22,6 +23,7 @@ const BENCHMARK_DUMBBELL_EXERCISE_IDS = [
 const router = useRouter();
 const profileStore = useProfileStore();
 const trainingLog = useTrainingLogStore();
+const bootstrapStore = useBootstrapStore();
 
 const dumbbellExercises = BENCHMARK_DUMBBELL_EXERCISE_IDS.map((id) => EXERCISES.find((e) => e.id === id));
 
@@ -125,6 +127,7 @@ async function finish() {
     await trainingLog.saveCalibrationResult({ session, setLogs: [setLog] });
   }
 
+  bootstrapStore.markBaselineDone();
   step.value = "done";
 }
 

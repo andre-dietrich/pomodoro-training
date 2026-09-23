@@ -1,9 +1,11 @@
 <script setup>
 import { computed } from "vue";
 import { useI18n } from "vue-i18n";
-import { NAV_TABS } from "../nav.js";
+import { useRoute } from "vue-router";
+import { NAV_TABS, isTabActive } from "../nav.js";
 
 const { locale } = useI18n();
+const route = useRoute();
 
 const today = computed(() =>
   new Date().toLocaleDateString(locale.value, { weekday: "long", day: "numeric", month: "long" }),
@@ -22,7 +24,7 @@ const today = computed(() =>
       :key="tab.to"
       :to="tab.to"
       class="sidebar-nav__item"
-      active-class="sidebar-nav__item--active"
+      :class="{ 'sidebar-nav__item--active': isTabActive(route.path, tab.to) }"
     >
       <component :is="tab.icon" class="sidebar-nav__icon" aria-hidden="true" />
       <span>{{ $t(tab.labelKey) }}</span>

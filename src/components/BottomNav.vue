@@ -1,5 +1,8 @@
 <script setup>
-import { NAV_TABS } from "../nav.js";
+import { useRoute } from "vue-router";
+import { NAV_TABS, isTabActive } from "../nav.js";
+
+const route = useRoute();
 </script>
 
 <template>
@@ -9,7 +12,7 @@ import { NAV_TABS } from "../nav.js";
       :key="tab.to"
       :to="tab.to"
       class="bottom-nav__item"
-      active-class="bottom-nav__item--active"
+      :class="{ 'bottom-nav__item--active': isTabActive(route.path, tab.to) }"
     >
       <component :is="tab.icon" class="bottom-nav__icon" aria-hidden="true" />
       <span class="bottom-nav__label">{{ $t(tab.labelKey) }}</span>

@@ -1,8 +1,9 @@
 <script setup>
-import { onMounted, onUnmounted } from "vue";
+import { computed, onMounted, onUnmounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
-import BottomNav from "./components/BottomNav.vue";
-import SidebarNav from "./components/SidebarNav.vue";
+import { useRoute, useRouter } from "vue-router";
+import TabsLayout from "./layouts/TabsLayout.vue";
+import FlowLayout from "./layouts/FlowLayout.vue";
 import { Toaster } from "./components/ui/toast/index.js";
 import { useEquipmentStore } from "./stores/equipment.js";
 import { useSettingsStore } from "./stores/settings.js";
@@ -13,11 +14,28 @@ import { playChime } from "./sound.js";
 import { toLocalDateString } from "./domain/date.js";
 
 const CHECK_INTERVAL_MS = 60_000;
+const LAYOUTS = { tabs: TabsLayout, flow: FlowLayout };
 
 const { t } = useI18n();
+const route = useRoute();
+const router = useRouter();
 const equipmentStore = useEquipmentStore();
 const settingsStore = useSettingsStore();
 const planStore = usePlanStore();
+
+// Task 20 (Spec §3.1): layout is picked per-route from route.meta.layout ("tabs" is the default for
+// routes that don't set one, e.g. none currently omit it, but this keeps App.vue independent of that
+// invariant). `transitionName` is set from a second `router.beforeEach` (registered here, after the
+// guard in router/index.js) rather than a route watcher, so it's already correct - flow-up entering a
+// flow route, flow-down leaving one, tab-fade otherwise - by the time <component :is="layoutComponent">
+// re-renders for the new route; a watcher on the route would only fire after that render happened.
+const layoutComponent = computed(() => LAYOUTS[route.meta.layout] ?? TabsLayout);
+const transitionName = ref("tab-fade");
+router.beforeEach((to, from) => {
+  const toFlow = to.meta.layout === "flow";
+  const fromFlow = from.meta.layout === "flow";
+  transitionName.value = toFlow && !fromFlow ? "flow-up" : !toFlow && fromFlow ? "flow-down" : "tab-fade";
+});
 
 const notifiedExerciseIds = [];
 let intervalId = null;
@@ -61,10 +79,8 @@ onUnmounted(() => clearInterval(intervalId));
 </script>
 
 <template>
-  <SidebarNav />
-  <main>
-    <router-view />
-  </main>
-  <BottomNav />
+  <Transition :name="transitionName" mode="out-in">
+    <component :is="layoutComponent" />
+  </Transition>
   <Toaster />
 </template>
