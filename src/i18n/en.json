@@ -538,9 +538,18 @@
       "advanced": "Advanced"
     },
     "unilateral": "Unilateral",
-    "noResults": "No exercises found.",
-    "resetFilters": "Reset filters",
     "filterToggle": "Filter",
+    "filterSheet": {
+      "title": "Filter",
+      "reset": "Reset"
+    },
+    "search": {
+      "clear": "Clear search"
+    },
+    "empty": {
+      "title": "No exercise matches the filters",
+      "reset": "Reset filters"
+    },
     "categories": {
       "push": "Push",
       "pull": "Pull",

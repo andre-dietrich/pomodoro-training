@@ -17,6 +17,7 @@ import { useProfileStore } from "../stores/profile.js";
 import { useFavoritesStore } from "../stores/favorites.js";
 import { useExerciseAvailabilityStore } from "../stores/exerciseAvailability.js";
 import ExerciseDetail from "../components/library/ExerciseDetail.vue";
+import EmptyState from "../components/EmptyState.vue";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -24,7 +25,8 @@ import { Input } from "@/components/ui/input";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Toggle } from "@/components/ui/toggle";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { SlidersHorizontal, ChevronRight } from "@lucide/vue";
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription, SheetFooter } from "@/components/ui/sheet";
+import { Search, X, SlidersHorizontal, ChevronRight } from "@lucide/vue";
 
 const { t } = useI18n();
 
@@ -48,16 +50,23 @@ const activeRegion = ref(null);
 const activeEquipment = ref(null);
 const activeDifficulty = ref(null);
 const unilateralOnly = ref(false);
-// Difficulty/unilateral/Region sind im Mockup hinter dem "Filter"-Button versteckt, nicht
-// dauerhaft sichtbar wie Suche/Kategorie-Tabs/Geräte - reduziert die Standardansicht auf das
-// Mockup-Niveau. Region-Filter (Nutzer-Wunsch 2026-08-28) landet hier statt in einer eigenen
-// Top-Level-Reihe, weil er neben den Kategorie-Tabs sonst wie eine zweite, konkurrierende
-// Primärnavigation wirken würde.
-const filtersExpanded = ref(false);
+// Spec §4.4: Ausrüstung/Region/Schwierigkeit/Unilateral sind sekundäre Filter, die hinter einem
+// Filter-Button in einem Sheet liegen - reduziert die dauerhaft sichtbare Filterzeile auf Suche +
+// Kategorie-Tabs (2-Zeilen-Budget). Region-Filter (Nutzer-Wunsch 2026-08-28) landet hier statt in
+// einer eigenen Top-Level-Reihe, weil er neben den Kategorie-Tabs sonst wie eine zweite,
+// konkurrierende Primärnavigation wirken würde.
+const filterSheetOpen = ref(false);
 
 const hasActiveFilters = computed(
   () =>
     search.value || activeRegion.value || activeEquipment.value || activeDifficulty.value || unilateralOnly.value,
+);
+
+// Zähl-Badge auf dem Filter-Button (§4.4): nur die Sheet-internen Filter, nicht die Suche.
+const activeSecondaryFilterCount = computed(
+  () =>
+    [activeEquipment.value, activeRegion.value, activeDifficulty.value].filter((v) => v != null).length +
+    (unilateralOnly.value ? 1 : 0),
 );
 
 const filtered = computed(() => {
@@ -161,13 +170,37 @@ const desktopSelected = computed(() => EXERCISES.find((exercise) => exercise.id 
   <h1>{{ $t("library.title") }}</h1>
 
   <div class="filters">
-    <Input
-      v-model="search"
-      type="search"
-      name="exercise_search"
-      class="filters__search"
-      :placeholder="$t('library.searchPlaceholder')"
-    />
+    <!-- Spec §4.4: Zeile 1 = Suche (Search-Icon links, X löscht) + Filter-Button (kompakt statt
+         als dritte Zeile - die 5 Kategorie-Tabs in Zeile 2 brauchen die volle Breite auf 390px). -->
+    <div class="filters__row filters__row--search">
+      <div class="filters__search-field">
+        <Search class="filters__search-icon" aria-hidden="true" />
+        <Input
+          v-model="search"
+          type="text"
+          name="exercise_search"
+          class="filters__search-input"
+          :class="{ 'filters__search-input--clearable': search }"
+          :placeholder="$t('library.searchPlaceholder')"
+        />
+        <button
+          v-if="search"
+          type="button"
+          class="filters__search-clear"
+          :aria-label="$t('library.search.clear')"
+          @click="search = ''"
+        >
+          <X aria-hidden="true" />
+        </button>
+      </div>
+      <Button type="button" variant="outline" size="sm" class="filters__filter-btn" @click="filterSheetOpen = true">
+        <SlidersHorizontal aria-hidden="true" />
+        {{ $t("library.filterToggle") }}
+        <Badge v-if="activeSecondaryFilterCount > 0" variant="secondary" class="filters__filter-count">
+          {{ activeSecondaryFilterCount }}
+        </Badge>
+      </Button>
+    </div>
 
     <!-- Mockup-Brief 2026-08-28, Batch 13 (Seite 6): 5 Kategorie-Tabs (Bewegungsmuster), ersetzen
          die bisherige Muskelregion-Chip-Reihe - andere Taxonomie, näher am Mockup. -->
@@ -181,66 +214,73 @@ const desktopSelected = computed(() => EXERCISES.find((exercise) => exercise.id 
         </TabsTrigger>
       </TabsList>
     </Tabs>
-
-    <div class="filters__row">
-      <ToggleGroup
-        type="single"
-        class="justify-start"
-        :model-value="activeEquipment"
-        @update:model-value="(v) => (activeEquipment = v ?? null)"
-      >
-        <ToggleGroupItem v-for="equipment in EQUIPMENT_TAGS" :key="equipment" :value="equipment" variant="chip">
-          {{ $t(`library.equipment.${equipment}`) }}
-        </ToggleGroupItem>
-      </ToggleGroup>
-      <Toggle
-        :model-value="filtersExpanded"
-        variant="chip"
-        class="filters__toggle"
-        @update:model-value="(v) => (filtersExpanded = v)"
-      >
-        <SlidersHorizontal class="filters__toggle-icon" aria-hidden="true" />
-        {{ $t("library.filterToggle") }}
-      </Toggle>
-    </div>
-
-    <!-- Nutzer-Wunsch 2026-08-28: Muskelregion-Filter wieder eingesetzt, jetzt als sekundärer
-         Filter hinter "Filter" statt als konkurrierende Top-Level-Reihe neben den Kategorie-Tabs -
-         andere, weiterhin nützliche Taxonomie (Zielmuskel statt Bewegungsmuster). -->
-    <div v-if="filtersExpanded" class="filters__row">
-      <ToggleGroup
-        type="single"
-        class="justify-start"
-        :model-value="activeRegion"
-        @update:model-value="(v) => (activeRegion = v ?? null)"
-      >
-        <ToggleGroupItem v-for="region in BODY_REGIONS" :key="region" :value="region" variant="chip">
-          {{ $t(`library.regions.${region}`) }}
-        </ToggleGroupItem>
-      </ToggleGroup>
-    </div>
-
-    <div v-if="filtersExpanded" class="filters__row">
-      <ToggleGroup
-        type="single"
-        class="justify-start"
-        :model-value="activeDifficulty"
-        @update:model-value="(v) => (activeDifficulty = v ?? null)"
-      >
-        <ToggleGroupItem v-for="level in DIFFICULTY_LEVELS" :key="level" :value="level" variant="chip">
-          {{ $t(`library.difficulty.${level}`) }}
-        </ToggleGroupItem>
-      </ToggleGroup>
-      <Toggle :model-value="unilateralOnly" variant="chip" @update:model-value="(v) => (unilateralOnly = v)">
-        {{ $t("library.unilateral") }}
-      </Toggle>
-    </div>
   </div>
 
-  <!-- Mobile (< 900px): gruppierte Liste, Zeile antippen klappt ExerciseDetail darunter auf. -->
-  <div class="mobile-only">
-    <TransitionGroup name="row" tag="div" class="list rounded-xl border bg-card text-card-foreground shadow">
-      <template v-for="row in groupedRows" :key="row.type === 'header' ? `header-${row.pattern}` : row.exercise.id">
+  <!-- Spec §4.4: Ausrüstung/Region/Schwierigkeit/Unilateral als Sekundärfilter im Sheet, nicht
+       mehr dauerhaft sichtbar - hält den Filterblock oben auf zwei Zeilen. -->
+  <Sheet v-model:open="filterSheetOpen">
+    <SheetContent side="bottom" class="max-h-[90dvh] overflow-y-auto">
+      <SheetHeader class="text-left">
+        <SheetTitle>{{ $t("library.filterSheet.title") }}</SheetTitle>
+        <SheetDescription class="sr-only">{{ $t("library.filterSheet.title") }}</SheetDescription>
+      </SheetHeader>
+
+      <div class="flex flex-col gap-4">
+        <ToggleGroup
+          type="single"
+          class="flex-wrap justify-start gap-2"
+          :model-value="activeEquipment"
+          @update:model-value="(v) => (activeEquipment = v ?? null)"
+        >
+          <ToggleGroupItem v-for="equipment in EQUIPMENT_TAGS" :key="equipment" :value="equipment" variant="chip">
+            {{ $t(`library.equipment.${equipment}`) }}
+          </ToggleGroupItem>
+        </ToggleGroup>
+
+        <ToggleGroup
+          type="single"
+          class="flex-wrap justify-start gap-2"
+          :model-value="activeRegion"
+          @update:model-value="(v) => (activeRegion = v ?? null)"
+        >
+          <ToggleGroupItem v-for="region in BODY_REGIONS" :key="region" :value="region" variant="chip">
+            {{ $t(`library.regions.${region}`) }}
+          </ToggleGroupItem>
+        </ToggleGroup>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <ToggleGroup
+            type="single"
+            class="flex-wrap justify-start gap-2"
+            :model-value="activeDifficulty"
+            @update:model-value="(v) => (activeDifficulty = v ?? null)"
+          >
+            <ToggleGroupItem v-for="level in DIFFICULTY_LEVELS" :key="level" :value="level" variant="chip">
+              {{ $t(`library.difficulty.${level}`) }}
+            </ToggleGroupItem>
+          </ToggleGroup>
+          <Toggle :model-value="unilateralOnly" variant="chip" @update:model-value="(v) => (unilateralOnly = v)">
+            {{ $t("library.unilateral") }}
+          </Toggle>
+        </div>
+      </div>
+
+      <SheetFooter>
+        <Button type="button" variant="ghost" @click="resetFilters">
+          {{ $t("library.filterSheet.reset") }}
+        </Button>
+      </SheetFooter>
+    </SheetContent>
+  </Sheet>
+
+  <!-- Mobile (< 900px): gruppierte Liste, Zeile antippen klappt ExerciseDetail darunter auf.
+       mobile-only muss auf einem eigenen Element dieser SFC sitzen (nicht auf Card direkt) -
+       an ein Child weitergereichte class landet auf dessen Root mit DESSEN scoped data-v-Attribut,
+       wodurch die @media-Regel hier nicht mehr greifen würde. -->
+  <div v-if="groupedRows.length > 0" class="mobile-only">
+    <Card class="list">
+      <TransitionGroup name="row" tag="div">
+        <template v-for="row in groupedRows" :key="row.type === 'header' ? `header-${row.pattern}` : row.exercise.id">
         <h4 v-if="row.type === 'header'" class="exercise-row__group-header">
           {{ $t(`library.movementPatterns.${row.pattern}`) }}
           <span class="exercise-row__group-count">{{ row.count }}</span>
@@ -271,8 +311,9 @@ const desktopSelected = computed(() => EXERCISES.find((exercise) => exercise.id 
             @select-exercise="(id) => (mobileExpandedId = id)"
           />
         </article>
-      </template>
-    </TransitionGroup>
+        </template>
+      </TransitionGroup>
+    </Card>
   </div>
 
   <!-- Desktop (>= 900px): Liste als Tabelle + Detail-Panel nebeneinander, wie im Desktop-Mockup.
@@ -323,12 +364,13 @@ const desktopSelected = computed(() => EXERCISES.find((exercise) => exercise.id 
   </div>
 
   <Transition name="fade">
-    <div v-if="filtered.length === 0" class="empty">
-      <p>{{ $t("library.noResults") }}</p>
-      <Button v-if="hasActiveFilters" type="button" @click="resetFilters">
-        {{ $t("library.resetFilters") }}
-      </Button>
-    </div>
+    <EmptyState
+      v-if="filtered.length === 0"
+      :icon="Search"
+      :title="$t('library.empty.title')"
+      :action-label="hasActiveFilters ? $t('library.empty.reset') : null"
+      @action="resetFilters"
+    />
   </Transition>
 </template>
 
@@ -360,17 +402,66 @@ const desktopSelected = computed(() => EXERCISES.find((exercise) => exercise.id 
   flex-shrink: 0;
 }
 
-.filters__toggle {
-  display: inline-flex;
+/* Spec §4.4: Zeile 1 - Suche (mit Search-Prefix + X-Clear) + kompakter Filter-Button, nicht
+   horizontal scrollbar wie die Chip-Zeilen. */
+.filters__row--search {
   align-items: center;
-  gap: var(--space-1);
-  margin-left: auto;
+  overflow: visible;
 }
 
-.filters__toggle-icon {
-  width: 14px;
-  height: 14px;
+.filters__search-field {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+
+.filters__search-icon {
+  position: absolute;
+  top: 50%;
+  left: var(--space-2);
+  transform: translateY(-50%);
+  width: 16px;
+  height: 16px;
+  color: var(--color-text-muted);
+  pointer-events: none;
+}
+
+.filters__search-input {
+  padding-left: calc(var(--space-2) * 2 + 16px);
+}
+
+.filters__search-input--clearable {
+  padding-right: calc(var(--space-2) * 2 + 16px);
+}
+
+.filters__search-clear {
+  position: absolute;
+  top: 50%;
+  right: var(--space-1);
+  transform: translateY(-50%);
+  width: 28px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  background: none;
+  border-radius: var(--radius-pill);
+  color: var(--color-text-muted);
+}
+
+.filters__search-clear svg {
+  width: 16px;
+  height: 16px;
+}
+
+.filters__filter-btn {
   flex-shrink: 0;
+  gap: var(--space-1);
+}
+
+.filters__filter-count {
+  padding: 0 var(--space-1);
 }
 
 .mobile-only {
@@ -494,15 +585,6 @@ const desktopSelected = computed(() => EXERCISES.find((exercise) => exercise.id 
 
 .exercise-row__detail {
   padding: 0 var(--space-3) var(--space-3);
-}
-
-.empty {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-3);
-  padding: var(--space-6) 0;
-  color: var(--color-text-muted);
 }
 
 .desktop__count {

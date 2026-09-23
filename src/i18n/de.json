@@ -538,9 +538,18 @@
       "advanced": "Sehr fortgeschritten"
     },
     "unilateral": "Einseitig",
-    "noResults": "Keine Übungen gefunden.",
-    "resetFilters": "Filter zurücksetzen",
     "filterToggle": "Filter",
+    "filterSheet": {
+      "title": "Filter",
+      "reset": "Zurücksetzen"
+    },
+    "search": {
+      "clear": "Suche leeren"
+    },
+    "empty": {
+      "title": "Keine Übung passt zu den Filtern",
+      "reset": "Filter zurücksetzen"
+    },
     "categories": {
       "push": "Drücken",
       "pull": "Ziehen",
