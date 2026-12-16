@@ -1,6 +1,7 @@
 import { manifest, version } from "@parcel/service-worker";
 
-const CACHE_NAME = `microstrength-${version}`;
+const CACHE_PREFIX = "microstrength-";
+const CACHE_NAME = `${CACHE_PREFIX}${version}`;
 
 async function install() {
   const cache = await caches.open(CACHE_NAME);
@@ -10,7 +11,9 @@ addEventListener("install", (e) => e.waitUntil(install()));
 
 async function activate() {
   const keys = await caches.keys();
-  await Promise.all(keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key)));
+  // Nur eigene alte Caches: auf GitHub Pages teilen sich alle Projekte eines Accounts dieselbe Origin.
+  const outdated = keys.filter((key) => key.startsWith(CACHE_PREFIX) && key !== CACHE_NAME);
+  await Promise.all(outdated.map((key) => caches.delete(key)));
 }
 addEventListener("activate", (e) => e.waitUntil(activate()));
 
@@ -23,7 +26,8 @@ addEventListener("activate", (e) => e.waitUntil(activate()));
 // `/index.html` instead of the requested path (falling back to a live fetch if it's somehow not
 // cached, and to the cached index again if THAT fetch fails); non-navigation requests (JS/CSS/image
 // chunks, all of which the manifest DOES list under their real hashed path) keep the original
-// exact-match cache-first strategy unchanged.
+// exact-match cache-first strategy unchanged. "index.html" is relative to sw.js, so it also matches
+// when the app is served from a sub-path (GitHub Pages).
 //
 // `toFreshResponse` re-wraps a Cache Storage-sourced Response before using it to answer a
 // navigation: verified against this repo's headless Chromium/Playwright setup, responding to a
@@ -40,13 +44,13 @@ addEventListener("fetch", (e) => {
   if (e.request.mode === "navigate") {
     e.respondWith(
       (async () => {
-        const cached = await caches.match("/index.html");
+        const cached = await caches.match("index.html");
         if (cached) return toFreshResponse(cached);
 
         try {
           return await fetch(e.request);
         } catch {
-          const fallback = await caches.match("/index.html");
+          const fallback = await caches.match("index.html");
           return fallback ? toFreshResponse(fallback) : Response.error();
         }
       })(),

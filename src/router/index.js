@@ -115,7 +115,8 @@ function buildRoutes(overrides = {}) {
 // table + guard either way. main.js calls this once to get the app's real router.
 export function createAppRouter({ history, components } = {}) {
   const router = createRouter({
-    history: history ?? createWebHistory(),
+    // PUBLIC_URL: Unterpfad beim GitHub-Pages-Build (.github/workflows/pages.yml), sonst leer -> "/".
+    history: history ?? createWebHistory(process.env.PUBLIC_URL),
     routes: buildRoutes(components),
   });
 
