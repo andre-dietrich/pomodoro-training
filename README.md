@@ -997,9 +997,23 @@ Last erhöhen, wenn:
 ```text
 beide Arbeitssätze >= obere Wiederholungsgrenze
 AND
-RIR jedes Satzes >= Ziel-RIR
+Wiederholungen + RIR jedes Satzes >= obere Wiederholungsgrenze + Ziel-RIR
 AND
 dies an 2 aufeinanderfolgenden Trainingsexpositionen bestätigt wurde
+```
+
+Wiederholungen und RIR werden immer zusammen betrachtet (siehe §30): Wiederholungen über der
+oberen Grenze gleichen einen RIR unter dem Ziel aus. Ein hoher RIR ersetzt aber keine
+Wiederholungen – die obere Grenze muss tatsächlich erreicht sein (§27).
+
+```text
+Ziel: 5–8 @ RIR2
+
+8 @2   -> zählt (8 + 2 = 10)
+9 @1   -> zählt (entspricht 8 @2)
+17 @1  -> zählt (bei 8 Wdh wären ca. 10 im Tank gewesen)
+8 @1   -> zählt nicht (8 + 1 = 9 < 10)
+6 @4   -> zählt nicht (Obergrenze nicht erreicht)
 ```
 
 Beispiel:
@@ -1054,11 +1068,25 @@ Nicht auf theoretische 20,7 kg bestehen.
 Gewicht reduzieren, wenn:
 
 ```text
-Wiederholungen < untere Zielgrenze
-ODER
-RIR = 0 obwohl RIR2 geplant
+Wiederholungen + RIR < untere Zielgrenze + Ziel-RIR
 ODER
 Technik bricht wiederholt zusammen
+```
+
+Wiederholungen und RIR werden nie einzeln bewertet. Zusammen ergeben sie die geschätzte
+Maximalzahl an Wiederholungen mit dieser Last. Die Last ist nur dann zu schwer, wenn diese
+Kapazität nicht einmal für die untere Zielgrenze am Ziel-RIR reicht.
+
+```text
+Ziel: 5–8 @ RIR2  -> Reduktion, wenn Wdh + RIR < 7
+
+3 @0   -> reduzieren (3)
+4 @2   -> reduzieren (6, zu wenig Wiederholungen)
+5 @1   -> reduzieren (6, Untergrenze nur knapp vor dem Versagen)
+6 @0   -> reduzieren (6, RIR 0 obwohl RIR2 geplant)
+6 @1   -> nicht reduzieren (7, entspricht 5 @2)
+4 @3   -> nicht reduzieren (7, früh abgebrochen, 5 @2 wäre gegangen)
+17 @1  -> nicht reduzieren (18, weit über dem Bereich bis an die Grenze gegangen)
 ```
 
 Standard:

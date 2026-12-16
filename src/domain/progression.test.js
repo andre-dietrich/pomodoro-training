@@ -4,6 +4,8 @@ import {
   evaluateExercise,
   progressionPercent,
   setNeedsLoadReduction,
+  setQualifiesForProgression,
+  estimatedRepCapacity,
   historyNeedsLoadReductionForTechnique,
   isValidSet,
   chooseNextDifficultyVariation,
@@ -138,6 +140,46 @@ test("setNeedsLoadReduction: RIR unter Ziel, aber reps ueber der unteren Zielgre
 test("setNeedsLoadReduction: beide Zielwerte erreicht -> keine Reduktion", () => {
   const rules = { lowerReps: 5, upperReps: 8, targetRir: 2 };
   assert.equal(setNeedsLoadReduction({ reps: 6, rir: 2 }, rules), false);
+});
+
+test("estimatedRepCapacity: Wiederholungen + RIR = geschätzte Maximalwiederholungen mit dieser Last (§30)", () => {
+  assert.equal(estimatedRepCapacity({ reps: 17, rir: 1 }), 18);
+  assert.equal(estimatedRepCapacity({ reps: 8, rir: 2 }), 10);
+});
+
+test("setNeedsLoadReduction: weit über dem Wdh-Bereich bis knapp an die Grenze (17 @ RIR1 bei 5-8 @2) -> keine Reduktion (§30)", () => {
+  assert.equal(setNeedsLoadReduction({ reps: 17, rir: 1 }, STRENGTH_RULES), false);
+  assert.equal(setNeedsLoadReduction({ reps: 20, rir: 0 }, STRENGTH_RULES), false);
+});
+
+test("setNeedsLoadReduction: RIR1 statt RIR2, aber Kapazität reicht für die Untergrenze am Ziel-RIR (6 @1 -> 5 @2) -> keine Reduktion (§30)", () => {
+  assert.equal(setNeedsLoadReduction({ reps: 6, rir: 1 }, STRENGTH_RULES), false);
+});
+
+test("setNeedsLoadReduction: reps unter der Untergrenze, aber früh abgebrochen (4 @3 -> 5 @2 möglich) -> keine Reduktion (§30)", () => {
+  assert.equal(setNeedsLoadReduction({ reps: 4, rir: 3 }, STRENGTH_RULES), false);
+});
+
+test("setNeedsLoadReduction: Untergrenze nur bis zum Versagen geschafft (5 @1 -> 4 @2) -> Reduktion (§30)", () => {
+  assert.equal(setNeedsLoadReduction({ reps: 5, rir: 1 }, STRENGTH_RULES), true);
+});
+
+test("setQualifiesForProgression: Wdh über der Obergrenze gleichen fehlenden RIR aus (17 @1 bei 5-8 @2) (§28)", () => {
+  assert.equal(setQualifiesForProgression({ reps: 17, rir: 1, technique: "good", pain: "none" }, STRENGTH_RULES), true);
+  assert.equal(setQualifiesForProgression({ reps: 9, rir: 1, technique: "good", pain: "none" }, STRENGTH_RULES), true);
+});
+
+test("setQualifiesForProgression: Obergrenze muss tatsächlich erreicht sein, hoher RIR ersetzt keine Wiederholungen (6 @4) (§27/§28)", () => {
+  assert.equal(setQualifiesForProgression({ reps: 6, rir: 4, technique: "good", pain: "none" }, STRENGTH_RULES), false);
+  assert.equal(setQualifiesForProgression({ reps: 8, rir: 1, technique: "good", pain: "none" }, STRENGTH_RULES), false);
+});
+
+test("evaluateExercise: Bankdrücken-Export (38 kg 10@5/20@2, 40 kg 20@2/17@1 bei 5-8 @2) -> READY_TO_PROGRESS statt Reduktion (§28/§30)", () => {
+  const history = [
+    exposure([[10, 5], [20, 2]]),
+    exposure([[20, 2], [17, 1]]),
+  ];
+  assert.equal(evaluateExercise(history, STRENGTH_RULES).status, "READY_TO_PROGRESS");
 });
 
 test("evaluateExercise: reps knapp unter lowerReps bei zielgerechtem RIR loest jetzt LOAD_REDUCTION_RECOMMENDED aus (§30 Bugfix)", () => {

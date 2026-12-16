@@ -11,16 +11,27 @@ function hasSeverePain(exposure) {
   return exposure.sets.some((set) => set.pain === "severe");
 }
 
-// Per-set predicates behind the §28/§30 rules, exported so UI (e.g. SetLogger) can warn
-// about a single set's values without duplicating the rule logic.
-export function setQualifiesForProgression(set, rules) {
-  return isValidSet(set) && set.reps >= rules.upperReps && set.rir >= rules.targetRir;
+// §28/§30: Wiederholungen und RIR werden nie einzeln bewertet, sondern immer als Paar - zusammen
+// ergeben sie die geschätzte Maximalwiederholungszahl mit dieser Last. 17 @ RIR1 heißt "18 wären
+// gegangen", nicht "zu schwer", nur weil RIR1 unter dem Ziel-RIR2 liegt.
+export function estimatedRepCapacity(set) {
+  return set.reps + set.rir;
 }
 
-// §30: reduce load if reps < lower target range OR RIR is below target (either alone is enough,
-// not both at once - e.g. reps just under the lower bound at target RIR still triggers this).
+// Per-set predicates behind the §28/§30 rules, exported so UI (e.g. SetLogger) can warn
+// about a single set's values without duplicating the rule logic.
+// §27/§28: die Obergrenze muss tatsächlich erreicht sein (hoher RIR ersetzt keine Wiederholungen),
+// und die Kapazität muss für die Obergrenze am Ziel-RIR reichen - Wdh über der Obergrenze gleichen
+// einen RIR unter dem Ziel aus (9 @1 bei 5-8 @2 = 8 @2).
+export function setQualifiesForProgression(set, rules) {
+  return isValidSet(set) && set.reps >= rules.upperReps && estimatedRepCapacity(set) >= rules.upperReps + rules.targetRir;
+}
+
+// §30: Last zu schwer, wenn die Kapazität nicht einmal für die Untergrenze am Ziel-RIR reicht
+// (5-8 @2: Reduktion unter 7, z. B. 4 @2, 5 @1, 6 @0) - weder zu wenig Wdh allein (4 @3 = 5 @2 möglich)
+// noch zu wenig RIR allein (17 @1, weit über dem Bereich) lösen sie aus.
 export function setNeedsLoadReduction(set, rules) {
-  return set.reps < rules.lowerReps || set.rir < rules.targetRir;
+  return estimatedRepCapacity(set) < rules.lowerReps + rules.targetRir;
 }
 
 function qualifiesForProgression(exposure, rules) {

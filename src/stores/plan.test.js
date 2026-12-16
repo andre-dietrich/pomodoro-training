@@ -51,8 +51,9 @@ test("planStore.resolveSessionPlan: Heute und Training erhalten für dieselben D
   // in "base" -> READY_TO_PROGRESS -> nächste Sprosse (§31/§63).
   await logExposure(trainingLog, { exerciseId: "pull_up", variationId: "base", reps: 8, rir: 2, daysAgo: 4 });
   await logExposure(trainingLog, { exerciseId: "pull_up", variationId: "base", reps: 8, rir: 2, daysAgo: 2 });
-  // KH-Bankdrücken: letzte Exposition unter Ziel-RIR -> LOAD_REDUCTION_RECOMMENDED (§30).
-  await logExposure(trainingLog, { exerciseId: "dumbbell_bench_press", variationId: "flat_bench", load: 20, reps: 6, rir: 1, daysAgo: 2 });
+  // KH-Bankdrücken: 5 @ RIR1 (Kapazität 6) reicht nicht für die Untergrenze 5 @ RIR2
+  // -> LOAD_REDUCTION_RECOMMENDED (§30).
+  await logExposure(trainingLog, { exerciseId: "dumbbell_bench_press", variationId: "flat_bench", load: 20, reps: 5, rir: 1, daysAgo: 2 });
 
   await useAthleteStore().ensure();
   const plan = usePlanStore();
