@@ -25,8 +25,8 @@ npm run build     # parcel build src/index.html
 npm test          # node --test "src/**/*.test.js"  (glob is quoted, Node's test runner expands it)
 ```
 
-Every push to `master` runs the tests and publishes to GitHub Pages (`.github/workflows/pages.yml`), built
-with `PUBLIC_URL=/<repo>/` — no absolute `/…` asset or route URLs outside vue-router.
+Every push to `master` runs the tests and publishes `dist/` to the `gh-pages` branch
+(`.github/workflows/pages.yml`), built with `PUBLIC_URL=/<repo>/` — no absolute `/…` asset or route URLs outside vue-router.
 
 Run a single test file directly (faster than the full suite):
 
