@@ -1,12 +1,11 @@
 import { defineStore } from "pinia";
 import {
-  getDayType,
   generateDayPlan,
   distributeBlocksAcrossWindow,
   getNextBlock,
   getTargetForExercise,
 } from "../domain/planGenerator.js";
-import { applyScheduleOverrides } from "../domain/calendar.js";
+import { applyScheduleOverrides, resolveDayType } from "../domain/calendar.js";
 import { toLocalDateString } from "../domain/date.js";
 import { evaluateExercise, chooseNextDifficultyVariation, resolveCurrentVariation } from "../domain/progression.js";
 import { getRecommendedLoad, groupSetLogsIntoExposures, resolveStartingLoadKg } from "../domain/loadRecommendation.js";
@@ -49,13 +48,13 @@ export const usePlanStore = defineStore("plan", {
   }),
   actions: {
     async loadToday(equipment) {
-      const dayType = getDayType(new Date());
-      this.dayType = dayType;
-
       // Vor dem Ruhetag-Return geladen: Heute's Wochenstreifen/DaySheet lesen die Overrides der
       // anderen Tage aus demselben Store, auch wenn heute selbst trainingsfrei ist.
       const scheduleStore = useScheduleStore();
       await scheduleStore.load();
+
+      const dayType = resolveDayType(new Date(), scheduleStore.overrides);
+      this.dayType = dayType;
 
       if (!dayType) {
         this.blocks = [];
@@ -102,7 +101,9 @@ export const usePlanStore = defineStore("plan", {
       const trainingLog = useTrainingLogStore();
       const athleteStore = useAthleteStore();
       const equipmentStore = useEquipmentStore();
+      const scheduleStore = useScheduleStore();
       await trainingLog.load();
+      await scheduleStore.load();
 
       const allSetLogs = trainingLog.setLogs;
       const sessions = trainingLog.sessions;
@@ -110,7 +111,7 @@ export const usePlanStore = defineStore("plan", {
       const dumbbells = equipmentStore.data?.dumbbells;
       const exerciseSetLogs = allSetLogs.filter((log) => log.exercise_id === exercise.id);
 
-      const dayType = getDayType(now) ?? "A";
+      const dayType = resolveDayType(now, scheduleStore.overrides) ?? "A";
       const deloadActive = isDeloadActiveForExercise({ setLogs: exerciseSetLogs, exerciseId: exercise.id, recoveryLogs, sessions, now });
       const deloadReason = getDeloadReasonForExercise({ setLogs: exerciseSetLogs, exerciseId: exercise.id, recoveryLogs, sessions });
 

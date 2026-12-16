@@ -26,5 +26,13 @@ export const useScheduleStore = defineStore("schedule", {
       else this.overrides[index] = record;
       return record;
     },
+
+    // "Trotzdem trainieren": macht einen Ruhetag zum Trainingstag (domain/calendar.js#resolveDayType).
+    async setDayType(date, dayType) {
+      const record = { id: `${date}_day_type`, date, day_type: dayType };
+      await put("scheduleOverrides", record);
+      this.overrides = [...this.overrides.filter((o) => o.id !== record.id), record];
+      return record;
+    },
   },
 });

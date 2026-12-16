@@ -20,6 +20,7 @@
       "tomorrow": "Next session tomorrow at {time}",
       "onDay": "Next session on {day} at {time}"
     },
+    "trainAnyway": "Train anyway",
     "browseExercises": "Browse exercises",
     "nextUnit": {
       "eyebrow": "Next session",

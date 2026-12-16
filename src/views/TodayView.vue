@@ -23,7 +23,7 @@ import { useScheduleStore } from "../stores/schedule.js";
 import { useExerciseAvailabilityStore } from "../stores/exerciseAvailability.js";
 import { EXERCISES } from "../data/exercises.js";
 import { getDayType } from "../domain/planGenerator.js";
-import { planForDate } from "../domain/calendar.js";
+import { planForDate, resolveDayType, extraDayTypeFor } from "../domain/calendar.js";
 import { isBenchmarkDue } from "../domain/benchmark.js";
 import {
   getCurrentStreakDays,
@@ -124,7 +124,7 @@ const weekDays = computed(() => {
     const date = new Date(weekStart);
     date.setDate(weekStart.getDate() + i);
     const dateStr = toLocalDateString(date);
-    const blocks = getDayType(date) === null ? [] : blocksForDate(dateStr);
+    const blocks = blocksForDate(dateStr);
     const completed = trainingLog.completedExerciseIdsFor(dateStr);
     const done = blocks.filter((b) => completed.includes(b.exercise_id)).length;
     let state = "planned";
@@ -159,8 +159,8 @@ const daySheetOpen = ref(false);
 const daySheet = computed(() => {
   if (!daySheetDate.value) return { title: "", description: "", blocks: [], editable: false };
   const date = dateFromStr(daySheetDate.value);
-  const dayType = getDayType(date);
-  const blocks = dayType === null ? [] : blocksForDate(daySheetDate.value);
+  const dayType = resolveDayType(date, scheduleStore.overrides);
+  const blocks = blocksForDate(daySheetDate.value);
   return {
     title: formatDate(date, locale.value, { style: "weekday" }),
     // Nur heute/zukünftige Tage sind verschiebbar - vergangene Blöcke sind bereits gelaufen.
@@ -313,6 +313,12 @@ async function loadNextUnit() {
   sessionPlan.value = await planStore.resolveSessionPlan(planStore.nextBlock.exercise_id, { now: new Date() });
 }
 
+async function trainAnyway() {
+  await scheduleStore.setDayType(todayDateStr, extraDayTypeFor(now, scheduleStore.overrides));
+  await planStore.loadToday(equipmentStore.data);
+  await loadNextUnit();
+}
+
 function startTraining() {
   router.push({ path: "/training", query: { exercise: planStore.nextBlock.exercise_id } });
 }
@@ -446,9 +452,16 @@ onMounted(async () => {
             :icon="Leaf"
             :title="$t('today.restDay')"
             :text="restDayText"
-            :action-label="$t('today.browseExercises')"
-            @action="router.push('/exercises')"
-          />
+          >
+            <template #action>
+              <div class="flex flex-col gap-2">
+                <Button type="button" class="min-h-11" @click="trainAnyway">{{ $t("today.trainAnyway") }}</Button>
+                <Button type="button" variant="ghost" class="min-h-11" @click="router.push('/exercises')">
+                  {{ $t("today.browseExercises") }}
+                </Button>
+              </div>
+            </template>
+          </EmptyState>
         </CardContent>
       </Card>
 

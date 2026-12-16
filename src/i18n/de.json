@@ -20,6 +20,7 @@
       "tomorrow": "Nächste Einheit morgen um {time}",
       "onDay": "Nächste Einheit am {day} um {time}"
     },
+    "trainAnyway": "Trotzdem trainieren",
     "browseExercises": "Übungen ansehen",
     "nextUnit": {
       "eyebrow": "Nächste Einheit",

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { applyScheduleOverrides, getDailyAdherenceMap, planForDate } from "./calendar.js";
+import { applyScheduleOverrides, extraDayTypeFor, getDailyAdherenceMap, planForDate, resolveDayType } from "./calendar.js";
 
 const EQUIPMENT = {
   dumbbells: { available: true },
@@ -60,4 +60,16 @@ test("getDailyAdherenceMap: freie Tage haben ratio null (kein Trainingstag)", ()
     toDate: new Date("2026-08-29T00:00:00"),
   });
   assert.equal(map[0].ratio, null);
+});
+
+test("resolveDayType/extraDayTypeFor: Ruhetag wird per Override Trainingstag, A/B wechseln weiter ab (§20)", () => {
+  const saturday = new Date("2026-09-26T00:00:00");
+  const sunday = new Date("2026-09-27T00:00:00");
+  assert.equal(resolveDayType(saturday, []), null);
+  assert.equal(extraDayTypeFor(saturday, []), "B"); // Freitag war A
+
+  const overrides = [{ id: "2026-09-26_day_type", date: "2026-09-26", day_type: "B" }];
+  assert.equal(resolveDayType(saturday, overrides), "B");
+  assert.equal(extraDayTypeFor(sunday, overrides), "A");
+  assert.ok(planForDate(saturday, EQUIPMENT, overrides).length > 0);
 });
