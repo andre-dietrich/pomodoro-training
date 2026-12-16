@@ -65,11 +65,6 @@ export function generateDayPlan({ dayType, equipment, excludedIds = [] }) {
   return { dayType, blocks };
 }
 
-function toMinutes(hhmm) {
-  const [h, m] = hhmm.split(":").map(Number);
-  return h * 60 + m;
-}
-
 function toHHMM(minutes) {
   const h = Math.floor(minutes / 60)
     .toString()
@@ -100,13 +95,13 @@ export function getSetsPerBlock(baseSets, deloadActive) {
   return Math.max(1, Math.round(baseSets * (1 - DELOAD_PARAMETERS.setReductionPercent / 100)));
 }
 
-export function distributeBlocksAcrossWindow(blocks, { startTime, endTime }) {
-  const start = toMinutes(startTime);
-  const end = toMinutes(endTime);
-  const step = blocks.length > 1 ? (end - start) / (blocks.length - 1) : 0;
+// §24: Beginn des Trainingstags und Standardabstand zwischen zwei Mikroeinheiten.
+const DAY_START_MINUTES = 8 * 60;
+const BLOCK_INTERVAL_MINUTES = 45;
 
+export function scheduleBlocks(blocks) {
   return blocks.map((block, i) => ({
     ...block,
-    scheduled_time: toHHMM(start + step * i),
+    scheduled_time: toHHMM(DAY_START_MINUTES + BLOCK_INTERVAL_MINUTES * i),
   }));
 }

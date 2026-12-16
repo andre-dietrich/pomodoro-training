@@ -6,8 +6,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import EmptyState from "../EmptyState.vue";
 
 // Spec §3.1 ("Kalender-Wochengrid → ... DaySheet"): Blöcke eines Tages mit Uhrzeit-Select
-// (08:00–18:00, 30-min-Schritte). Persistenz macht die View (scheduleStore.setOverride) - hier nur
-// Anzeige + `change-time`-Event.
+// (08:00–18:00, 15-min-Schritte, damit der 45-min-Standardabstand aus §24 im Raster liegt).
+// Persistenz macht die View (scheduleStore.setOverride) - hier nur Anzeige + `change-time`-Event.
 // blocks: [{ exercise_id, scheduled_time, status: "done"|"current"|"upcoming" }]
 const props = defineProps({
   open: { type: Boolean, default: false },
@@ -21,15 +21,14 @@ defineEmits(["update:open", "change-time"]);
 
 const BASE_TIMES = (() => {
   const times = [];
-  for (let minutes = 8 * 60; minutes <= 18 * 60; minutes += 30) {
+  for (let minutes = 8 * 60; minutes <= 18 * 60; minutes += 15) {
     times.push(`${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`);
   }
   return times;
 })();
 
-// Automatisch verteilte Zeiten (distributeBlocksAcrossWindow) liegen nicht immer auf dem
-// 30-min-Raster - die aktuelle Zeit eines Blocks wird deshalb zusätzlich angeboten, sonst zeigte
-// das Select für diesen Block keinen Wert.
+// Früher gespeicherte Verschiebungen können neben dem Raster liegen - die aktuelle Zeit eines Blocks
+// wird deshalb zusätzlich angeboten, sonst zeigte das Select für diesen Block keinen Wert.
 function timeOptions(current) {
   if (!current || BASE_TIMES.includes(current)) return BASE_TIMES;
   return [...BASE_TIMES, current].sort();

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {
   getDayType,
   generateDayPlan,
-  distributeBlocksAcrossWindow,
+  scheduleBlocks,
   getNextBlock,
   getTargetForExercise,
   getSetsPerBlock,
@@ -71,19 +71,12 @@ test("generateDayPlan: manuell ausgeschlossene Übung wird trotz voller Ausrüst
   assert.equal(plan.blocks[0].substituted, true);
 });
 
-test("distributeBlocksAcrossWindow: verteilt Blöcke gleichmäßig über das Zeitfenster (§24)", () => {
-  const blocks = [{ exercise_id: "a" }, { exercise_id: "b" }, { exercise_id: "c" }];
-  const result = distributeBlocksAcrossWindow(blocks, { startTime: "08:00", endTime: "18:00" });
+test("scheduleBlocks: legt ab 08:00 standardmäßig alle 45 Minuten eine Einheit (§24)", () => {
+  const { blocks } = generateDayPlan({ dayType: "A", equipment: FULL_EQUIPMENT });
   assert.deepEqual(
-    result.map((b) => b.scheduled_time),
-    ["08:00", "13:00", "18:00"],
+    scheduleBlocks(blocks).map((b) => b.scheduled_time),
+    ["08:00", "08:45", "09:30", "10:15", "11:00", "11:45"],
   );
-});
-
-test("distributeBlocksAcrossWindow: ein einzelner Block startet am Fensterbeginn", () => {
-  const blocks = [{ exercise_id: "a" }];
-  const result = distributeBlocksAcrossWindow(blocks, { startTime: "08:00", endTime: "18:00" });
-  assert.equal(result[0].scheduled_time, "08:00");
 });
 
 test("getNextBlock: liefert den ersten noch nicht abgeschlossenen Block", () => {

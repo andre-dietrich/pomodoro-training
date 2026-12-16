@@ -57,11 +57,11 @@ Beispiel:
 
 ```text
 08:00  Kurzhantel-Bankdrücken       3–5 min
-10:00  Klimmzüge                    2–4 min
-12:00  Bulgarian Split Squat        3–5 min
-14:00  Kurzhantel-Rudern            3–5 min
-16:00  Romanian Deadlift            3–5 min
-18:00  Schulterdrücken              3–5 min
+08:45  Klimmzüge                    2–4 min
+09:30  Bulgarian Split Squat        3–5 min
+10:15  Kurzhantel-Rudern            3–5 min
+11:00  Romanian Deadlift            3–5 min
+11:45  Schulterdrücken              3–5 min
 ```
 
 Der Nutzer absolviert also mehrere kleine Trainingseinheiten, ohne einen langen Trainingsblock reservieren zu müssen.
@@ -855,13 +855,14 @@ Standard:
 6 Mikroeinheiten pro Trainingstag
 ```
 
-Empfohlene Distanz:
+Standardabstand:
 
 ```text
-ca. 90–150 Minuten
+45 Minuten, beginnend um 08:00
 ```
 
-Das ist keine physiologisch zwingende Grenze.
+Das ist keine physiologisch zwingende Grenze. Bei diesem Abstand gilt der Körper meist noch als
+aufgewärmt (§104: Satz in den letzten 60 Minuten), das Warm-up ab der zweiten Einheit fällt also kürzer aus.
 
 Der Nutzer kann die Blöcke flexibel verschieben.
 
@@ -869,14 +870,14 @@ Beispiel:
 
 ```text
 08:00
-10:00
-12:00
-14:00
-16:00
-18:00
+08:45
+09:30
+10:15
+11:00
+11:45
 ```
 
-oder:
+oder vom Nutzer über den Tag verteilt:
 
 ```text
 07:30
@@ -2286,22 +2287,22 @@ Ein Satz kann mehrere Muskelgruppen gleichzeitig belasten.
 
 ```text
 08:00  KH Bank             2 × 5–8
-10:00  Klimmzug            2 × 4–8
-12:00  Split Squat         2 × 6–10
-14:00  KH Row              2 × 6–10
-16:00  RDL                 2 × 6–10
-18:00  Shoulder Press      2 × 5–10
+08:45  Klimmzug            2 × 4–8
+09:30  Split Squat         2 × 6–10
+10:15  KH Row              2 × 6–10
+11:00  RDL                 2 × 6–10
+11:45  Shoulder Press      2 × 5–10
 ```
 
 ## Dienstag – B
 
 ```text
 08:00  Weighted Push-up    2 × 8–15
-10:00  Chin-up             2 × 6–12
-12:00  Goblet Squat        2 × 8–15
-14:00  KH Row              2 × 8–15
-16:00  Single-leg RDL      2 × 8–15
-18:00  Lateral Raise       2 × 12–20
+08:45  Chin-up             2 × 6–12
+09:30  Goblet Squat        2 × 8–15
+10:15  KH Row              2 × 8–15
+11:00  Single-leg RDL      2 × 8–15
+11:45  Lateral Raise       2 × 12–20
 ```
 
 ## Mittwoch

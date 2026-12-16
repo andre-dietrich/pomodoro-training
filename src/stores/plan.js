@@ -1,7 +1,7 @@
 import { defineStore } from "pinia";
 import {
   generateDayPlan,
-  distributeBlocksAcrossWindow,
+  scheduleBlocks,
   getNextBlock,
   getTargetForExercise,
 } from "../domain/planGenerator.js";
@@ -36,10 +36,6 @@ function byNewestFirst(a, b) {
   return new Date(b.timestamp) - new Date(a.timestamp);
 }
 
-// Exported (Task 27): views/more/ScheduleView.vue reads this to show the (fixed, read-only) daily
-// window per row instead of hardcoding "08:00"/"18:00" a second time.
-export const DAY_WINDOW = { startTime: "08:00", endTime: "18:00" };
-
 export const usePlanStore = defineStore("plan", {
   state: () => ({
     dayType: null,
@@ -73,7 +69,7 @@ export const usePlanStore = defineStore("plan", {
       // für den heutigen Plan - danach nach Uhrzeit sortiert, damit getNextBlock den zeitlich
       // nächsten offenen Block liefert, nicht den ursprünglich ersten.
       this.blocks = applyScheduleOverrides(
-        distributeBlocksAcrossWindow(plan.blocks, DAY_WINDOW),
+        scheduleBlocks(plan.blocks),
         scheduleStore.forDate(today),
       ).sort((a, b) => a.scheduled_time.localeCompare(b.scheduled_time));
 

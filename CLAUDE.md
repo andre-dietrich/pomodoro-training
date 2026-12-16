@@ -43,7 +43,7 @@ Strict layering, data flows one direction: **domain → stores → views/compone
   concern: `progression.js` (evaluate a training exposure against rep/RIR rules → status like
   `READY_TO_PROGRESS` / `PAUSED_PAIN` / `LOAD_REDUCTION_RECOMMENDED`), `loadRecommendation.js` (pick the
   next equipment-available weight step), `planGenerator.js` (build a day's exercise blocks from day type
-  A/B + available equipment, then distribute them across a time window), `benchmark.js`, `assessment.js`
+  A/B + available equipment, then schedule them every 45 minutes from 08:00, README §24), `benchmark.js`, `assessment.js`
   (baseline/benchmark calibration records), `metrics.js` (e1RM, volume load, relative strength),
   `progress.js` (trend/plateau detection), `calendar.js`, `safetyCheck.js`, `warmup.js` (`getWarmupPlan`,
   README §104), `forecast.js` + `goals.js` + `scenario.js` (12-week strength/body-weight projections and

@@ -9,7 +9,7 @@ import { useI18n } from "vue-i18n";
 import { useRouter } from "vue-router";
 import { Info, ChevronLeft, ChevronRight } from "@lucide/vue";
 import { useEquipmentStore } from "../../stores/equipment.js";
-import { usePlanStore, DAY_WINDOW } from "../../stores/plan.js";
+import { usePlanStore } from "../../stores/plan.js";
 import { useScheduleStore } from "../../stores/schedule.js";
 import { useTrainingLogStore } from "../../stores/trainingLog.js";
 import { useExerciseAvailabilityStore } from "../../stores/exerciseAvailability.js";
@@ -58,11 +58,13 @@ const weekDays = computed(() => {
     const dateStr = toLocalDateString(date);
     const dayType = getDayType(date);
     const blocks = dayType === null ? [] : blocksForDate(dateStr);
+    const times = blocks.map((b) => b.scheduled_time).sort();
     return {
       date: dateStr,
       shortLabel: shortFormatter.format(date).replace(/\.$/, ""),
       dayType,
       unitsCount: blocks.length,
+      timeRange: times.length > 1 ? `${times[0]}–${times.at(-1)}` : times[0],
     };
   });
 });
@@ -153,7 +155,7 @@ onMounted(async () => {
             <div class="flex min-w-0 flex-1 flex-col">
               <span class="text-base">{{ t(`schedule.dayType.${day.dayType ?? "rest"}`) }}</span>
               <span v-if="day.dayType !== null" class="text-sm text-muted-foreground">
-                {{ DAY_WINDOW.startTime }}–{{ DAY_WINDOW.endTime }} · {{ t("schedule.units", { n: day.unitsCount }, day.unitsCount) }}
+                <template v-if="day.timeRange">{{ day.timeRange }} · </template>{{ t("schedule.units", { n: day.unitsCount }, day.unitsCount) }}
               </span>
             </div>
             <ChevronRight v-if="day.dayType !== null" class="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />

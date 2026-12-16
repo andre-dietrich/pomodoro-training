@@ -1,7 +1,5 @@
-import { getDayType, generateDayPlan, distributeBlocksAcrossWindow } from "./planGenerator.js";
+import { getDayType, generateDayPlan, scheduleBlocks } from "./planGenerator.js";
 import { toLocalDateString as toDateStr } from "./date.js";
-
-const DAY_WINDOW = { startTime: "08:00", endTime: "18:00" };
 
 function addDays(date, days) {
   const result = new Date(date);
@@ -31,7 +29,7 @@ export function extraDayTypeFor(date, overrides) {
   return "A";
 }
 
-// One day's blocks via the generateDayPlan/distributeBlocksAcrossWindow/applyScheduleOverrides
+// One day's blocks via the generateDayPlan/scheduleBlocks/applyScheduleOverrides
 // pipeline (Today's week strip/DaySheet use it for days other than today).
 // `excludedIds` (optional) mirrors planStore.loadToday's exercise-availability exclusions, so a
 // non-today day in Today's week strip counts the same blocks as today's own plan.
@@ -40,10 +38,9 @@ export function planForDate(date, equipment, overrides, excludedIds = []) {
   if (!dayType) return [];
 
   const plan = generateDayPlan({ dayType, equipment, excludedIds });
-  const distributed = distributeBlocksAcrossWindow(plan.blocks, DAY_WINDOW);
   const dateStr = toDateStr(date);
   const overridesForDate = overrides.filter((o) => o.date === dateStr);
-  return applyScheduleOverrides(distributed, overridesForDate);
+  return applyScheduleOverrides(scheduleBlocks(plan.blocks), overridesForDate);
 }
 
 export function getDailyAdherenceMap(sessions, equipment, { fromDate, toDate }) {
