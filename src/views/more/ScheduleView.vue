@@ -4,6 +4,7 @@
 // wie Heute (Task 22) - Uhrzeiten bleiben über denselben scheduleOverrides-Pfad editierbar, vergangene
 // Tage read-only. Der Wochenrhythmus selbst (welcher Tag A/B/Ruhetag ist) ist in dieser Version fest
 // verdrahtet (domain/planGenerator.getDayType) - reine Anzeige + Zeit-Verschiebung, kein Editor dafür.
+// Ausnahme: ein Ruhetag mit "Trotzdem trainieren" erscheint als Trainingstag (calendar.resolveDayType).
 import { computed, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRouter } from "vue-router";
@@ -13,8 +14,7 @@ import { usePlanStore } from "../../stores/plan.js";
 import { useScheduleStore } from "../../stores/schedule.js";
 import { useTrainingLogStore } from "../../stores/trainingLog.js";
 import { useExerciseAvailabilityStore } from "../../stores/exerciseAvailability.js";
-import { getDayType } from "../../domain/planGenerator.js";
-import { planForDate } from "../../domain/calendar.js";
+import { planForDate, resolveDayType } from "../../domain/calendar.js";
 import { toLocalDateString, startOfWeek } from "../../domain/date.js";
 import { formatDate } from "@/lib/format.js";
 import PageHeader from "../../components/PageHeader.vue";
@@ -56,7 +56,7 @@ const weekDays = computed(() => {
     const date = new Date(weekStart);
     date.setDate(weekStart.getDate() + i);
     const dateStr = toLocalDateString(date);
-    const dayType = getDayType(date);
+    const dayType = resolveDayType(date, scheduleStore.overrides);
     const blocks = dayType === null ? [] : blocksForDate(dateStr);
     const times = blocks.map((b) => b.scheduled_time).sort();
     return {
@@ -81,7 +81,7 @@ const daySheetOpen = ref(false);
 const daySheet = computed(() => {
   if (!daySheetDate.value) return { title: "", description: "", blocks: [], editable: false };
   const date = dateFromStr(daySheetDate.value);
-  const dayType = getDayType(date);
+  const dayType = resolveDayType(date, scheduleStore.overrides);
   const blocks = dayType === null ? [] : blocksForDate(daySheetDate.value);
   return {
     title: formatDate(date, locale.value, { style: "weekday" }),
