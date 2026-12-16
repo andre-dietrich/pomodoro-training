@@ -16,14 +16,6 @@ function commonErrors(exerciseId, count) {
   }));
 }
 
-// Redesign-Plan Batch 3: ein Bild pro Übung/Variation statt pro Text-Schritt (das alte
-// step-`imageId`-Feld oben war tot - von nichts konsumiert). Pfad relativ zu src/assets/exercises/,
-// siehe images.md für den Platzhalter-Workflow. images.md legt genau ein Hero-Bild pro Übung fest
-// (nicht pro Variation) - alle Varianten einer Übung teilen sich dasselbe heroImage.
-function heroImage(exerciseId) {
-  return `${exerciseId}.svg`;
-}
-
 // §63/§78 Progressive Exercise Ladder: 5-stufige Körpergewichts-Schwierigkeitsleiter
 // (regression/base/progression_1/progression_2/progression_3) für Übungen mit
 // progression_type "bodyweight_ladder". WICHTIG: difficulty_rank ist die EINZIGE Quelle für
@@ -31,7 +23,7 @@ function heroImage(exerciseId) {
 // elevation_cm oder Array-Reihenfolge dafür verwenden. elevation_cm ist bei push_up NICHT monoton
 // mit der Schwierigkeit (regression UND progression_2 haben beide positive Werte, aber
 // gegensätzliche Bedeutung: Hände- vs. Fußerhöhung), daher rein Anzeige-Metadata.
-// name/notes halten (wie heroImage) einen i18n-Key, keinen Rohtext.
+// name/notes halten einen i18n-Key, keinen Rohtext.
 function variationName(exerciseId, variationId) {
   return `exercises.${exerciseId}.variations.${variationId}.name`;
 }
@@ -57,7 +49,7 @@ export const EXERCISES = [
     default_rir_volume: [1, 3],
     progression_type: "load",
     library_difficulty: "beginner",
-    variations: [{ id: "flat_bench", difficulty_rank: 1, steps: steps("dumbbell_bench_press", 10), commonErrors: commonErrors("dumbbell_bench_press", 3), heroImage: heroImage("dumbbell_bench_press") }],
+    variations: [{ id: "flat_bench", difficulty_rank: 1, steps: steps("dumbbell_bench_press", 10), commonErrors: commonErrors("dumbbell_bench_press", 3) }],
   },
   {
     id: "pull_up",
@@ -77,11 +69,11 @@ export const EXERCISES = [
     // Körpergewichts-Klimmzug, jetzt Sprosse progression_2 (rank 4) - Bandstärken sind die neuen
     // leichteren Sprossen darunter, Archer die neue schwerste Sprosse darüber.
     variations: [
-      { id: "regression", difficulty_rank: 1, assistance_type: "band", assistance_level: "strong", nameKey: variationName("pull_up", "regression"), notes: variationNote("pull_up", "regression"), steps: steps("pull_up", 6), commonErrors: commonErrors("pull_up", 3), heroImage: heroImage("pull_up") },
-      { id: "base", difficulty_rank: 2, assistance_type: "band", assistance_level: "medium", nameKey: variationName("pull_up", "base"), notes: variationNote("pull_up", "base"), steps: steps("pull_up", 6), commonErrors: commonErrors("pull_up", 3), heroImage: heroImage("pull_up") },
-      { id: "progression_1", difficulty_rank: 3, assistance_type: "band", assistance_level: "light", nameKey: variationName("pull_up", "progression_1"), notes: variationNote("pull_up", "progression_1"), steps: steps("pull_up", 6), commonErrors: commonErrors("pull_up", 3), heroImage: heroImage("pull_up") },
-      { id: "pronated", difficulty_rank: 4, assistance_type: null, assistance_level: null, nameKey: variationName("pull_up", "pronated"), notes: variationNote("pull_up", "pronated"), steps: steps("pull_up", 6), commonErrors: commonErrors("pull_up", 3), heroImage: heroImage("pull_up") },
-      { id: "progression_3", difficulty_rank: 5, assistance_type: null, assistance_level: null, nameKey: variationName("pull_up", "progression_3"), notes: variationNote("pull_up", "progression_3"), steps: steps("pull_up", 6), commonErrors: commonErrors("pull_up", 3), heroImage: heroImage("pull_up") },
+      { id: "regression", difficulty_rank: 1, assistance_type: "band", assistance_level: "strong", nameKey: variationName("pull_up", "regression"), notes: variationNote("pull_up", "regression"), steps: steps("pull_up", 6), commonErrors: commonErrors("pull_up", 3) },
+      { id: "base", difficulty_rank: 2, assistance_type: "band", assistance_level: "medium", nameKey: variationName("pull_up", "base"), notes: variationNote("pull_up", "base"), steps: steps("pull_up", 6), commonErrors: commonErrors("pull_up", 3) },
+      { id: "progression_1", difficulty_rank: 3, assistance_type: "band", assistance_level: "light", nameKey: variationName("pull_up", "progression_1"), notes: variationNote("pull_up", "progression_1"), steps: steps("pull_up", 6), commonErrors: commonErrors("pull_up", 3) },
+      { id: "pronated", difficulty_rank: 4, assistance_type: null, assistance_level: null, nameKey: variationName("pull_up", "pronated"), notes: variationNote("pull_up", "pronated"), steps: steps("pull_up", 6), commonErrors: commonErrors("pull_up", 3) },
+      { id: "progression_3", difficulty_rank: 5, assistance_type: null, assistance_level: null, nameKey: variationName("pull_up", "progression_3"), notes: variationNote("pull_up", "progression_3"), steps: steps("pull_up", 6), commonErrors: commonErrors("pull_up", 3) },
     ],
   },
   {
@@ -98,7 +90,7 @@ export const EXERCISES = [
     default_rir_volume: [1, 3],
     progression_type: "load",
     library_difficulty: "advanced",
-    variations: [{ id: "standard", difficulty_rank: 1, steps: steps("bulgarian_split_squat", 6), commonErrors: commonErrors("bulgarian_split_squat", 3), heroImage: heroImage("bulgarian_split_squat") }],
+    variations: [{ id: "standard", difficulty_rank: 1, steps: steps("bulgarian_split_squat", 6), commonErrors: commonErrors("bulgarian_split_squat", 3) }],
   },
   {
     id: "dumbbell_row",
@@ -114,7 +106,7 @@ export const EXERCISES = [
     default_rir_volume: [1, 3],
     progression_type: "load",
     library_difficulty: "beginner",
-    variations: [{ id: "standard", difficulty_rank: 1, steps: steps("dumbbell_row", 7), commonErrors: commonErrors("dumbbell_row", 3), heroImage: heroImage("dumbbell_row") }],
+    variations: [{ id: "standard", difficulty_rank: 1, steps: steps("dumbbell_row", 7), commonErrors: commonErrors("dumbbell_row", 3) }],
   },
   {
     id: "dumbbell_romanian_deadlift",
@@ -130,7 +122,7 @@ export const EXERCISES = [
     default_rir_volume: [1, 3],
     progression_type: "load",
     library_difficulty: "intermediate",
-    variations: [{ id: "standard", difficulty_rank: 1, steps: steps("dumbbell_romanian_deadlift", 7), commonErrors: commonErrors("dumbbell_romanian_deadlift", 3), heroImage: heroImage("dumbbell_romanian_deadlift") }],
+    variations: [{ id: "standard", difficulty_rank: 1, steps: steps("dumbbell_romanian_deadlift", 7), commonErrors: commonErrors("dumbbell_romanian_deadlift", 3) }],
   },
   {
     id: "dumbbell_shoulder_press",
@@ -146,7 +138,7 @@ export const EXERCISES = [
     default_rir_volume: [1, 3],
     progression_type: "load",
     library_difficulty: "intermediate",
-    variations: [{ id: "standard", difficulty_rank: 1, steps: steps("dumbbell_shoulder_press", 6), commonErrors: commonErrors("dumbbell_shoulder_press", 3), heroImage: heroImage("dumbbell_shoulder_press") }],
+    variations: [{ id: "standard", difficulty_rank: 1, steps: steps("dumbbell_shoulder_press", 6), commonErrors: commonErrors("dumbbell_shoulder_press", 3) }],
   },
   {
     id: "push_up",
@@ -166,12 +158,12 @@ export const EXERCISES = [
     // beide positive Werte, aber gegensätzliche Bedeutung - Hände erhöht vs. größerer ROM bei
     // Deficit). difficulty_rank ist die einzige Quelle für Ordering/Auswahl, elevation_cm nur Anzeige.
     variations: [
-      { id: "regression", difficulty_rank: 1, elevation_cm: 80, nameKey: variationName("push_up", "regression"), notes: variationNote("push_up", "regression"), steps: steps("push_up", 6), commonErrors: commonErrors("push_up", 3), heroImage: heroImage("push_up") },
+      { id: "regression", difficulty_rank: 1, elevation_cm: 80, nameKey: variationName("push_up", "regression"), notes: variationNote("push_up", "regression"), steps: steps("push_up", 6), commonErrors: commonErrors("push_up", 3) },
       // bestehende "standard"-Variante, rank von 3 auf 2 korrigiert (= base der Ladder).
-      { id: "standard", difficulty_rank: 2, elevation_cm: 0, nameKey: variationName("push_up", "standard"), notes: variationNote("push_up", "standard"), steps: steps("push_up", 6), commonErrors: commonErrors("push_up", 3), heroImage: heroImage("push_up") },
-      { id: "progression_1", difficulty_rank: 3, elevation_cm: -25, nameKey: variationName("push_up", "progression_1"), notes: variationNote("push_up", "progression_1"), steps: steps("push_up", 6), commonErrors: commonErrors("push_up", 3), heroImage: heroImage("push_up") },
-      { id: "progression_2", difficulty_rank: 4, elevation_cm: 12, nameKey: variationName("push_up", "progression_2"), notes: variationNote("push_up", "progression_2"), steps: steps("push_up", 6), commonErrors: commonErrors("push_up", 3), heroImage: heroImage("push_up") },
-      { id: "progression_3", difficulty_rank: 5, elevation_cm: 0, nameKey: variationName("push_up", "progression_3"), notes: variationNote("push_up", "progression_3"), steps: steps("push_up", 6), commonErrors: commonErrors("push_up", 3), heroImage: heroImage("push_up") },
+      { id: "standard", difficulty_rank: 2, elevation_cm: 0, nameKey: variationName("push_up", "standard"), notes: variationNote("push_up", "standard"), steps: steps("push_up", 6), commonErrors: commonErrors("push_up", 3) },
+      { id: "progression_1", difficulty_rank: 3, elevation_cm: -25, nameKey: variationName("push_up", "progression_1"), notes: variationNote("push_up", "progression_1"), steps: steps("push_up", 6), commonErrors: commonErrors("push_up", 3) },
+      { id: "progression_2", difficulty_rank: 4, elevation_cm: 12, nameKey: variationName("push_up", "progression_2"), notes: variationNote("push_up", "progression_2"), steps: steps("push_up", 6), commonErrors: commonErrors("push_up", 3) },
+      { id: "progression_3", difficulty_rank: 5, elevation_cm: 0, nameKey: variationName("push_up", "progression_3"), notes: variationNote("push_up", "progression_3"), steps: steps("push_up", 6), commonErrors: commonErrors("push_up", 3) },
     ],
   },
   {
@@ -188,7 +180,7 @@ export const EXERCISES = [
     default_rir_volume: [1, 3],
     progression_type: "load",
     library_difficulty: "beginner",
-    variations: [{ id: "standard", difficulty_rank: 1, steps: steps("goblet_squat", 6), commonErrors: commonErrors("goblet_squat", 3), heroImage: heroImage("goblet_squat") }],
+    variations: [{ id: "standard", difficulty_rank: 1, steps: steps("goblet_squat", 6), commonErrors: commonErrors("goblet_squat", 3) }],
   },
   {
     id: "single_leg_romanian_deadlift",
@@ -204,7 +196,7 @@ export const EXERCISES = [
     default_rir_volume: [1, 3],
     progression_type: "load",
     library_difficulty: "advanced",
-    variations: [{ id: "standard", difficulty_rank: 2, steps: steps("single_leg_romanian_deadlift", 6), commonErrors: commonErrors("single_leg_romanian_deadlift", 3), heroImage: heroImage("single_leg_romanian_deadlift") }],
+    variations: [{ id: "standard", difficulty_rank: 2, steps: steps("single_leg_romanian_deadlift", 6), commonErrors: commonErrors("single_leg_romanian_deadlift", 3) }],
   },
   {
     id: "hip_thrust",
@@ -220,7 +212,7 @@ export const EXERCISES = [
     default_rir_volume: [1, 3],
     progression_type: "load",
     library_difficulty: "beginner",
-    variations: [{ id: "standard", difficulty_rank: 1, steps: steps("hip_thrust", 5), commonErrors: commonErrors("hip_thrust", 3), heroImage: heroImage("hip_thrust") }],
+    variations: [{ id: "standard", difficulty_rank: 1, steps: steps("hip_thrust", 5), commonErrors: commonErrors("hip_thrust", 3) }],
   },
   {
     id: "lateral_raise",
@@ -236,7 +228,7 @@ export const EXERCISES = [
     default_rir_volume: [1, 3],
     progression_type: "load",
     library_difficulty: "beginner",
-    variations: [{ id: "standard", difficulty_rank: 1, steps: steps("lateral_raise", 5), commonErrors: commonErrors("lateral_raise", 3), heroImage: heroImage("lateral_raise") }],
+    variations: [{ id: "standard", difficulty_rank: 1, steps: steps("lateral_raise", 5), commonErrors: commonErrors("lateral_raise", 3) }],
   },
   {
     id: "hanging_knee_raise",
@@ -255,12 +247,12 @@ export const EXERCISES = [
     // added_load_kg bleibt bei allen 5 Sprossen 0 - reiner Körpergewichts-Ladder ohne
     // Zusatzgewichtspfad (anders als push_up/pull_up/single_leg_calf_raise).
     variations: [
-      { id: "regression", difficulty_rank: 1, added_load_kg: 0, nameKey: variationName("hanging_knee_raise", "regression"), notes: variationNote("hanging_knee_raise", "regression"), steps: steps("hanging_knee_raise", 5), commonErrors: commonErrors("hanging_knee_raise", 3), heroImage: heroImage("hanging_knee_raise") },
+      { id: "regression", difficulty_rank: 1, added_load_kg: 0, nameKey: variationName("hanging_knee_raise", "regression"), notes: variationNote("hanging_knee_raise", "regression"), steps: steps("hanging_knee_raise", 5), commonErrors: commonErrors("hanging_knee_raise", 3) },
       // bestehende "standard"-Variante (volle Beugung), rank korrigiert zu 2 (= base der Ladder).
-      { id: "standard", difficulty_rank: 2, added_load_kg: 0, nameKey: variationName("hanging_knee_raise", "standard"), notes: variationNote("hanging_knee_raise", "standard"), steps: steps("hanging_knee_raise", 5), commonErrors: commonErrors("hanging_knee_raise", 3), heroImage: heroImage("hanging_knee_raise") },
-      { id: "progression_1", difficulty_rank: 3, added_load_kg: 0, nameKey: variationName("hanging_knee_raise", "progression_1"), notes: variationNote("hanging_knee_raise", "progression_1"), steps: steps("hanging_knee_raise", 5), commonErrors: commonErrors("hanging_knee_raise", 3), heroImage: heroImage("hanging_knee_raise") },
-      { id: "progression_2", difficulty_rank: 4, added_load_kg: 0, nameKey: variationName("hanging_knee_raise", "progression_2"), notes: variationNote("hanging_knee_raise", "progression_2"), steps: steps("hanging_knee_raise", 5), commonErrors: commonErrors("hanging_knee_raise", 3), heroImage: heroImage("hanging_knee_raise") },
-      { id: "progression_3", difficulty_rank: 5, added_load_kg: 0, nameKey: variationName("hanging_knee_raise", "progression_3"), notes: variationNote("hanging_knee_raise", "progression_3"), steps: steps("hanging_knee_raise", 5), commonErrors: commonErrors("hanging_knee_raise", 3), heroImage: heroImage("hanging_knee_raise") },
+      { id: "standard", difficulty_rank: 2, added_load_kg: 0, nameKey: variationName("hanging_knee_raise", "standard"), notes: variationNote("hanging_knee_raise", "standard"), steps: steps("hanging_knee_raise", 5), commonErrors: commonErrors("hanging_knee_raise", 3) },
+      { id: "progression_1", difficulty_rank: 3, added_load_kg: 0, nameKey: variationName("hanging_knee_raise", "progression_1"), notes: variationNote("hanging_knee_raise", "progression_1"), steps: steps("hanging_knee_raise", 5), commonErrors: commonErrors("hanging_knee_raise", 3) },
+      { id: "progression_2", difficulty_rank: 4, added_load_kg: 0, nameKey: variationName("hanging_knee_raise", "progression_2"), notes: variationNote("hanging_knee_raise", "progression_2"), steps: steps("hanging_knee_raise", 5), commonErrors: commonErrors("hanging_knee_raise", 3) },
+      { id: "progression_3", difficulty_rank: 5, added_load_kg: 0, nameKey: variationName("hanging_knee_raise", "progression_3"), notes: variationNote("hanging_knee_raise", "progression_3"), steps: steps("hanging_knee_raise", 5), commonErrors: commonErrors("hanging_knee_raise", 3) },
     ],
   },
   {
@@ -279,12 +271,12 @@ export const EXERCISES = [
     library_difficulty: "beginner",
     // elevation_cm ist hier monoton mit der Schwierigkeit nutzbar (anders als push_up).
     variations: [
-      { id: "regression", difficulty_rank: 1, elevation_cm: 0, nameKey: variationName("single_leg_calf_raise", "regression"), notes: variationNote("single_leg_calf_raise", "regression"), steps: steps("single_leg_calf_raise", 5), commonErrors: commonErrors("single_leg_calf_raise", 3), heroImage: heroImage("single_leg_calf_raise") },
+      { id: "regression", difficulty_rank: 1, elevation_cm: 0, nameKey: variationName("single_leg_calf_raise", "regression"), notes: variationNote("single_leg_calf_raise", "regression"), steps: steps("single_leg_calf_raise", 5), commonErrors: commonErrors("single_leg_calf_raise", 3) },
       // bestehende "standard"-Variante (einhändiger Halt), rank von 1 auf 2 korrigiert (= base).
-      { id: "standard", difficulty_rank: 2, elevation_cm: 0, nameKey: variationName("single_leg_calf_raise", "standard"), notes: variationNote("single_leg_calf_raise", "standard"), steps: steps("single_leg_calf_raise", 5), commonErrors: commonErrors("single_leg_calf_raise", 3), heroImage: heroImage("single_leg_calf_raise") },
-      { id: "progression_1", difficulty_rank: 3, elevation_cm: 8, nameKey: variationName("single_leg_calf_raise", "progression_1"), notes: variationNote("single_leg_calf_raise", "progression_1"), steps: steps("single_leg_calf_raise", 5), commonErrors: commonErrors("single_leg_calf_raise", 3), heroImage: heroImage("single_leg_calf_raise") },
-      { id: "progression_2", difficulty_rank: 4, elevation_cm: 8, nameKey: variationName("single_leg_calf_raise", "progression_2"), notes: variationNote("single_leg_calf_raise", "progression_2"), steps: steps("single_leg_calf_raise", 5), commonErrors: commonErrors("single_leg_calf_raise", 3), heroImage: heroImage("single_leg_calf_raise") },
-      { id: "progression_3", difficulty_rank: 5, elevation_cm: 8, nameKey: variationName("single_leg_calf_raise", "progression_3"), notes: variationNote("single_leg_calf_raise", "progression_3"), steps: steps("single_leg_calf_raise", 5), commonErrors: commonErrors("single_leg_calf_raise", 3), heroImage: heroImage("single_leg_calf_raise") },
+      { id: "standard", difficulty_rank: 2, elevation_cm: 0, nameKey: variationName("single_leg_calf_raise", "standard"), notes: variationNote("single_leg_calf_raise", "standard"), steps: steps("single_leg_calf_raise", 5), commonErrors: commonErrors("single_leg_calf_raise", 3) },
+      { id: "progression_1", difficulty_rank: 3, elevation_cm: 8, nameKey: variationName("single_leg_calf_raise", "progression_1"), notes: variationNote("single_leg_calf_raise", "progression_1"), steps: steps("single_leg_calf_raise", 5), commonErrors: commonErrors("single_leg_calf_raise", 3) },
+      { id: "progression_2", difficulty_rank: 4, elevation_cm: 8, nameKey: variationName("single_leg_calf_raise", "progression_2"), notes: variationNote("single_leg_calf_raise", "progression_2"), steps: steps("single_leg_calf_raise", 5), commonErrors: commonErrors("single_leg_calf_raise", 3) },
+      { id: "progression_3", difficulty_rank: 5, elevation_cm: 8, nameKey: variationName("single_leg_calf_raise", "progression_3"), notes: variationNote("single_leg_calf_raise", "progression_3"), steps: steps("single_leg_calf_raise", 5), commonErrors: commonErrors("single_leg_calf_raise", 3) },
     ],
   },
 ];

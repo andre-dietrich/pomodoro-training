@@ -1,4 +1,4 @@
-// Statische Imports aus demselben Grund wie exerciseImages.js: Parcel kann den Dateinamen nicht zur
+// Statische Imports: Parcel kann den Dateinamen nicht zur
 // Build-Zeit auflösen, wenn er erst zur Laufzeit aus der Übungs-Zielregion kommt.
 import chestFrontFemale from "url:./muscle-groups/chest_front_female.png";
 import chestFrontMale from "url:./muscle-groups/chest_front_male.png";

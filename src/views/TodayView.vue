@@ -31,7 +31,6 @@ import {
 } from "../domain/progress.js";
 import { getStreakMilestone } from "../domain/gamification.js";
 import { toLocalDateString, startOfWeek } from "../domain/date.js";
-import { getHeroImageUrl } from "../assets/exerciseImages.js";
 import { formatDate, formatKg } from "@/lib/format.js";
 import { goalTitle } from "@/lib/goalFormat.js";
 import PageHeader from "../components/PageHeader.vue";
@@ -279,11 +278,12 @@ const nextUnit = computed(() => {
         : t("today.lastTimeReps", { reps: last.reps, rir: last.rir });
   }
 
-  const heroImage = exercise.variations[0]?.heroImage;
   return {
     exerciseName: t(`exercises.${exercise.id}.name`),
     variationName: currentVariationName.value,
-    imageUrl: heroImage ? getHeroImageUrl(heroImage, profileStore.data?.sex_for_reference_data) : null,
+    exercise,
+    variation: sessionPlan.value?.variation,
+    sex: profileStore.data?.sex_for_reference_data,
     time: planStore.nextBlock?.scheduled_time ?? null,
     durationMin: Math.ceil((display.restSeconds * (sets - 1) + sets * SECONDS_PER_SET) / 60),
     kpiValue: bodyweight ? t("today.repRange", { repMin, repMax }) : kgNumber(recommendedLoadKg.value),

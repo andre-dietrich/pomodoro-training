@@ -3,22 +3,27 @@
     "name": "Dumbbell Bench Press",
     "target": "Chest, triceps, front delts",
     "steps": {
-      "1": "Back on a stable bench.",
-      "2": "Feet firmly on the floor.",
-      "3": "Shoulder blades slightly back and down.",
-      "4": "Dumbbells at lower/mid-chest height.",
-      "5": "Wrists as neutral as possible.",
-      "6": "Lower the dumbbells under control.",
-      "7": "Elbows roughly 30–60° from the torso.",
-      "8": "Control the bottom position.",
-      "9": "Press the dumbbells up powerfully.",
-      "10": "Keep the shoulder blades stable."
+      "1": "Lie on a stable bench.",
+      "2": "Plant both feet firmly.",
+      "3": "Draw the shoulder blades slightly back and down.",
+      "4": "Hold the weights beside your chest.",
+      "5": "Keep wrists straight and stacked above elbows.",
+      "6": "Angle the upper arms about 30–60° from the torso.",
+      "7": "Press the weights up over the chest.",
+      "8": "Keep the shoulder blades steady and hips on the bench.",
+      "9": "Lower slowly and evenly.",
+      "10": "Pause briefly at the bottom."
     },
     "startPosition": "Back flat on the bench, feet firmly on the floor, shoulder blades pulled slightly back/down, dumbbells at lower/mid-chest height, wrists neutral.",
     "commonErrors": {
-      "1": "Elbows flared too far out (close to 90° from the torso) — increases the load on the shoulder joint instead of distributing it across chest/triceps (§9.1 gives 30–60° as the target range).",
-      "2": "Glutes lift off the bench / strong lower-back arch — the core loses stability, load shifts uncontrolled onto the lower back.",
-      "3": "Dumbbells are \"dropped\" uncontrolled at the bottom instead of being braked — shortens the eccentric phase and makes the RIR estimate (§16) unreliable."
+      "1": "Elbows flare out level with shoulders. Bring them closer to the torso.",
+      "2": "Hips lift. Keep both feet planted and hips on the bench.",
+      "3": "Weights drop. Control the entire descent."
+    },
+    "guide": {
+      "start": "Plant both feet. Hold the weights beside your chest.",
+      "target": "Press up over your chest with straight wrists.",
+      "return": "Slowly lower the weights beside your chest."
     }
   },
   "pull_up": {
@@ -34,16 +39,42 @@
     },
     "startPosition": "Full, controlled hang from the bar, core already stabilized, shoulder blades slightly engaged before the pull begins.",
     "commonErrors": {
-      "1": "Swinging/kipping to generate momentum — per §9.2 this does not count as a regular rep, distorts both rep count and RIR estimate.",
-      "2": "The bottom turnaround point is not fully reached (hang stays \"pulled in\") — shortens the range of motion, makes sets harder to compare over time.",
-      "3": "Chin does not reach bar height — per §9.2 not a valid rep, should not be counted."
+      "1": "Body swings. Settle before pulling again.",
+      "2": "Arms stay bent at the bottom. Lower to straight arms.",
+      "3": "Chin stays below the bar. Use more assistance if needed."
     },
     "variations": {
-      "regression": { "name": "Pull-up, strong band", "note": "With a strong resistance band under the knees/feet — strongest assistance." },
-      "base": { "name": "Pull-up, medium band", "note": "With a medium resistance band — moderate assistance." },
-      "progression_1": { "name": "Pull-up, light band", "note": "With a light resistance band — minimal assistance." },
-      "pronated": { "name": "Pull-up, bodyweight", "note": "Full bodyweight pull-up, pronated grip, no assistance." },
-      "progression_3": { "name": "Archer pull-up", "note": "Pull-up shifted onto one arm, the other arm stays mostly extended — hardest rung." }
+      "regression": {
+        "name": "Pull-up, strong band",
+        "note": "With a strong resistance band under the knees/feet — strongest assistance.",
+        "start": "Place one foot in the secured band. Hang still, palms forward."
+      },
+      "base": {
+        "name": "Pull-up, medium band",
+        "note": "With a medium resistance band — moderate assistance.",
+        "start": "Place one foot in the secured band. Hang still, palms forward."
+      },
+      "progression_1": {
+        "name": "Pull-up, light band",
+        "note": "With a light resistance band — minimal assistance.",
+        "start": "Place one foot in the secured band. Hang still, palms forward."
+      },
+      "pronated": {
+        "name": "Pull-up, bodyweight",
+        "note": "Full bodyweight pull-up, pronated grip, no assistance."
+      },
+      "progression_3": {
+        "name": "Archer pull-up",
+        "note": "Pull-up shifted onto one arm, the other arm stays mostly extended — hardest rung.",
+        "start": "Hang still with a wide overhand grip.",
+        "target": "Pull toward one hand. Extend the other arm sideways.",
+        "return": "Lower to the centre and switch sides."
+      }
+    },
+    "guide": {
+      "start": "Hang still with an overhand grip and straight arms.",
+      "target": "Pull your chin above the bar. Keep your neck long.",
+      "return": "Lower slowly until your arms are straight."
     }
   },
   "bulgarian_split_squat": {
@@ -55,13 +86,18 @@
       "3": "Establish a stable stance.",
       "4": "Bend knee and hip under control.",
       "5": "Go as deep as technically controlled.",
-      "6": "Press up through the whole front foot."
+      "6": "Push up through the whole front foot."
     },
     "startPosition": "Rear foot on a bench or stable elevation, front foot far enough forward that a stable stance with an upright torso is possible, dumbbells at the sides of the body.",
     "commonErrors": {
-      "1": "Front foot too close to the bench — the knee pushes far past the toes on the way down, unnecessarily increases shear load on the knee joint.",
-      "2": "Knee caves inward on the way down (valgus) — loads the inner ligament and kneecap tracking instead of cleanly targeting the working muscles.",
-      "3": "Torso falls forward at the bottom — load shifts from leg/glutes onto the lower back."
+      "1": "Front heel lifts. Adjust your distance from the bench.",
+      "2": "Knee caves in. Guide it in line with your toes.",
+      "3": "Torso pitches forward abruptly. Keep your trunk steady."
+    },
+    "guide": {
+      "start": "Rest your rear foot on a bench. Plant your front foot.",
+      "target": "Lower the back knee. Keep the front knee tracking over the toes.",
+      "return": "Push up through the whole front foot."
     }
   },
   "dumbbell_row": {
@@ -70,7 +106,7 @@
     "steps": {
       "1": "One hand on the bench.",
       "2": "Neutral spine.",
-      "3": "Lower the dumbbell under control.",
+      "3": "Let the weight hang below the shoulder.",
       "4": "Pull the elbow toward the hip.",
       "5": "Retract the shoulder blade.",
       "6": "Hold briefly.",
@@ -78,9 +114,14 @@
     },
     "startPosition": "One hand (or hand and knee) braced on the bench, spine neutral, dumbbell hanging freely down.",
     "commonErrors": {
-      "1": "Torso rotates along with the pull — per §9.4 explicitly to be avoided, fakes more range of motion and takes load off the lats/rhomboids.",
-      "2": "Dumbbell is yanked up with momentum instead of pulled under control — shifts the work onto the traps/lower back, increases lumbar injury risk.",
-      "3": "Rounded back instead of a neutral spine throughout the set — increased disc load, especially critical as the weight increases."
+      "1": "Chest turns sideways. Keep shoulders level.",
+      "2": "Weight jerks up. Pull without momentum.",
+      "3": "Back rounds. Keep the head in line with the spine."
+    },
+    "guide": {
+      "start": "Brace one hand and knee. Let the weight hang.",
+      "target": "Draw your elbow toward your hip. Keep your chest facing down.",
+      "return": "Straighten your arm slowly without twisting."
     }
   },
   "dumbbell_romanian_deadlift": {
@@ -97,9 +138,14 @@
     },
     "startPosition": "Standing upright, knees slightly bent (not locked), dumbbells close in front of the thighs.",
     "commonErrors": {
-      "1": "Movement is performed as a deep squat instead of a hip hinge — per §9.5 explicitly not a squat; this bypasses hamstrings/glutes as the target muscles.",
-      "2": "Rounded back on the way down (spine loses its neutral position) — significantly increased lumbar load, especially critical as load increases.",
-      "3": "Dumbbells drift far away from the body instead of staying close along the legs — increases the lever arm and back load without added training benefit."
+      "1": "Knees bend deeply. Send the hips back.",
+      "2": "Back rounds. Stop the descent earlier.",
+      "3": "Weights drift forward. Keep them close to the legs."
+    },
+    "guide": {
+      "start": "Plant both feet. Soften your knees.",
+      "target": "Push your hips back. Keep the weights close to your legs.",
+      "return": "Bring your hips forward until you stand tall."
     }
   },
   "dumbbell_shoulder_press": {
@@ -115,34 +161,67 @@
     },
     "startPosition": "Seated or standing, dumbbells at shoulder height, core braced before the first press.",
     "commonErrors": {
-      "1": "Strong lower-back arch while pressing up — per §9.6 explicitly to be avoided, compensates for insufficient shoulder strength through the lumbar spine instead of training it.",
-      "2": "Elbows drift far forward instead of staying under the dumbbell to the side — increases shoulder impingement risk.",
-      "3": "Dumbbells drop uncontrolled at the top or bottom instead of being held briefly — makes the RIR estimate inaccurate and increases injury risk at higher loads."
+      "1": "Back arches. Keep ribs over hips.",
+      "2": "Wrists bend. Stack them over the elbows.",
+      "3": "Weights drop. Lower both sides evenly."
+    },
+    "guide": {
+      "start": "Hold weights at shoulder height with vertical forearms.",
+      "target": "Press overhead. Keep your trunk steady.",
+      "return": "Lower both weights slowly to shoulder height."
     }
   },
   "push_up": {
     "name": "Push-Up",
     "target": "Chest, triceps, front delts, core",
     "steps": {
-      "1": "Hands stable on the floor.",
+      "1": "Set your hands and feet as shown.",
       "2": "Body forms a mostly straight line.",
       "3": "Core and glutes braced.",
-      "4": "Lower the chest under control.",
+      "4": "Lower your chest under control.",
       "5": "Elbows not flared out excessively.",
       "6": "Press up fully."
     },
-    "startPosition": "Hands stable on the floor, body forms one continuous straight line from shoulders to heels, core and glutes already braced.",
+    "startPosition": "Brace both hands. Align shoulders, hips and heels. Engage your core and glutes.",
     "commonErrors": {
-      "1": "Hips sag during the movement (\"banana shape\") — the core stops doing the stabilizing work, load shifts onto the lower back.",
-      "2": "Elbows flare out extremely (close to 90° from the torso) — per §9.7 to be avoided, increases shoulder impingement risk.",
-      "3": "Chest does not come close to the floor (shortened range of motion) — reduced training stimulus, distorts the assessment of when the next variation is due per the Progressive Exercise Ladder (§63)."
+      "1": "Hips sag. Engage your core and glutes.",
+      "2": "Shoulders shrug. Keep your neck long.",
+      "3": "Chest rises before hips. Press up as one unit."
     },
     "variations": {
-      "regression": { "name": "Push-up, hands elevated", "note": "Hands on a ~80 cm elevation (e.g. table edge) — reduces the load compared to the standard push-up." },
-      "standard": { "name": "Standard push-up", "note": "Standard execution, no elevation." },
-      "progression_1": { "name": "Push-up, feet elevated", "note": "Feet (not hands!) on a ~25 cm elevation — increases the load compared to the standard push-up." },
-      "progression_2": { "name": "Deficit push-up", "note": "Hands on a ~12 cm elevation (deficit) — greater range of motion than the standard push-up." },
-      "progression_3": { "name": "Archer push-up", "note": "Bodyweight shifted onto one arm, the other arm stays mostly extended to the side — hardest rung." }
+      "regression": {
+        "name": "Push-up, hands elevated",
+        "note": "Hands on a ~80 cm elevation (e.g. table edge) — reduces the load compared to the standard push-up.",
+        "start": "Place hands on a stable raised surface.",
+        "target": "Bring your chest toward the edge. Keep your body straight."
+      },
+      "standard": {
+        "name": "Standard push-up",
+        "note": "Standard execution, no elevation."
+      },
+      "progression_1": {
+        "name": "Push-up, feet elevated",
+        "note": "Feet (not hands!) on a ~25 cm elevation — increases the load compared to the standard push-up.",
+        "start": "Elevate your feet. Plant both hands on the floor."
+      },
+      "progression_2": {
+        "name": "Deficit push-up",
+        "note": "Hands on a ~12 cm elevation (deficit) — greater range of motion than the standard push-up.",
+        "start": "Place hands on two equal, non-slip blocks.",
+        "target": "Lower your chest between the blocks with control."
+      },
+      "progression_3": {
+        "name": "Archer push-up",
+        "note": "Bodyweight shifted onto one arm, the other arm stays mostly extended to the side — hardest rung.",
+        "start": "Set hands wide apart. Viewed from above.",
+        "target": "Lower toward one hand. Keep the other arm long.",
+        "return": "Press back to the centre and switch sides."
+      }
+    },
+    "guide": {
+      "start": "Set hands just wider than shoulders. Keep your body straight.",
+      "target": "Lower your chest. Keep shoulders, hips and heels aligned.",
+      "return": "Press up as one unit until your arms are straight."
     }
   },
   "goblet_squat": {
@@ -158,9 +237,14 @@
     },
     "startPosition": "Dumbbell held vertically in front of the chest, feet shoulder-width and stably positioned.",
     "commonErrors": {
-      "1": "Heels lift off on the way down, weight shifts onto the forefoot — instability and unfavorable knee load.",
-      "2": "Knees cave inward (valgus) instead of tracking over the feet — increased load on the knee joint and inner ligament.",
-      "3": "Rounded back at the bottom instead of an upright, neutral spine — load shifts from the legs onto the lower back."
+      "1": "Heels lift. Stop while both feet stay flat.",
+      "2": "Knees cave in. Keep them in line with the toes.",
+      "3": "Back rounds. Hold the weight close and reduce depth."
+    },
+    "guide": {
+      "start": "Hold the weight upright at your chest. Feet shoulder-width apart.",
+      "target": "Track knees over toes. Keep both heels down.",
+      "return": "Press evenly through both feet to stand."
     }
   },
   "single_leg_romanian_deadlift": {
@@ -176,26 +260,36 @@
     },
     "startPosition": "Standing leg slightly bent, body weight securely on this leg, free leg still on the floor before the hip hinge begins.",
     "commonErrors": {
-      "1": "Pelvis tips sideways or rotates instead of staying controlled and level — per §9.9 explicitly to be avoided, usually a sign of too much speed or too much load for the current balance ability.",
-      "2": "Rounded back while hinging forward — increased lumbar load, as with the two-legged variation (§9.5).",
-      "3": "Free leg swings uncontrolled instead of being actively guided as a counterweight — loss of balance distorts both movement quality and RIR estimate."
+      "1": "Hips twist open. Keep both hip bones facing down.",
+      "2": "Back rounds. Reduce the forward lean.",
+      "3": "Free leg swings. Move your leg and trunk together."
+    },
+    "guide": {
+      "start": "Shift onto one leg. Keep that knee soft.",
+      "target": "Hinge forward and reach the free leg back. Keep hips level.",
+      "return": "Stand tall as you slowly lower the free leg."
     }
   },
   "hip_thrust": {
     "name": "Hip Thrust / Glute Bridge",
     "target": "Glutes, hamstrings",
     "steps": {
-      "1": "Shoulders on a bench if available.",
-      "2": "Feet stable.",
-      "3": "Lower the hips.",
-      "4": "Drive the hips up actively.",
-      "5": "Avoid excessive lower-back hyperextension."
+      "1": "Support your upper back on a stable bench. For a glute bridge, lie on the floor.",
+      "2": "Set feet hip-width apart and bend knees.",
+      "3": "Squeeze glutes and lift hips.",
+      "4": "Pause without arching the lower back.",
+      "5": "Lower hips slowly."
     },
     "startPosition": "Upper back/shoulder area braced on the bench, feet stable and hip-width, hips in the lowered starting position.",
     "commonErrors": {
-      "1": "Excessive lumbar hyperextension at the top — per §9.10 explicitly to be avoided, shifts the load from the glutes onto the lower spine.",
-      "2": "Head/chin pressed back into the neck to gain \"more height\" — usually accompanies the hyperextension, unnecessary neck load.",
-      "3": "Feet positioned too far forward or too far back — shifts the work toward the quads or creates an unfavorable knee angle instead of targeted glute activation."
+      "1": "Back arches. Stop when torso and thighs align.",
+      "2": "Head tips back. Tuck your chin slightly.",
+      "3": "Feet too near or far. Aim for roughly vertical shins at the top."
+    },
+    "guide": {
+      "start": "Support the upper back. Plant both feet.",
+      "target": "Lift until shoulders, hips and knees form a line.",
+      "return": "Lower your hips slowly. Keep both feet planted."
     }
   },
   "lateral_raise": {
@@ -210,9 +304,14 @@
     },
     "startPosition": "Standing upright, dumbbells at the sides of the body, elbows slightly bent (not locked).",
     "commonErrors": {
-      "1": "Using the torso to generate momentum (rocking) — per §9.11 explicitly to be avoided, the traps take over the main work instead of the side deltoid.",
-      "2": "Arms are raised well above shoulder height — increases shoulder impingement risk without added stimulus for the target muscle.",
-      "3": "Weight too heavy, using straight arms as a lever — shifts load onto the elbow/shoulder joint instead of controlled muscle work."
+      "1": "Torso rocks. Use lighter weights if needed.",
+      "2": "Shoulders shrug. Keep your neck long.",
+      "3": "Elbows bend further. Keep the angle steady."
+    },
+    "guide": {
+      "start": "Hold weights at your sides. Soften your elbows.",
+      "target": "Raise arms sideways to shoulder height without swinging.",
+      "return": "Lower slowly to your sides."
     }
   },
   "hanging_knee_raise": {
@@ -221,46 +320,95 @@
     "steps": {
       "1": "Hang from the pull-up bar.",
       "2": "Stabilize the core.",
-      "3": "Raise the knees under control.",
+      "3": "Lift your legs as shown for your variation.",
       "4": "Avoid strong swinging.",
       "5": "Return slowly."
     },
     "startPosition": "Hanging fully and calmly from the pull-up bar, core stabilized before raising the legs.",
     "commonErrors": {
-      "1": "Strong swinging/pendulum motion of the body — per §9.12 explicitly to be avoided, replaces ab work with momentum.",
-      "2": "Arching into the lower back / extending the spine while raising — shifts load from the core onto the lower back.",
-      "3": "Knees are raised only minimally (barely past vertical) — reduced training stimulus for the abs."
+      "1": "Body swings. Start each rep from a still hang.",
+      "2": "Lower back arches. Keep the abs engaged.",
+      "3": "Legs drop. Control the descent to the hang."
     },
     "variations": {
-      "regression": { "name": "Hanging knee raise, reduced range", "note": "Knees are raised only to hip height — reduced range of motion." },
-      "standard": { "name": "Hanging knee raise, full flexion", "note": "Knees are raised to the chest (full flexion)." },
-      "progression_1": { "name": "Hanging leg raise, slightly bent knees", "note": "Legs stay slightly bent, raised to horizontal." },
-      "progression_2": { "name": "Hanging straight-leg raise", "note": "Legs stay straight, raised to horizontal." },
-      "progression_3": { "name": "Toes-to-bar", "note": "Straight legs raised all the way to the bar (toes-to-bar) — hardest rung." }
+      "regression": {
+        "name": "Hanging knee raise, reduced range",
+        "note": "Knees are raised only to hip height — reduced range of motion.",
+        "target": "Raise knees to hip height."
+      },
+      "standard": {
+        "name": "Hanging knee raise, full flexion",
+        "note": "Knees are raised to the chest (full flexion)."
+      },
+      "progression_1": {
+        "name": "Hanging leg raise, slightly bent knees",
+        "note": "Legs stay slightly bent, raised to horizontal.",
+        "target": "Raise legs to horizontal with knees slightly bent."
+      },
+      "progression_2": {
+        "name": "Hanging straight-leg raise",
+        "note": "Legs stay straight, raised to horizontal.",
+        "target": "Raise straight legs to horizontal."
+      },
+      "progression_3": {
+        "name": "Toes-to-bar",
+        "note": "Straight legs raised all the way to the bar (toes-to-bar) — hardest rung.",
+        "target": "Curl the pelvis up and bring toes to the bar. Keep arms straight."
+      }
+    },
+    "guide": {
+      "start": "Hang still. Brace your abs.",
+      "target": "Bring knees toward your chest. Curl the pelvis up slightly.",
+      "return": "Lower your legs slowly and settle into a still hang."
     }
   },
   "single_leg_calf_raise": {
     "name": "Single-Leg Calf Raise",
     "target": "Calves",
     "steps": {
-      "1": "Stand stably.",
-      "2": "Lower the heel under control.",
-      "3": "Use as full a range of motion as possible.",
-      "4": "Press onto the forefoot.",
-      "5": "Hold briefly at the top."
+      "1": "Stand steadily on one leg.",
+      "2": "Keep the knee steady.",
+      "3": "Press through the ball of the foot.",
+      "4": "Pause briefly at the top.",
+      "5": "Lower the heel slowly under control."
     },
-    "startPosition": "Standing stably on one leg, light support at a wall/rail for balance if needed, heel starting in a raised or neutral position.",
+    "startPosition": "Stand on one leg. On a step, support only the forefoot. On the floor, start with the whole foot flat.",
     "commonErrors": {
-      "1": "Heel is not fully lowered — per §9.13 as full a range of motion as possible is required, shortened reps reduce the training stimulus.",
-      "2": "Knee held unstably or the movement compensated through the hip instead of the ankle — less targeted load on the calf muscles.",
-      "3": "Fast, uncontrolled bouncing instead of controlled reps — increases Achilles tendon load and makes the RIR estimate unreliable."
+      "1": "Heel stays raised. Lower it back to the start.",
+      "2": "Knee bends. Move from the ankle.",
+      "3": "Heel bounces. Pause briefly at the top."
     },
     "variations": {
-      "regression": { "name": "Single-leg calf raise, two-hand support", "note": "Two-hand support for balance — strongest assistance." },
-      "standard": { "name": "Single-leg calf raise, one-hand support", "note": "One-hand support for balance." },
-      "progression_1": { "name": "Single-leg calf raise on a step edge", "note": "On a ~8 cm step edge, one-hand support — greater range of motion." },
-      "progression_2": { "name": "Single-leg calf raise on a step edge, no support", "note": "Same as above on the step edge, but without support — requires independent balance." },
-      "progression_3": { "name": "Single-leg calf raise on a step edge, slow tempo", "note": "Same as above, plus a slowed tempo (3s eccentric, 2s pause at the bottom) — hardest rung." }
+      "regression": {
+        "name": "Single-leg calf raise, two-hand support",
+        "note": "Two-hand support for balance — strongest assistance.",
+        "start": "Stand on one leg. Hold on with both hands."
+      },
+      "standard": {
+        "name": "Single-leg calf raise, one-hand support",
+        "note": "One-hand support for balance."
+      },
+      "progression_1": {
+        "name": "Single-leg calf raise on a step edge",
+        "note": "On a ~8 cm step edge, one-hand support — greater range of motion.",
+        "start": "Set the ball of one foot on the step. Hold on with one hand."
+      },
+      "progression_2": {
+        "name": "Single-leg calf raise on a step edge, no support",
+        "note": "Same as above on the step edge, but without support — requires independent balance.",
+        "start": "Balance on the ball of one foot without support. Let the heel hang free."
+      },
+      "progression_3": {
+        "name": "Single-leg calf raise on a step edge, slow tempo",
+        "note": "Same as above, plus a slowed tempo (3s eccentric, 2s pause at the bottom) — hardest rung.",
+        "start": "Balance on the ball of one foot without support. Let the heel hang free.",
+        "return": "Lower for 3 seconds and pause for 2 seconds at the bottom."
+      }
+    },
+    "guide": {
+      "start": "Stand on one leg. Use one hand for balance.",
+      "target": "Lift your heel and pause. Keep your knee steady.",
+      "return": "Lower your heel slowly without bouncing."
     }
   }
 }

@@ -3,7 +3,8 @@ import { ref, computed, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { EXERCISES } from "../../data/exercises.js";
 import { getEquipmentTags, getBodyRegion, getDifficultyTone, getSimilarExercises } from "../../data/exerciseFilters.js";
-import { getHeroImageUrl } from "../../assets/exerciseImages.js";
+import ExerciseGuide from "../ExerciseGuide.vue";
+import { defaultVariation } from "../../data/exercisePoses.js";
 import { getMuscleGroupImageUrl } from "../../assets/muscleGroupImages.js";
 import { useProfileStore } from "../../stores/profile.js";
 import { useFavoritesStore } from "../../stores/favorites.js";
@@ -41,6 +42,10 @@ const REASONS = ["no_equipment", "injury", "dislike", "other"];
 const FULL_WIDTH_TABS = new Set(["execution", "muscleGroups"]);
 
 const activeTab = ref("overview");
+const variationId = ref(null);
+const variation = computed(() =>
+  props.exercise.variations.find(v => v.id === variationId.value) ?? defaultVariation(props.exercise)
+);
 const showSimilar = ref(false);
 const editingAvailability = ref(false);
 const reason = ref("");
@@ -50,13 +55,13 @@ watch(
   () => props.exercise.id,
   () => {
     activeTab.value = "overview";
+    variationId.value = null;
     showSimilar.value = false;
     editingAvailability.value = false;
   },
 );
 
 const sex = computed(() => profileStore.data?.sex_for_reference_data);
-const heroImageUrl = computed(() => getHeroImageUrl(props.exercise.variations[0].heroImage, sex.value));
 const region = computed(() => getBodyRegion(props.exercise));
 const muscleGroupImageUrl = computed(() => getMuscleGroupImageUrl(region.value, sex.value));
 
@@ -109,12 +114,7 @@ async function markAvailable() {
 <template>
   <section class="exercise-detail">
     <div class="exercise-detail__hero">
-      <img
-        v-if="heroImageUrl"
-        :src="heroImageUrl"
-        :alt="$t(`exercises.${exercise.id}.name`)"
-        class="exercise-detail__hero-image"
-      />
+      <ExerciseGuide :exercise="exercise" :variation="variation" :sex="sex" />
       <button
         type="button"
         class="exercise-detail__favorite"
@@ -126,6 +126,17 @@ async function markAvailable() {
         <Bookmark :fill="isFavorite ? 'currentColor' : 'none'" aria-hidden="true" />
       </button>
     </div>
+
+    <Select v-if="exercise.variations.length > 1" :model-value="variation.id" @update:model-value="variationId = $event">
+      <SelectTrigger class="h-auto min-h-11 whitespace-normal" :aria-label="$t('library.detail.tabs.variations')">
+        <span class="exercise-detail__variation">{{ $t(variation.nameKey) }}</span>
+      </SelectTrigger>
+      <SelectContent class="max-w-(--reka-select-trigger-width)">
+        <SelectItem v-for="item in exercise.variations" :key="item.id" :value="item.id">
+          {{ $t(item.nameKey) }}
+        </SelectItem>
+      </SelectContent>
+    </Select>
 
     <div class="exercise-detail__badges">
       <Badge :variant="getDifficultyTone(exercise.library_difficulty)">
@@ -169,7 +180,7 @@ async function markAvailable() {
         <template v-else-if="tab === 'execution'">
           <p class="exercise-detail__row">{{ $t(`exercises.${exercise.id}.startPosition`) }}</p>
           <ol class="exercise-detail__steps">
-            <li v-for="step in exercise.variations[0].steps" :key="step.order">{{ $t(step.instructionKey) }}</li>
+            <li v-for="step in variation.steps" :key="step.order">{{ $t(step.instructionKey) }}</li>
           </ol>
         </template>
 
@@ -268,15 +279,6 @@ async function markAvailable() {
   position: relative;
 }
 
-.exercise-detail__hero-image {
-  display: block;
-  width: 100%;
-  max-height: 280px;
-  object-fit: contain;
-  background: var(--color-surface);
-  border-radius: var(--radius);
-}
-
 .exercise-detail__favorite {
   position: absolute;
   top: var(--space-2);
@@ -300,6 +302,11 @@ async function markAvailable() {
 .exercise-detail__favorite--active {
   color: var(--color-accent);
   border-color: var(--color-accent);
+}
+
+.exercise-detail__variation {
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .exercise-detail__badges {

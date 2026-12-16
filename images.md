@@ -1,4 +1,48 @@
-# Bildsprache & Bild-Plan
+# Übungsbilder für das Selbsttraining
+
+[Druckversion mit allen 29 Varianten (PDF)](docs/Selbsttraining.pdf)
+
+Die App zeigt Start und Ziel in derselben Perspektive und im selben Maßstab.
+Pfeile markieren die Bewegungsrichtung. Gestrichelte Linien helfen bei der
+Ausrichtung. Jede Phase hat einen kurzen Hinweis, darunter steht der Rückweg.
+Die Posen sind schematisch. Bewegungsumfang und Hebel hängen vom Körperbau ab.
+
+- [ExerciseGuide.vue](src/components/ExerciseGuide.vue) ordnet die Posen in der Bibliothek und in der Ausführungsanleitung an. Breite Posen stehen auf kleinen Displays untereinander.
+- [ExercisePose.vue](src/components/ExercisePose.vue) zeichnet die Figur und das Zubehör. Für die kleinen Vorschaubilder wird nur die Zielposition verwendet. Die Profilangabe beeinflusst nur die Haarform.
+- [exercisePoses.js](src/data/exercisePoses.js) enthält die Gelenkpositionen aller Varianten. Die Bibliothek zeigt zunächst die Standardvariante bzw. den freien Klimmzug im Obergriff. Die Vorschau dort ändert den Trainingsplan nicht. Im Training gilt die aktive Variante.
+- [Deutsch](src/i18n/exercises.de.json) und [Englisch](src/i18n/exercises.en.json) enthalten unter `guide` die Hinweise für Start, Ziel und Rückweg. Einträge unter `variations` überschreiben bei Bedarf einzelne Hinweise.
+- [Tests](src/data/exercisePoses.test.js) prüfen die Abdeckung der Varianten und die Unterscheidung zwischen ein- und beidbeinigem Kreuzheben.
+
+## Fachliche Referenzen
+
+Die folgenden Anleitungen dienen als Referenz für die Bewegung. Die Zeichnungen
+sind eigene Diagramme. Zusätzliche Gewichte und Ausrüstung richten sich nach
+der in der App beschriebenen Variante.
+
+| Übung | Sichtbarer Kontrollpunkt | Anleitung |
+|---|---|---|
+| Bankdrücken | Blick von der Seite auf Hantelweg, Bank und Fußkontakt | [StrengthLog](https://www.strengthlog.com/dumbbell-chest-press/) |
+| Klimmzug | Arme im Hang lang, Kinn über die Stange, Unterstützung bei Bedarf | [StrengthLog](https://www.strengthlog.com/pull-up/), [Archer](https://calisthenics.com/exercise/archer-pull-up/) |
+| Bulgarian Split Squat | Hinterer Fuß auf der Bank, vorderer Fuß bleibt aufgesetzt | [StrengthLog](https://www.strengthlog.com/bulgarian-split-squat/) |
+| Einarmiges Rudern | Hand und Knie abgestützt, Ellenbogen am Rumpf nach hinten | [ACE](https://www.acefitness.org/resources/everyone/exercise-library/126/single-arm-row/) |
+| Rumänisches Kreuzheben | Hüfte nach hinten, Knie leicht gebeugt, beide Füße am Boden | [StrengthLog](https://www.strengthlog.com/dumbbell-romanian-deadlift/) |
+| Einbeiniges Kreuzheben | Freies Bein als Gegengewicht, Becken bleibt ausgerichtet | [StrengthLog](https://www.strengthlog.com/single-leg-romanian-deadlift/) |
+| Schulterdrücken | Senkrechte Unterarme, Druck nach oben | [ACE](https://www.acefitness.org/resources/everyone/exercise-library/45/seated-overhead-press/), [StrengthLog](https://www.strengthlog.com/beginner-dumbbell-program/) |
+| Liegestütz | Kopf, Rumpf und Beine bewegen sich gemeinsam. Beim Archer zeigt die Draufsicht die seitliche Verlagerung. | [Grundform](https://www.strengthlog.com/push-up/), [Hände erhöht](https://www.strengthlog.com/incline-push-up/), [Füße erhöht](https://www.strengthlog.com/decline-push-up/), [Deficit](https://www.crossfit.com/pro-coach/a-fresh-take-on-the-lowly-push-up), [Archer](https://calisthenics.com/exercise/archer-push-up/) |
+| Goblet Squat | Frontansicht für Knierichtung, Hantel eng an der Brust | [StrengthLog](https://www.strengthlog.com/dumbbell-goblet-squat-2/) |
+| Hip Thrust | Bankvariante mit gebeugten Knien und oben annähernd senkrechten Schienbeinen | [StrengthLog](https://www.strengthlog.com/hip-thrust/) |
+| Seitheben | Leicht gebeugte Arme bis etwa Schulterhöhe | [StrengthLog](https://www.strengthlog.com/dumbbell-lateral-raise/) |
+| Hängendes Knie- und Beinheben | Ruhiger Hang, Kniebeugung und Höhe je nach Variante | [StrengthLog](https://www.strengthlog.com/hanging-knee-raise/), [Strict Toes-to-Bar](https://www.crossfit.com/essentials/the-strict-toes-to-bar) |
+| Wadenheben | Bewegung der Ferse am Boden oder über der Stufenkante | [NHS DynamicHealth, Abschnitt „Single foot heel raise on step“](https://www.dynamichealth.nhs.uk/help-and-advice/foot-or-ankle-pain/ankle-tendon-pain/) |
+
+---
+
+## Archiv des früheren Bildplans
+
+Die folgenden Angaben dokumentieren den ursprünglichen Stand. Die App verwendet
+die alten Übungs-PNGs und SVG-Platzhalter aus `src/assets/exercises/` nicht mehr.
+Die Muskelgruppenbilder bleiben separat eingebunden.
+
 
 Konvention für Bilder/Illustrationen, die im UI gebraucht, aber noch nicht als echte Assets
 verfügbar sind. Der `developer`-Agent legt bei Bedarf einen einfachen, lokal erzeugten Platzhalter
@@ -18,7 +62,7 @@ optionalen Onboarding-Feld `profile.sex_for_reference_data` (`unspecified | male
 Profilwerts ausgewählt werden; bei `unspecified` bleibt die bestehende neutrale SVG-Platzhalterdatei
 (ohne Suffix) als Fallback in Verwendung, sie wird durch diesen Plan nicht ersetzt.
 
-## Stilguide (verbindlich für alle Bilder)
+### Stilguide (verbindlich für alle Bilder)
 
 **Abstraktionsgrad:** vereinfachte anatomische Kontur-Illustration mit flacher Ein-Ton-Füllung
 (nicht reine Strichfigur, nicht Vollsilhouette) — zeigt Gelenkwinkel/Griff/Fußstellung eindeutig,
@@ -53,7 +97,7 @@ themefix „gebrannt“ — siehe Begründung unten):
 | Canvas-Hintergrund | `#f4f6fb` | `--color-surface` |
 
 Grund für feste Light-Werte statt Theme-Anpassung: Die Bilder werden als PNG per `<img :src>`
-eingebunden (siehe [exerciseImages.js](src/assets/exerciseImages.js)) und können daher weder
+eingebunden (siehe `exerciseImages.js`) und können daher weder
 CSS-Custom-Properties noch das manuelle `data-theme`-Attribut der App lesen. Die Bilder sind
 deshalb bewusst als feste "Light-Karte" gestaltet, wie ein gedrucktes Anatomie-Schaubild. Akzent-,
 Fehler- und Korrekt-Farbe sind zusätzlich so gewählt, dass sie in beiden Themes identisch sind.
@@ -96,7 +140,7 @@ exercise-errors/<exercise_id>_correct_female.png | _male.png
 exercise-errors/<exercise_id>_incorrect_<fehlername>_female.png | _male.png
 muscle-groups/<region>_<ansicht>_female.png | _male.png              // ansicht: front | back
 ```
-Registrierung analog zu [exerciseImages.js](src/assets/exerciseImages.js): pro Kategorie eine
+Registrierung analog zu `exerciseImages.js`: pro Kategorie eine
 eigene `<category>Images.js` mit `url:`-Imports + Lookup-Objekt, kein neues generisches Abstraktionslayer.
 
 **Wiederverwendbarer Prompt-Baustein** (vor jede Einzelbeschreibung stellen, damit eine
@@ -117,7 +161,7 @@ Bildgenerierungs-KI den Stil konsistent trifft):
 
 ---
 
-## Übungs-Bilder (Hero)
+### Übungs-Bilder (Hero)
 
 Ein Bild pro Übung, Perspektive je nach fachlicher Notwendigkeit gewählt (nicht standardmäßig
 seitlich) — zwei Posen (Start/Ende ROM) + Bewegungspfeil, wie im Stilguide beschrieben.
@@ -138,7 +182,7 @@ seitlich) — zwei Posen (Start/Ende ROM) + Bewegungspfeil, wie im Stilguide bes
 | hanging-knee-raise-hero | `src/assets/exercises/hanging_knee_raise_female.png` / `_male.png` | seitlich | Hängend an Stange. Gestreckter Hang (kein Schwung) vs. Knie zur Brust, Oberschenkel mind. parallel zum Boden | 800×600 (4:3) | final |
 | single-leg-calf-raise-hero | `src/assets/exercises/single_leg_calf_raise_female.png` / `_male.png` | seitlich | Stehend auf einem Bein. Ferse abgesenkt (Dehnung) vs. Ferse maximal angehoben, Bein gestreckt, kontrolliert (kein Wippen) | 800×600 (4:3) | final |
 
-## Fehlerbild-Vergleiche (richtig vs. häufiger Fehler)
+### Fehlerbild-Vergleiche (richtig vs. häufiger Fehler)
 
 Nur für Übungen mit echtem Verletzungsrisiko bei Formfehlern angelegt (sportfachlich priorisiert
 nach Verletzungsrelevanz + Sichtbarkeit + Nutzerreichweite) — nicht für alle 13 Übungen. Jeweils
@@ -153,7 +197,7 @@ Badge oben rechts.
 | push_up | Hüfte durchhängend | `exercise-errors/push_up_correct_female.png` / `_male.png` | `exercise-errors/push_up_incorrect_hip_sag_female.png` / `_male.png` | Gerade Körperlinie Ohr-Hüfte-Knöchel vs. durchhängende Hüfte ("Plank bricht") — sehr häufiger Fehler, betrifft die meiste Nutzerzahl (kein Equipment nötig) | 800×600 (4:3) | final |
 | dumbbell_shoulder_press | Hohlkreuz | `exercise-errors/dumbbell_shoulder_press_correct_female.png` / `_male.png` | `exercise-errors/dumbbell_shoulder_press_incorrect_lower_back_arch_female.png` / `_male.png` | Neutraler Rumpf beim Überkopfdrücken vs. kompensatorische Lendenwirbelsäulen-Hyperextension/Rippenaufstellung | 800×600 (4:3) | final |
 
-## Muskelgruppen-Diagramme
+### Muskelgruppen-Diagramme
 
 Eine Körper-Kontur pro Body-Region (siehe `MUSCLE_TO_REGION` in
 [exerciseFilters.js](src/data/exerciseFilters.js)), Zielmuskel in Akzentteal hervorgehoben, Rest der

@@ -16,7 +16,7 @@ const props = defineProps({
   startLabel: { type: String, required: true },
   finishLabel: { type: String, required: true },
   startedOnText: { type: String, default: null },
-  // [{ key, name, imageUrl, done, resultText }]
+  // [{ key, name, exercise, sex, done, resultText }]
   tiles: { type: Array, required: true },
   saving: { type: Boolean, default: false },
 });
@@ -54,7 +54,8 @@ const hasProgress = computed(() => doneCount.value > 0);
       <li v-for="tile in tiles" :key="tile.key">
         <ExerciseTile
           :name="tile.name"
-          :image-url="tile.imageUrl"
+          :exercise="tile.exercise"
+          :sex="tile.sex"
           :done="tile.done"
           :result-text="tile.resultText"
           @select="$emit('open', tile.key)"

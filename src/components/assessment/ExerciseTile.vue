@@ -1,4 +1,5 @@
 <script setup>
+import ExercisePose from "../ExercisePose.vue";
 import { Card } from "@/components/ui/card";
 import { ChevronRight, CircleCheck } from "@lucide/vue";
 
@@ -7,7 +8,8 @@ import { ChevronRight, CircleCheck } from "@lucide/vue";
 // Aufrufer). Die ganze Kachel ist der Button; erledigte Kacheln lassen sich erneut öffnen.
 defineProps({
   name: { type: String, required: true },
-  imageUrl: { type: String, default: null },
+  exercise: { type: Object, required: true },
+  sex: String,
   done: { type: Boolean, default: false },
   resultText: { type: String, default: null },
 });
@@ -21,14 +23,7 @@ defineEmits(["select"]);
       class="flex w-full min-h-18 items-center gap-3 p-3 text-left transition-colors hover:bg-muted/50 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring"
       @click="$emit('select')"
     >
-      <img
-        v-if="imageUrl"
-        :src="imageUrl"
-        alt=""
-        class="h-14 w-14 shrink-0 rounded-lg border bg-muted object-cover"
-        width="56"
-        height="56"
-      />
+      <ExercisePose :exercise="exercise" :sex="sex" target thumbnail class="h-14 w-14 shrink-0 rounded-lg border bg-[#f4f6fb] p-1" />
       <span class="flex min-w-0 flex-1 flex-col gap-0.5">
         <span class="line-clamp-2 text-base font-medium leading-tight">{{ name }}</span>
         <span v-if="done" class="metric-value truncate text-sm text-muted-foreground">{{ resultText }}</span>

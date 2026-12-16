@@ -518,6 +518,9 @@
     }
   },
   "exerciseSteps": {
+    "start": "Start",
+    "target": "Ziel",
+    "return": "Zurück",
     "summary": "Ausführung anzeigen",
     "startPosition": "Startposition",
     "execution": "Ausführung",

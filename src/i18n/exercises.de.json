@@ -3,22 +3,27 @@
     "name": "Kurzhantel-Bankdrücken",
     "target": "Brust, Trizeps, vordere Schulter",
     "steps": {
-      "1": "Rücken auf stabiler Bank.",
-      "2": "Füße fest auf dem Boden.",
-      "3": "Schulterblätter leicht nach hinten und unten.",
-      "4": "Kurzhanteln auf Höhe der unteren/mittleren Brust.",
-      "5": "Handgelenke möglichst neutral.",
-      "6": "Hanteln kontrolliert absenken.",
-      "7": "Ellenbogen ungefähr 30–60° vom Oberkörper.",
-      "8": "Untere Position kontrollieren.",
-      "9": "Hanteln kraftvoll nach oben drücken.",
-      "10": "Schulterblätter möglichst stabil halten."
+      "1": "Auf eine stabile Bank legen.",
+      "2": "Beide Füße fest aufstellen.",
+      "3": "Schulterblätter leicht nach hinten und unten ziehen.",
+      "4": "Hanteln seitlich neben der Brust halten.",
+      "5": "Handgelenke gerade über den Ellenbogen ausrichten.",
+      "6": "Oberarme etwa 30–60° vom Rumpf abspreizen.",
+      "7": "Hanteln über die Brust drücken.",
+      "8": "Schulterblätter stabil und Gesäß auf der Bank halten.",
+      "9": "Hanteln langsam und gleichmäßig absenken.",
+      "10": "Unten kurz stabilisieren."
     },
     "startPosition": "Rücken flach auf der Bank, Füße fest auf dem Boden, Schulterblätter leicht nach hinten/unten gezogen, Kurzhanteln auf Höhe der unteren/mittleren Brust, Handgelenke neutral.",
     "commonErrors": {
-      "1": "Ellenbogen zu weit nach außen (nahe 90° zum Körper) — erhöht die Belastung im Schultergelenk statt sie auf Brust/Trizeps zu verteilen (§9.1 nennt 30–60° als Zielbereich).",
-      "2": "Gesäß hebt von der Bank ab / starkes Hohlkreuz — Rumpf verliert Stabilität, Last wandert unkontrolliert auf den unteren Rücken.",
-      "3": "Hanteln unten unkontrolliert \"fallen lassen\" statt abzubremsen — verkürzt die exzentrische Phase und macht die RIR-Einschätzung (§16) unzuverlässig."
+      "1": "Ellenbogen stehen auf Schulterhöhe weit ab. Führe sie etwas näher zum Rumpf.",
+      "2": "Gesäß hebt ab. Halte Füße und Gesäß fest auf ihrer Unterlage.",
+      "3": "Hanteln fallen nach unten. Bremse sie gleichmäßig ab."
+    },
+    "guide": {
+      "start": "Füße fest aufstellen. Hanteln neben der Brust halten.",
+      "target": "Hanteln über die Brust drücken. Handgelenke gerade halten.",
+      "return": "Hanteln langsam neben die Brust senken."
     }
   },
   "pull_up": {
@@ -34,16 +39,42 @@
     },
     "startPosition": "Vollständiger, kontrollierter Hang an der Stange, Rumpf bereits stabilisiert, Schulterblätter leicht aktiviert, bevor der Zug beginnt.",
     "commonErrors": {
-      "1": "Schwingen/Kipping zur Schwungerzeugung — zählt laut §9.2 nicht als reguläre Wiederholung, verfälscht sowohl Wiederholungszahl als auch RIR-Schätzung.",
-      "2": "Unterer Umkehrpunkt wird nicht vollständig durchlaufen (Hang bleibt \"angezogen\") — verkürzt die Bewegungsamplitude, macht Sätze über Zeit schwerer vergleichbar.",
-      "3": "Kinn erreicht die Stangenhöhe nicht — laut §9.2 keine gültige Wiederholung, sollte nicht mitgezählt werden."
+      "1": "Körper schwingt. Vor dem nächsten Zug ruhig aushängen.",
+      "2": "Arme bleiben unten gebeugt. Langsam bis zur Streckung absenken.",
+      "3": "Kinn bleibt unter der Stange. Bei Bedarf mehr Unterstützung wählen."
     },
     "variations": {
-      "regression": { "name": "Klimmzug, starkes Band", "note": "Mit starkem Widerstandsband unter den Knien/Füßen — stärkste Unterstützung." },
-      "base": { "name": "Klimmzug, mittleres Band", "note": "Mit mittelstarkem Widerstandsband — moderate Unterstützung." },
-      "progression_1": { "name": "Klimmzug, schwaches Band", "note": "Mit schwachem Widerstandsband — geringe Unterstützung." },
-      "pronated": { "name": "Klimmzug, Körpergewicht", "note": "Voller Körpergewichts-Klimmzug, Obergriff, ohne Unterstützung." },
-      "progression_3": { "name": "Archer-Klimmzug", "note": "Klimmzug einseitig betont, der andere Arm bleibt weitgehend gestreckt — anspruchsvollste Stufe." }
+      "regression": {
+        "name": "Klimmzug, starkes Band",
+        "note": "Mit starkem Widerstandsband unter den Knien/Füßen — stärkste Unterstützung.",
+        "start": "Fuß im gesicherten Band. Ruhig im Obergriff hängen."
+      },
+      "base": {
+        "name": "Klimmzug, mittleres Band",
+        "note": "Mit mittelstarkem Widerstandsband — moderate Unterstützung.",
+        "start": "Fuß im gesicherten Band. Ruhig im Obergriff hängen."
+      },
+      "progression_1": {
+        "name": "Klimmzug, schwaches Band",
+        "note": "Mit schwachem Widerstandsband — geringe Unterstützung.",
+        "start": "Fuß im gesicherten Band. Ruhig im Obergriff hängen."
+      },
+      "pronated": {
+        "name": "Klimmzug, Körpergewicht",
+        "note": "Voller Körpergewichts-Klimmzug, Obergriff, ohne Unterstützung."
+      },
+      "progression_3": {
+        "name": "Archer-Klimmzug",
+        "note": "Klimmzug einseitig betont, der andere Arm bleibt weitgehend gestreckt — anspruchsvollste Stufe.",
+        "start": "Mit breitem Obergriff ruhig hängen.",
+        "target": "Zu einer Hand ziehen. Anderen Arm lang führen.",
+        "return": "Mittig in den Hang absenken und die Seite wechseln."
+      }
+    },
+    "guide": {
+      "start": "Im Obergriff ruhig hängen. Arme lang lassen.",
+      "target": "Kinn über die Stange ziehen. Nacken lang halten.",
+      "return": "Langsam absenken, bis die Arme gestreckt sind."
     }
   },
   "bulgarian_split_squat": {
@@ -55,13 +86,18 @@
       "3": "Stabilen Stand herstellen.",
       "4": "Knie und Hüfte kontrolliert beugen.",
       "5": "So tief gehen, wie technisch kontrolliert möglich.",
-      "6": "Über den gesamten Vorderfuß nach oben drücken."
+      "6": "Über die ganze Sohle des vorderen Fußes hochdrücken."
     },
     "startPosition": "Hinterer Fuß auf Bank oder stabiler Erhöhung, vorderer Fuß so weit vorne, dass ein stabiler Stand mit aufrechtem Oberkörper möglich ist, Kurzhanteln seitlich am Körper.",
     "commonErrors": {
-      "1": "Vorderer Fuß zu nah an der Bank — Knie schiebt beim Absenken weit über die Zehenspitzen hinaus, erhöht die Scherbelastung im Kniegelenk unnötig.",
-      "2": "Knie kippt beim Absenken nach innen (Valgus) — belastet Innenband und Kniescheibenführung statt die Zielmuskulatur sauber anzusteuern.",
-      "3": "Oberkörper fällt beim Tiefpunkt nach vorne — Last verschiebt sich von Bein/Gesäß auf den unteren Rücken."
+      "1": "Vordere Ferse hebt ab. Passe den Abstand zur Bank an.",
+      "2": "Knie kippt nach innen. Führe es in Richtung der Zehen.",
+      "3": "Oberkörper kippt plötzlich nach vorn. Halte den Rumpf stabil."
+    },
+    "guide": {
+      "start": "Hinteren Fuß ablegen. Vorderen Fuß ganz aufsetzen.",
+      "target": "Hinteres Knie absenken. Vorderes Knie folgt der Fußrichtung.",
+      "return": "Über den ganzen vorderen Fuß hochdrücken."
     }
   },
   "dumbbell_row": {
@@ -70,7 +106,7 @@
     "steps": {
       "1": "Eine Hand auf Bank.",
       "2": "Wirbelsäule neutral.",
-      "3": "Hantel kontrolliert nach unten.",
+      "3": "Hantel frei unter der Schulter hängen lassen.",
       "4": "Ellenbogen in Richtung Hüfte ziehen.",
       "5": "Schulterblatt zurückführen.",
       "6": "Kurz kontrollieren.",
@@ -78,9 +114,14 @@
     },
     "startPosition": "Eine Hand (bzw. Hand und Knie) auf der Bank abgestützt, Wirbelsäule neutral, Hantel hängt frei nach unten.",
     "commonErrors": {
-      "1": "Oberkörper rotiert beim Hochziehen mit — laut §9.4 explizit zu vermeiden, täuscht mehr Bewegungsausmaß vor und entlastet Latissimus/Rhomboiden.",
-      "2": "Hantel wird mit Schwung hochgerissen statt geführt gezogen — verlagert die Arbeit auf Trapez/unteren Rücken, erhöht Verletzungsrisiko der Lendenwirbelsäule.",
-      "3": "Rundrücken statt neutraler Wirbelsäule während des gesamten Satzes — erhöhte Belastung der Bandscheiben, besonders bei zunehmendem Gewicht."
+      "1": "Brust dreht zur Seite. Lass beide Schultern zum Boden zeigen.",
+      "2": "Hantel wird hochgerissen. Ziehe ohne Schwung.",
+      "3": "Rücken rundet sich. Halte Kopf und Wirbelsäule in einer Linie."
+    },
+    "guide": {
+      "start": "Hand und Knie abstützen. Hantel frei hängen lassen.",
+      "target": "Ellenbogen zur Hüfte ziehen. Brust zeigt zum Boden.",
+      "return": "Arm langsam strecken, ohne den Oberkörper zu drehen."
     }
   },
   "dumbbell_romanian_deadlift": {
@@ -97,9 +138,14 @@
     },
     "startPosition": "Aufrechter Stand, Knie leicht gebeugt (nicht gestreckt), Hanteln dicht vor den Oberschenkeln.",
     "commonErrors": {
-      "1": "Bewegung wird als tiefe Kniebeuge statt als Hüftbeugung ausgeführt — laut §9.5 explizit keine Kniebeuge; umgeht damit gezielt Hamstrings/Gesäß als Zielmuskulatur.",
-      "2": "Rundrücken beim Absenken (Wirbelsäule verliert die neutrale Position) — deutlich erhöhte Belastung der Lendenwirbelsäule, gerade bei zunehmender Last kritisch.",
-      "3": "Hanteln werden weit vom Körper weggeführt statt dicht an den Beinen entlang — vergrößert den Hebelarm und die Rückenbelastung ohne zusätzlichen Trainingsnutzen."
+      "1": "Knie beugen sich stark. Schiebe die Hüfte weiter zurück.",
+      "2": "Rücken rundet sich. Beende die Bewegung früher.",
+      "3": "Hanteln driften nach vorn. Führe sie dicht an den Beinen."
+    },
+    "guide": {
+      "start": "Beide Füße fest aufstellen. Knie leicht beugen.",
+      "target": "Hüfte zurückschieben. Hanteln dicht an den Beinen führen.",
+      "return": "Hüfte nach vorn führen, bis du aufrecht stehst."
     }
   },
   "dumbbell_shoulder_press": {
@@ -115,34 +161,67 @@
     },
     "startPosition": "Sitzend oder stehend, Hanteln auf Schulterhöhe, Rumpf vor dem ersten Druck angespannt.",
     "commonErrors": {
-      "1": "Starkes Ausweichen ins Hohlkreuz beim Hochdrücken — laut §9.6 explizit zu vermeiden, kompensiert fehlende Schulterkraft über die Lendenwirbelsäule statt sie zu trainieren.",
-      "2": "Ellenbogen driften weit nach vorne statt seitlich unter die Hantel — erhöht das Impingement-Risiko im Schultergelenk.",
-      "3": "Hanteln fallen am oberen oder unteren Punkt unkontrolliert statt kurz gehalten zu werden — macht die RIR-Einschätzung ungenau und erhöht das Verletzungsrisiko bei höherer Last."
+      "1": "Rücken weicht ins Hohlkreuz aus. Halte die Rippen über dem Becken.",
+      "2": "Handgelenke knicken ab. Halte sie über den Ellenbogen.",
+      "3": "Hanteln fallen nach unten. Senke beide Seiten gleichmäßig."
+    },
+    "guide": {
+      "start": "Hanteln auf Schulterhöhe. Unterarme senkrecht halten.",
+      "target": "Gerade über Kopf drücken. Rumpf stabil halten.",
+      "return": "Beide Hanteln langsam auf Schulterhöhe senken."
     }
   },
   "push_up": {
     "name": "Liegestütz",
     "target": "Brust, Trizeps, vordere Schulter, Rumpf",
     "steps": {
-      "1": "Hände stabil am Boden.",
+      "1": "Hände und Füße wie abgebildet aufstützen.",
       "2": "Körper bildet eine weitgehend gerade Linie.",
       "3": "Rumpf und Gesäß angespannt.",
-      "4": "Brust kontrolliert Richtung Boden.",
+      "4": "Brust kontrolliert absenken.",
       "5": "Ellenbogen nicht extrem nach außen.",
       "6": "Vollständiges Hochdrücken."
     },
-    "startPosition": "Hände stabil am Boden, Körper bildet eine durchgehend gerade Linie von Schultern bis Fersen, Rumpf und Gesäß bereits angespannt.",
+    "startPosition": "Hände sicher aufstützen. Schultern, Hüfte und Fersen bilden eine Linie. Rumpf und Gesäß anspannen.",
     "commonErrors": {
-      "1": "Hüfte sackt während der Bewegung durch (\"Bananenform\") — Rumpf übernimmt die Stützarbeit nicht mehr, Last verschiebt sich auf den unteren Rücken.",
-      "2": "Ellenbogen zeigen extrem nach außen (nahe 90° zum Körper) — laut §9.7 zu vermeiden, erhöht das Impingement-Risiko in der Schulter.",
-      "3": "Brust erreicht den Boden nicht annähernd (verkürzte Bewegungsamplitude) — reduzierter Trainingsreiz, verfälscht die Einschätzung, wann laut Progressive Exercise Ladder (§63) die nächste Variante fällig ist."
+      "1": "Hüfte hängt durch. Spanne Bauch und Gesäß an.",
+      "2": "Schultern ziehen zu den Ohren. Halte den Nacken lang.",
+      "3": "Oberkörper hebt vor der Hüfte ab. Drücke dich als Einheit hoch."
     },
     "variations": {
-      "regression": { "name": "Liegestütz, Hände erhöht", "note": "Hände auf einer ca. 80 cm hohen Erhöhung (z. B. Tischkante) — reduziert die Belastung gegenüber dem Standard-Liegestütz." },
-      "standard": { "name": "Liegestütz Standard", "note": "Standardausführung ohne Erhöhung." },
-      "progression_1": { "name": "Liegestütz, Füße erhöht", "note": "Füße (nicht Hände!) auf einer ca. 25 cm hohen Erhöhung — erhöht die Belastung gegenüber dem Standard-Liegestütz." },
-      "progression_2": { "name": "Deficit-Liegestütz", "note": "Hände auf einer ca. 12 cm hohen Erhöhung (Deficit) — größerer Bewegungsausschlag als beim Standard-Liegestütz." },
-      "progression_3": { "name": "Archer-Liegestütz", "note": "Körpergewicht einseitig auf einen Arm verlagert, der andere Arm bleibt weitgehend gestreckt zur Seite — anspruchsvollste Stufe." }
+      "regression": {
+        "name": "Liegestütz, Hände erhöht",
+        "note": "Hände auf einer ca. 80 cm hohen Erhöhung (z. B. Tischkante) — reduziert die Belastung gegenüber dem Standard-Liegestütz.",
+        "start": "Hände auf eine stabile Erhöhung stützen.",
+        "target": "Brust zur Kante senken. Körper gerade halten."
+      },
+      "standard": {
+        "name": "Liegestütz Standard",
+        "note": "Standardausführung ohne Erhöhung."
+      },
+      "progression_1": {
+        "name": "Liegestütz, Füße erhöht",
+        "note": "Füße (nicht Hände!) auf einer ca. 25 cm hohen Erhöhung — erhöht die Belastung gegenüber dem Standard-Liegestütz.",
+        "start": "Füße erhöht ablegen. Hände am Boden aufstützen."
+      },
+      "progression_2": {
+        "name": "Deficit-Liegestütz",
+        "note": "Hände auf einer ca. 12 cm hohen Erhöhung (Deficit) — größerer Bewegungsausschlag als beim Standard-Liegestütz.",
+        "start": "Hände auf zwei gleich hohe, rutschfeste Blöcke stützen.",
+        "target": "Brust kontrolliert zwischen die Blöcke senken."
+      },
+      "progression_3": {
+        "name": "Archer-Liegestütz",
+        "note": "Körpergewicht einseitig auf einen Arm verlagert, der andere Arm bleibt weitgehend gestreckt zur Seite — anspruchsvollste Stufe.",
+        "start": "Hände weit auseinander aufsetzen. Ansicht von oben.",
+        "target": "Brust zu einer Hand senken. Anderen Arm lang lassen.",
+        "return": "Zur Mitte hochdrücken und die Seite wechseln."
+      }
+    },
+    "guide": {
+      "start": "Hände etwas weiter als schulterbreit. Körper gerade halten.",
+      "target": "Brust absenken. Von Kopf bis Ferse gerade bleiben.",
+      "return": "Mit geradem Körper hochdrücken, bis die Arme gestreckt sind."
     }
   },
   "goblet_squat": {
@@ -158,9 +237,14 @@
     },
     "startPosition": "Kurzhantel senkrecht vor der Brust gehalten, Füße schulterbreit und stabil positioniert.",
     "commonErrors": {
-      "1": "Fersen heben beim Absenken ab, Gewicht wandert auf den Vorfuß — Instabilität und ungünstige Kniebelastung.",
-      "2": "Knie fallen nach innen (Valgus) statt in Fußrichtung zu bleiben — erhöhte Belastung von Kniegelenk und Innenband.",
-      "3": "Rundrücken im tiefen Punkt statt aufrechter, neutraler Wirbelsäule — Last verschiebt sich von den Beinen auf den unteren Rücken."
+      "1": "Fersen heben ab. Gehe nur so tief, wie die Füße flach bleiben.",
+      "2": "Knie kippen ein. Führe sie in Fußrichtung.",
+      "3": "Rücken rundet sich. Halte die Hantel nah an der Brust und beuge weniger tief."
+    },
+    "guide": {
+      "start": "Hantel senkrecht an der Brust halten. Füße etwa schulterbreit.",
+      "target": "Knie in Fußrichtung beugen. Beide Fersen bleiben unten.",
+      "return": "Mit beiden Füßen gleichmäßig in den Boden drücken und aufstehen."
     }
   },
   "single_leg_romanian_deadlift": {
@@ -176,26 +260,36 @@
     },
     "startPosition": "Standbein leicht gebeugt, Körpergewicht sicher auf diesem Bein, freies Bein noch am Boden, bevor die Hüftbeugung beginnt.",
     "commonErrors": {
-      "1": "Becken kippt seitlich weg oder rotiert, statt kontrolliert waagerecht zu bleiben — laut §9.9 explizit zu vermeiden, ist meist ein Ausweich-Zeichen für zu hohes Tempo oder zu viel Last für die aktuelle Balancefähigkeit.",
-      "2": "Rundrücken beim Vorbeugen — erhöhte Belastung der Lendenwirbelsäule, wie bei der zweibeinigen Variante (§9.5).",
-      "3": "Freies Bein schwingt unkontrolliert statt aktiv als Gegengewicht geführt zu werden — Balanceverlust verfälscht sowohl Bewegungsqualität als auch RIR-Einschätzung."
+      "1": "Becken dreht auf. Lass beide Hüftknochen zum Boden zeigen.",
+      "2": "Rücken rundet sich. Neige dich weniger weit nach vorn.",
+      "3": "Freies Bein schwingt. Bewege Bein und Oberkörper gemeinsam."
+    },
+    "guide": {
+      "start": "Gewicht auf ein Bein verlagern. Knie leicht beugen.",
+      "target": "Oberkörper neigen und freies Bein zurückführen. Becken gerade halten.",
+      "return": "Oberkörper aufrichten und freies Bein kontrolliert senken."
     }
   },
   "hip_thrust": {
     "name": "Hip Thrust / Glute Bridge",
     "target": "Gesäß, Hamstrings",
     "steps": {
-      "1": "Schulterbereich ggf. auf Bank.",
-      "2": "Füße stabil.",
-      "3": "Hüfte absenken.",
-      "4": "Gesäß aktiv nach oben bewegen.",
-      "5": "Keine übermäßige Hyperextension der Lendenwirbelsäule."
+      "1": "Oberen Rücken an einer stabilen Bank abstützen. Für die Glute Bridge auf den Boden legen.",
+      "2": "Füße hüftbreit aufstellen und Knie beugen.",
+      "3": "Gesäß anspannen und Hüfte anheben.",
+      "4": "Oben kurz halten, ohne ins Hohlkreuz auszuweichen.",
+      "5": "Hüfte langsam absenken."
     },
     "startPosition": "Oberer Rücken/Schulterbereich auf der Bank abgestützt, Füße stabil und hüftbreit aufgesetzt, Hüfte in der abgesenkten Ausgangsposition.",
     "commonErrors": {
-      "1": "Übermäßige Hyperextension der Lendenwirbelsäule im oberen Punkt — laut §9.10 explizit zu vermeiden, verlagert die Belastung vom Gesäß auf die untere Wirbelsäule.",
-      "2": "Kopf/Kinn werden in den Nacken gepresst, um \"mehr Höhe\" zu erreichen — meist Begleitfehler der Hyperextension, unnötige Nackenbelastung.",
-      "3": "Füße zu weit vorne oder zu weit hinten positioniert — verschiebt die Arbeit Richtung Quadrizeps oder erzeugt einen ungünstigen Kniewinkel statt gezielter Gesäßanspannung."
+      "1": "Rücken überstreckt. Stoppe, wenn der Rumpf eine Linie mit den Oberschenkeln bildet.",
+      "2": "Kopf kippt nach hinten. Ziehe das Kinn leicht ein.",
+      "3": "Füße stehen zu nah oder zu weit weg. Oben sollten die Schienbeine etwa senkrecht sein."
+    },
+    "guide": {
+      "start": "Oberen Rücken aufstützen. Füße flach aufstellen.",
+      "target": "Hüfte anheben, bis Schultern, Hüfte und Knie eine Linie bilden.",
+      "return": "Becken langsam senken. Beide Füße bleiben fest am Boden."
     }
   },
   "lateral_raise": {
@@ -210,9 +304,14 @@
     },
     "startPosition": "Aufrechter Stand, Hanteln seitlich am Körper, Ellenbogen leicht gebeugt (nicht gestreckt).",
     "commonErrors": {
-      "1": "Schwungholen mit dem Oberkörper (Schaukeln) — laut §9.11 explizit zu vermeiden, übernimmt der Trapez statt des seitlichen Deltamuskels die Hauptarbeit.",
-      "2": "Arme werden deutlich über Schulterhöhe hinaus angehoben — erhöht das Impingement-Risiko im Schultergelenk ohne zusätzlichen Reiz für den Zielmuskel.",
-      "3": "Zu hohes Gewicht bei durchgestreckten Armen als Hebel genutzt — verlagert Belastung auf Ellenbogen/Schultergelenk statt kontrollierter Muskelarbeit."
+      "1": "Oberkörper schaukelt. Wähle bei Bedarf leichtere Hanteln.",
+      "2": "Schultern ziehen zu den Ohren. Halte den Nacken lang.",
+      "3": "Ellenbogen beugen sich immer stärker. Halte den Winkel möglichst konstant."
+    },
+    "guide": {
+      "start": "Hanteln seitlich halten. Ellenbogen leicht beugen.",
+      "target": "Arme ohne Schwung bis etwa auf Schulterhöhe heben.",
+      "return": "Hanteln langsam seitlich absenken."
     }
   },
   "hanging_knee_raise": {
@@ -221,46 +320,95 @@
     "steps": {
       "1": "An Klimmzugstange hängen.",
       "2": "Rumpf stabilisieren.",
-      "3": "Knie kontrolliert anheben.",
+      "3": "Beine wie in der gewählten Variante anheben.",
       "4": "Nicht stark schwingen.",
       "5": "Langsam zurück."
     },
     "startPosition": "Vollständig und ruhig an der Klimmzugstange hängen, Rumpf stabilisiert, bevor die Beine angehoben werden.",
     "commonErrors": {
-      "1": "Starkes Schwingen/Pendeln des Körpers — laut §9.12 explizit zu vermeiden, ersetzt Bauchmuskelarbeit durch Schwung.",
-      "2": "Ausweichen ins Hohlkreuz / Strecken der Lendenwirbelsäule beim Anheben — verlagert Belastung vom Rumpf auf den unteren Rücken.",
-      "3": "Knie werden nur minimal angehoben (kaum über die Senkrechte hinaus) — reduzierter Trainingsreiz für die Bauchmuskulatur."
+      "1": "Körper pendelt. Starte jede Wiederholung aus dem ruhigen Hang.",
+      "2": "Rücken weicht ins Hohlkreuz aus. Halte die Bauchspannung.",
+      "3": "Beine fallen nach unten. Bremse die Bewegung bis zum Hang ab."
     },
     "variations": {
-      "regression": { "name": "Hängendes Knieheben, reduzierter Ausschlag", "note": "Knie werden nur bis Hüfthöhe angehoben — reduzierter Bewegungsausschlag." },
-      "standard": { "name": "Hängendes Knieheben, volle Beugung", "note": "Knie werden bis zur Brust angehoben (volle Beugung)." },
-      "progression_1": { "name": "Hängendes Beinheben, leicht gebeugte Knie", "note": "Beine bleiben leicht gebeugt, werden bis in die Waagerechte angehoben." },
-      "progression_2": { "name": "Hängendes gestrecktes Beinheben", "note": "Beine bleiben gestreckt, werden bis in die Waagerechte angehoben." },
-      "progression_3": { "name": "Hängendes gestrecktes Beinheben bis zur Stange", "note": "Gestreckte Beine werden bis zur Stange angehoben (Toes-to-Bar) — anspruchsvollste Stufe." }
+      "regression": {
+        "name": "Hängendes Knieheben, reduzierter Ausschlag",
+        "note": "Knie werden nur bis Hüfthöhe angehoben — reduzierter Bewegungsausschlag.",
+        "target": "Knie bis auf Hüfthöhe heben."
+      },
+      "standard": {
+        "name": "Hängendes Knieheben, volle Beugung",
+        "note": "Knie werden bis zur Brust angehoben (volle Beugung)."
+      },
+      "progression_1": {
+        "name": "Hängendes Beinheben, leicht gebeugte Knie",
+        "note": "Beine bleiben leicht gebeugt, werden bis in die Waagerechte angehoben.",
+        "target": "Beine mit leicht gebeugten Knien waagerecht heben."
+      },
+      "progression_2": {
+        "name": "Hängendes gestrecktes Beinheben",
+        "note": "Beine bleiben gestreckt, werden bis in die Waagerechte angehoben.",
+        "target": "Gestreckte Beine bis in die Waagerechte heben."
+      },
+      "progression_3": {
+        "name": "Hängendes gestrecktes Beinheben bis zur Stange",
+        "note": "Gestreckte Beine werden bis zur Stange angehoben (Toes-to-Bar) — anspruchsvollste Stufe.",
+        "target": "Becken einrollen und Füße zur Stange führen. Arme lang lassen."
+      }
+    },
+    "guide": {
+      "start": "Ruhig an der Stange hängen. Bauch anspannen.",
+      "target": "Knie zur Brust ziehen. Becken leicht einrollen.",
+      "return": "Beine langsam absenken und ruhig aushängen."
     }
   },
   "single_leg_calf_raise": {
     "name": "Einbeiniges Wadenheben",
     "target": "Wadenmuskulatur",
     "steps": {
-      "1": "Stabil stehen.",
-      "2": "Ferse kontrolliert absenken.",
-      "3": "Möglichst vollständige Bewegungsamplitude.",
-      "4": "Auf den Vorfuß drücken.",
-      "5": "Oben kurz kontrollieren."
+      "1": "Stabil auf einem Bein stehen.",
+      "2": "Knie ruhig halten.",
+      "3": "Über den Fußballen hochdrücken.",
+      "4": "Oben kurz halten.",
+      "5": "Ferse langsam und kontrolliert senken."
     },
-    "startPosition": "Stabil auf einem Bein stehen, ggf. leichter Halt an Wand/Geländer zur Balance, Ferse startet in angehobener oder neutraler Position.",
+    "startPosition": "Auf einem Bein stehen. Auf der Stufe liegt nur der Vorfuß auf, am Boden startet der ganze Fuß flach.",
     "commonErrors": {
-      "1": "Ferse wird nicht vollständig abgesenkt — laut §9.13 wird die möglichst vollständige Bewegungsamplitude gefordert, verkürzte Wiederholungen reduzieren den Trainingsreiz.",
-      "2": "Knie wird instabil gehalten oder die Bewegung über die Hüfte statt über das Sprunggelenk ausgeglichen — weniger gezielte Belastung der Wadenmuskulatur.",
-      "3": "Schnelles, unkontrolliertes Wippen statt kontrollierter Wiederholungen — erhöht die Belastung der Achillessehne und macht die RIR-Einschätzung unzuverlässig."
+      "1": "Ferse bleibt angehoben. Senke sie kontrolliert in die Startposition.",
+      "2": "Knie beugt sich. Bewege dich aus dem Sprunggelenk.",
+      "3": "Ferse wippt. Halte oben kurz inne."
     },
     "variations": {
-      "regression": { "name": "Einbeiniges Wadenheben, beidhändiger Halt", "note": "Beidhändiger Halt zur Balance — stärkste Unterstützung." },
-      "standard": { "name": "Einbeiniges Wadenheben, einhändiger Halt", "note": "Einhändiger Halt zur Balance." },
-      "progression_1": { "name": "Einbeiniges Wadenheben auf Stufenkante", "note": "Auf einer ca. 8 cm hohen Stufenkante, einhändiger Halt — größerer Bewegungsausschlag." },
-      "progression_2": { "name": "Einbeiniges Wadenheben auf Stufenkante ohne Halt", "note": "Wie zuvor auf der Stufenkante, aber ohne Haltehilfe — erfordert eigenständige Balance." },
-      "progression_3": { "name": "Einbeiniges Wadenheben auf Stufenkante, verlangsamtes Tempo", "note": "Wie zuvor, zusätzlich verlangsamtes Tempo (3 s exzentrisch, 2 s Pause unten) — anspruchsvollste Stufe." }
+      "regression": {
+        "name": "Einbeiniges Wadenheben, beidhändiger Halt",
+        "note": "Beidhändiger Halt zur Balance — stärkste Unterstützung.",
+        "start": "Auf einem Bein stehen. Mit beiden Händen abstützen."
+      },
+      "standard": {
+        "name": "Einbeiniges Wadenheben, einhändiger Halt",
+        "note": "Einhändiger Halt zur Balance."
+      },
+      "progression_1": {
+        "name": "Einbeiniges Wadenheben auf Stufenkante",
+        "note": "Auf einer ca. 8 cm hohen Stufenkante, einhändiger Halt — größerer Bewegungsausschlag.",
+        "start": "Ballen auf die Stufe setzen. Mit einer Hand festhalten."
+      },
+      "progression_2": {
+        "name": "Einbeiniges Wadenheben auf Stufenkante ohne Halt",
+        "note": "Wie zuvor auf der Stufenkante, aber ohne Haltehilfe — erfordert eigenständige Balance.",
+        "start": "Ohne Halt auf einem Ballen stehen. Ferse frei lassen."
+      },
+      "progression_3": {
+        "name": "Einbeiniges Wadenheben auf Stufenkante, verlangsamtes Tempo",
+        "note": "Wie zuvor, zusätzlich verlangsamtes Tempo (3 s exzentrisch, 2 s Pause unten) — anspruchsvollste Stufe.",
+        "start": "Ohne Halt auf einem Ballen stehen. Ferse frei lassen.",
+        "return": "Ferse in 3 Sekunden senken und unten 2 Sekunden halten."
+      }
+    },
+    "guide": {
+      "start": "Auf einem Bein stehen. Mit einer Hand abstützen.",
+      "target": "Ferse anheben und oben kurz halten. Knie bleibt ruhig.",
+      "return": "Ferse langsam absenken, ohne zu federn."
     }
   }
 }

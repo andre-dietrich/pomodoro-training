@@ -1,6 +1,7 @@
 <script setup>
 import { computed, onMounted } from "vue";
-import { getHeroImageUrl } from "../../assets/exerciseImages.js";
+import ExerciseGuide from "../ExerciseGuide.vue";
+import { defaultVariation } from "../../data/exercisePoses.js";
 import { useProfileStore } from "../../stores/profile.js";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
@@ -23,10 +24,7 @@ onMounted(() => {
   if (!profileStore.data) profileStore.load();
 });
 
-const activeVariation = computed(() => props.variation ?? props.exercise.variations[0]);
-const heroImageUrl = computed(() =>
-  getHeroImageUrl(activeVariation.value.heroImage, profileStore.data?.sex_for_reference_data),
-);
+const activeVariation = computed(() => props.variation ?? defaultVariation(props.exercise));
 </script>
 
 <template>
@@ -41,13 +39,10 @@ const heroImageUrl = computed(() =>
         <SheetDescription v-else class="sr-only">{{ $t("exerciseSteps.summary") }}</SheetDescription>
       </SheetHeader>
 
-      <img
-        v-if="heroImageUrl"
-        :src="heroImageUrl"
-        :alt="$t(`exercises.${exercise.id}.name`)"
-        class="mx-auto block h-auto w-full max-w-80 rounded-lg border bg-muted"
-        width="320"
-        height="240"
+      <ExerciseGuide
+        :exercise="exercise"
+        :variation="activeVariation"
+        :sex="profileStore.data?.sex_for_reference_data"
       />
 
       <Accordion type="multiple" :default-value="['execution']">

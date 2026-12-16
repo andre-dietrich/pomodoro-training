@@ -12,7 +12,7 @@ import {
   DIFFICULTY_LEVELS,
   getDifficultyTone,
 } from "../data/exerciseFilters.js";
-import { getHeroImageUrl } from "../assets/exerciseImages.js";
+import ExercisePose from "../components/ExercisePose.vue";
 import { useProfileStore } from "../stores/profile.js";
 import { useFavoritesStore } from "../stores/favorites.js";
 import { useExerciseAvailabilityStore } from "../stores/exerciseAvailability.js";
@@ -92,10 +92,6 @@ function resetFilters() {
 
 function hasEquipment(exercise) {
   return !getEquipmentTags(exercise).includes("none");
-}
-
-function thumbnailUrl(exercise) {
-  return getHeroImageUrl(exercise.variations[0].heroImage, profileStore.data?.sex_for_reference_data);
 }
 
 function equipmentLabel(exercise) {
@@ -287,7 +283,7 @@ const desktopSelected = computed(() => EXERCISES.find((exercise) => exercise.id 
         </h4>
         <article v-else class="exercise-row">
           <button type="button" class="exercise-row__top" @click="toggleMobile(row.exercise.id)">
-            <img v-if="thumbnailUrl(row.exercise)" :src="thumbnailUrl(row.exercise)" alt="" class="exercise-row__thumb" />
+            <ExercisePose :exercise="row.exercise" :sex="profileStore.data?.sex_for_reference_data" target thumbnail class="exercise-row__thumb" />
             <div class="exercise-row__info">
               <h3 class="exercise-row__name">{{ $t(`exercises.${row.exercise.id}.name`) }}</h3>
               <p class="exercise-row__target">{{ $t(`exercises.${row.exercise.id}.target`) }}</p>
@@ -342,7 +338,7 @@ const desktopSelected = computed(() => EXERCISES.find((exercise) => exercise.id 
               :class="{ 'desktop__row--active': desktopSelectedId === exercise.id }"
               @click="desktopSelectedId = exercise.id"
             >
-              <td><img v-if="thumbnailUrl(exercise)" :src="thumbnailUrl(exercise)" alt="" class="exercise-row__thumb" /></td>
+              <td><ExercisePose :exercise="exercise" :sex="profileStore.data?.sex_for_reference_data" target thumbnail class="exercise-row__thumb" /></td>
               <td>{{ $t(`exercises.${exercise.id}.name`) }}</td>
               <td>{{ $t(`exercises.${exercise.id}.target`) }}</td>
               <td>
@@ -536,9 +532,9 @@ const desktopSelected = computed(() => EXERCISES.find((exercise) => exercise.id 
   flex: none;
   width: 48px;
   height: 48px;
-  object-fit: cover;
+  padding: 2px;
   border-radius: var(--radius);
-  background: var(--color-surface);
+  background: #f4f6fb;
 }
 
 .exercise-row__info {

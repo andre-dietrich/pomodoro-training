@@ -16,7 +16,6 @@ import {
   firstOpenItemKey,
   isAssessmentComplete,
 } from "../domain/assessment.js";
-import { getHeroImageUrl } from "../assets/exerciseImages.js";
 import { formatDate, formatKg } from "../lib/format.js";
 import AssessmentHub from "../components/assessment/AssessmentHub.vue";
 import PushupTestStep from "../components/baseline/PushupTestStep.vue";
@@ -150,12 +149,12 @@ function formatResult(key, result) {
 const tiles = computed(() =>
   ASSESSMENT_ITEM_KEYS.map((key) => {
     const exercise = exerciseFor(key);
-    const heroImage = exercise.variations[0]?.heroImage;
     const result = results.value[key] ?? null;
     return {
       key,
       name: key === "pushup" ? t("baseline.pushup.title") : key === "pullup" ? t("baseline.pullup.title") : t(`exercises.${key}.name`),
-      imageUrl: heroImage ? getHeroImageUrl(heroImage, profileStore.data?.sex_for_reference_data) : null,
+      exercise,
+      sex: profileStore.data?.sex_for_reference_data,
       done: result != null,
       resultText: formatResult(key, result),
     };
