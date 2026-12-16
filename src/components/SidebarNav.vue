@@ -15,7 +15,7 @@ const today = computed(() =>
 <template>
   <nav class="sidebar-nav">
     <div class="sidebar-nav__brand">
-      <span class="sidebar-nav__name">MicroStrength</span>
+      <span class="sidebar-nav__name">Pomodoro-Training</span>
       <span class="sidebar-nav__date">{{ today }}</span>
     </div>
 

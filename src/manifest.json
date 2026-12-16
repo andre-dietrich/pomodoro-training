@@ -1,6 +1,6 @@
 {
-  "name": "MicroStrength",
-  "short_name": "MicroStrength",
+  "name": "Pomodoro-Training",
+  "short_name": "Pomodoro",
   "description": "Adaptives Mikro-Workout-Training mit Körpergewicht und Kurzhanteln",
   "start_url": "/",
   "scope": "/",

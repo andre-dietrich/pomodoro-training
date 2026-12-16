@@ -66,7 +66,7 @@ function checkDueBlock() {
 
   notifiedExerciseIds.push(due.exercise_id);
   const exercise = EXERCISES.find((e) => e.id === due.exercise_id);
-  new Notification("MicroStrength", { body: t(`exercises.${exercise.id}.name`) });
+  new Notification("Pomodoro-Training", { body: t(`exercises.${exercise.id}.name`) });
   playChime();
 }
 

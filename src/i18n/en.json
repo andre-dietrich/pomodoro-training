@@ -327,7 +327,7 @@
       "jsonHint": "A full backup of all your data for restoring later."
     },
     "footer": {
-      "version": "MicroStrength {version}"
+      "version": "Pomodoro-Training {version}"
     }
   },
   "schedule": {

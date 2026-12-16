@@ -102,9 +102,9 @@ async function exportAs(format) {
   const setLogs = trainingLog.setLogs;
 
   if (format === "csv") {
-    downloadFile("microstrength-export.csv", exportSetLogsToCSV(setLogs), "text/csv");
+    downloadFile("pomodoro-training-export.csv", exportSetLogsToCSV(setLogs), "text/csv");
   } else if (format === "md") {
-    downloadFile("microstrength-export.md", exportSetLogsToMarkdown(setLogs), "text/markdown");
+    downloadFile("pomodoro-training-export.md", exportSetLogsToMarkdown(setLogs), "text/markdown");
   } else {
     await Promise.all([equipmentStore.load(), profileStore.load()]);
     const bundle = {
@@ -116,7 +116,7 @@ async function exportAs(format) {
       benchmarks: trainingLog.benchmarks,
       recoveryLogs: trainingLog.recoveryLogs,
     };
-    downloadFile("microstrength-export.json", exportToJSON(bundle), "application/json");
+    downloadFile("pomodoro-training-export.json", exportToJSON(bundle), "application/json");
   }
 }
 </script>

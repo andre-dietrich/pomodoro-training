@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-MicroStrength: an offline-first PWA that spreads classic progressive-overload strength training into
+Pomodoro-Training: an offline-first PWA that spreads classic progressive-overload strength training into
 2–5 minute "micro-workouts" spread across the day, instead of one long gym session. Vue 3 + Pinia +
 vue-router, bundled with Parcel, persisted locally in IndexedDB (via `idb`).
 

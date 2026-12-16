@@ -1,6 +1,6 @@
 // Kraftstandard-Tabellen für die Athletenmodell-Klassifikation (README §103 "Athletenmodell").
 //
-// WICHTIG: Diese Werte sind ANNAHMEN, keine für MicroStrength gemessene Kraftstandard-Studie. Die
+// WICHTIG: Diese Werte sind ANNAHMEN, keine für Pomodoro-Training gemessene Kraftstandard-Studie. Die
 // relativen Standards sind aus verbreiteten (Langhantel-)Kraftstandard-Aggregationen abgeleitet und
 // mit Kurzhantel-Umrechnungsfaktoren sowie ACSM-Normwerten (siehe README §99 Forschungsreferenzen)
 // grob abgeglichen. Sie dienen ausschließlich einer groben Einordnung ("wo stehe ich ungefähr?"),

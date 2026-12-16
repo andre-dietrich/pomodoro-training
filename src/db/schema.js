@@ -1,5 +1,7 @@
 import { openDB } from "idb";
 
+// Alter App-Name, absichtlich beibehalten (ebenso die localStorage-Schlüssel "microstrength.*"): ein
+// neuer Name würde eine leere Datenbank öffnen und alle vorhandenen Trainingsdaten unerreichbar machen.
 export const DB_NAME = "microstrength";
 export const DB_VERSION = 5;
 

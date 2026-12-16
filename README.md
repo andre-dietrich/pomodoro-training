@@ -1,4 +1,4 @@
-# MicroStrength
+# Pomodoro-Training
 ## Spezifikation für eine adaptive Mikro-Workout-App mit Körpergewicht und Kurzhanteln
 
 **Version:** 1.0  
@@ -9,7 +9,7 @@
 
 ## 1. Kurzfassung
 
-MicroStrength ist ein adaptives Krafttrainingssystem für Menschen, die nicht 60–120 Minuten am Stück trainieren möchten oder können.
+Pomodoro-Training ist ein adaptives Krafttrainingssystem für Menschen, die nicht 60–120 Minuten am Stück trainieren möchten oder können.
 
 Das System verteilt das Krafttraining auf mehrere kurze Einheiten ("Micro-Workouts") über den Tag. Jede Mikroeinheit dauert typischerweise **2–5 Minuten** und enthält in der Regel **eine Übung mit 1–2 Arbeitssätzen**.
 
@@ -3314,7 +3314,7 @@ Nicht:
 
 Sondern:
 
-> **Ein vollständiges progressives Krafttraining kann in kurze, alltagstaugliche Einheiten zerlegt werden. MicroStrength organisiert, misst und adaptiert diese Einheiten so, dass aus vielen kleinen Trainingsreizen ein strukturiertes Gesamtprogramm entsteht.**
+> **Ein vollständiges progressives Krafttraining kann in kurze, alltagstaugliche Einheiten zerlegt werden. Pomodoro-Training organisiert, misst und adaptiert diese Einheiten so, dass aus vielen kleinen Trainingsreizen ein strukturiertes Gesamtprogramm entsteht.**
 
 ---
 
@@ -3399,7 +3399,7 @@ Abschlag. Ohne Geschlechtsangabe (`unspecified`) wird der Mittelwert aus den mä
 Schwellen verwendet.
 
 Die folgenden Tabellen sind **grobe Referenzwerte** (Annahmen, aus Langhantel-Standards umgerechnet,
-Alter −5 %/Dekade ab 40, ohne Geschlechtsangabe Mittelwert) — keine für MicroStrength gemessene
+Alter −5 %/Dekade ab 40, ohne Geschlechtsangabe Mittelwert) — keine für Pomodoro-Training gemessene
 Kraftstandard-Studie, sondern eine grobe Einordnung „wo stehe ich ungefähr?“.
 
 **Relative Kraft** (`e1rmTotalKg / Körpergewicht`, Untergrenzen je Level):
