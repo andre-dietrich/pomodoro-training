@@ -319,6 +319,10 @@
     },
     "export": {
       "title": "Exportieren",
+      "link": "Link mit allen Daten kopieren",
+      "linkHint": "Im anderen Browser öffnen, um Einstellungen, Gewichte und Verlauf zu übernehmen. Wer den Link hat, kann alle deine Daten lesen.",
+      "linkCopied": "Link kopiert",
+      "linkError": "Link konnte nicht erstellt oder kopiert werden.",
       "csv": "CSV exportieren",
       "csvHint": "Trainingssätze als Tabelle für Excel, Numbers oder Google Sheets.",
       "markdown": "Markdown exportieren",
@@ -342,6 +346,13 @@
   },
   "equipment": {
     "title": "Ausrüstung"
+  },
+  "import": {
+    "title": "Daten übernehmen",
+    "text": "Dieser Link enthält Profil, Einstellungen und Verlauf mit {count} Trainingssätzen.",
+    "overwrite": "Alle Trainingsdaten in diesem Browser werden dabei ersetzt.",
+    "confirm": "Daten übernehmen",
+    "invalid": "Der Link ist unvollständig oder ungültig, oder er stammt aus einer neueren App-Version. Bitte kopiere ihn noch einmal vollständig."
   },
   "privacy": {
     "title": "Datenschutz",

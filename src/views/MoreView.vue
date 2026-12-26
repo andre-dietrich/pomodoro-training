@@ -6,11 +6,13 @@
 // "Wiegen"-Sheet von Fortschritt › Du.
 import { computed, ref, onMounted } from "vue";
 import { useI18n } from "vue-i18n";
+import { useRouter } from "vue-router";
 import { useSettingsStore } from "../stores/settings.js";
 import { useEquipmentStore } from "../stores/equipment.js";
 import { useProfileStore } from "../stores/profile.js";
 import { useTrainingLogStore } from "../stores/trainingLog.js";
 import { useGamificationStore } from "../stores/gamification.js";
+import { createBackupCode } from "../stores/backup.js";
 import { exportSetLogsToCSV, exportSetLogsToMarkdown, exportToJSON } from "../domain/export.js";
 import { getTheme, setTheme } from "../theme.js";
 import { formatDate } from "@/lib/format.js";
@@ -27,10 +29,13 @@ import { Switch } from "@/components/ui/switch";
 import { Progress } from "@/components/ui/progress";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { useToast } from "@/components/ui/toast";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet";
 import { CalendarDays, Dumbbell, Activity, Globe, SunMoon, Monitor, Sun, Moon, Bell, Download, ShieldCheck, TriangleAlert } from "@lucide/vue";
 
 const { t, locale } = useI18n();
+const router = useRouter();
+const { toast } = useToast();
 const settingsStore = useSettingsStore();
 const equipmentStore = useEquipmentStore();
 const profileStore = useProfileStore();
@@ -42,6 +47,7 @@ const notificationPermission = ref(
   typeof Notification === "undefined" ? "unsupported" : Notification.permission,
 );
 const exportOpen = ref(false);
+const shareLink = ref(null);
 const privacyOpen = ref(false);
 
 const totalXp = computed(() => gamificationStore.totalXp);
@@ -95,6 +101,27 @@ function downloadFile(filename, content, mimeType) {
   link.download = filename;
   link.click();
   URL.revokeObjectURL(url);
+}
+
+// Der Link entsteht schon beim Öffnen: Safari erlaubt das Kopieren nur direkt im Klick, nicht nach einem await.
+async function openExport() {
+  exportOpen.value = true;
+  shareLink.value = null;
+  try {
+    const { href } = router.resolve({ path: "/import", hash: `#${await createBackupCode()}` });
+    shareLink.value = new URL(href, location.origin).href;
+  } catch {
+    toast({ title: t("more.export.linkError"), variant: "destructive" });
+  }
+}
+
+async function copyShareLink() {
+  try {
+    await navigator.clipboard.writeText(shareLink.value);
+    toast({ title: t("more.export.linkCopied"), variant: "success" });
+  } catch {
+    toast({ title: t("more.export.linkError"), variant: "destructive" });
+  }
 }
 
 async function exportAs(format) {
@@ -219,7 +246,7 @@ async function exportAs(format) {
     <Card>
       <CardContent class="flex flex-col gap-1 p-4">
         <SectionHeader :title="$t('more.sections.data')" />
-        <SettingsRow :icon="Download" :label="$t('more.export.title')" :chevron="true" @click="exportOpen = true" />
+        <SettingsRow :icon="Download" :label="$t('more.export.title')" :chevron="true" @click="openExport" />
         <Separator />
         <SettingsRow :icon="ShieldCheck" :label="$t('privacy.title')" :chevron="true" @click="privacyOpen = true" />
       </CardContent>
@@ -234,6 +261,10 @@ async function exportAs(format) {
           <SheetDescription class="sr-only">{{ $t("more.export.title") }}</SheetDescription>
         </SheetHeader>
         <div class="flex flex-col gap-4">
+          <div class="flex flex-col gap-1">
+            <Button type="button" class="w-full" :disabled="!shareLink" @click="copyShareLink">{{ $t("more.export.link") }}</Button>
+            <p class="text-xs text-muted-foreground">{{ $t("more.export.linkHint") }}</p>
+          </div>
           <div class="flex flex-col gap-1">
             <Button type="button" variant="outline" class="w-full" @click="exportAs('csv')">{{ $t("more.export.csv") }}</Button>
             <p class="text-xs text-muted-foreground">{{ $t("more.export.csvHint") }}</p>

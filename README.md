@@ -2595,6 +2595,10 @@ CSV
 JSON Backup
 ```
 
+Umgesetzt als Link: „Exportieren“ erzeugt einen Link, der alle Daten und Einstellungen komprimiert im
+URL-Hash (`/import#…`) enthält. Der Hash wird nicht an den Server übertragen. Nach Bestätigung ersetzt er
+den gesamten Datenbestand des öffnenden Browsers; es ist eine Momentaufnahme, keine Synchronisierung.
+
 ---
 
 # 87. Datenschutz

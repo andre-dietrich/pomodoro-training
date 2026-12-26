@@ -25,6 +25,7 @@ const STUB_COMPONENTS = {
   training: STUB,
   onboarding: STUB,
   assessment: STUB,
+  import: STUB,
 };
 
 function freshRouter() {
@@ -49,6 +50,12 @@ test("Router-Guard: Profil vorhanden aber keine Benchmarks - / landet auf /asses
 
   await router.push("/");
   assert.equal(router.currentRoute.value.path, "/assessment/baseline");
+});
+
+test("Router-Guard: /import ist ohne Profil erreichbar und behält den Hash (§86)", async () => {
+  const router = freshRouter();
+  await router.push("/import#abc-_1");
+  assert.equal(router.currentRoute.value.fullPath, "/import#abc-_1");
 });
 
 test("Router: /baseline redirectet auf /assessment/baseline (§3.1)", async () => {

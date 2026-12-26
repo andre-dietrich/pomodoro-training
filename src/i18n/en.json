@@ -319,6 +319,10 @@
     },
     "export": {
       "title": "Export",
+      "link": "Copy link with all data",
+      "linkHint": "Open it in another browser to bring over your settings, weights and history. Anyone with the link can read all your data.",
+      "linkCopied": "Link copied",
+      "linkError": "The link could not be created or copied.",
       "csv": "Export CSV",
       "csvHint": "Training sets as a table for Excel, Numbers or Google Sheets.",
       "markdown": "Export Markdown",
@@ -342,6 +346,13 @@
   },
   "equipment": {
     "title": "Equipment"
+  },
+  "import": {
+    "title": "Import data",
+    "text": "This link contains a profile, settings and history with {count} training sets.",
+    "overwrite": "This replaces all training data in this browser.",
+    "confirm": "Import data",
+    "invalid": "The link is incomplete or invalid, or it comes from a newer app version. Please copy the full link again."
   },
   "privacy": {
     "title": "Privacy",

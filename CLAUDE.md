@@ -87,7 +87,7 @@ Strict layering, data flows one direction: **domain → stores → views/compone
   `/onboarding`, no baseline → `/assessment/baseline`). `TabsLayout.vue` renders the four bottom-nav tabs
   — Heute (`/`), Fortschritt (`/progress/{overview,you,forecast,history}`, a nested route whose shell is
   `ProgressView.vue`), Übungen (`/exercises`), Mehr (`/more` + flat siblings `/more/schedule`,
-  `/more/equipment`). `FlowLayout.vue` renders the full-screen flows — `/training`, `/onboarding`,
+  `/more/equipment`). `FlowLayout.vue` renders the full-screen flows — `/training`, `/onboarding`, `/import`,
   `/assessment/:kind(baseline|benchmark)` — and provides `flowLayoutStepBack` (provide/inject) so a flow
   view can swap the layout's back button for an in-flow "previous step" action.
 

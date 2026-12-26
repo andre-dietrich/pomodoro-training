@@ -39,3 +39,23 @@ export function exportSetLogsToMarkdown(setLogs) {
 export function exportToJSON(data) {
   return JSON.stringify(data, null, 2);
 }
+
+async function pipe(bytes, transform) {
+  const stream = new Blob([bytes]).stream().pipeThrough(transform);
+  return new Uint8Array(await new Response(stream).arrayBuffer());
+}
+
+// Komprimiertes JSON als base64url, damit es unverändert in einen Link passt (README §86).
+export async function encodeBackup(data) {
+  const bytes = await pipe(JSON.stringify(data), new CompressionStream("gzip"));
+  let binary = "";
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary).replaceAll("+", "-").replaceAll("/", "_").replaceAll("=", "");
+}
+
+// Wirft bei abgeschnittenen oder veränderten Links (gzip-Prüfsumme).
+export async function decodeBackup(text) {
+  const binary = atob(text.replaceAll("-", "+").replaceAll("_", "/"));
+  const bytes = Uint8Array.from(binary, (char) => char.charCodeAt(0));
+  return JSON.parse(new TextDecoder().decode(await pipe(bytes, new DecompressionStream("gzip"))));
+}

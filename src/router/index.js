@@ -104,6 +104,13 @@ function buildRoutes(overrides = {}) {
       component: load("assessment", () => import("../views/AssessmentView.vue")),
       meta: { layout: "flow", requiresProfile: true },
     },
+    {
+      // Das Backup steht im Hash: der wird nie an den Server geschickt (README §87).
+      path: "/import",
+      name: "import",
+      component: load("import", () => import("../views/ImportView.vue")),
+      meta: { layout: "flow" },
+    },
     { path: "/baseline", redirect: "/assessment/baseline" },
     { path: "/benchmark", redirect: "/assessment/benchmark" },
   ];
