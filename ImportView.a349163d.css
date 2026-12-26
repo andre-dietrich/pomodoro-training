@@ -1,0 +1,2 @@
+.loading-spinner[data-v-81af9e]{padding:var(--space-8) 0;justify-content:center;display:flex}.loading-spinner__circle[data-v-81af9e]{border:3px solid var(--color-border);border-top-color:var(--color-text-muted);border-radius:50%;width:2rem;height:2rem;animation:.8s linear infinite loading-spinner-rotate-81af9e}.loading-spinner__label[data-v-81af9e]{clip:rect(0, 0, 0, 0);width:1px;height:1px;position:absolute;overflow:hidden}@keyframes loading-spinner-rotate-81af9e{to{transform:rotate(360deg)}}
+/*# sourceMappingURL=ImportView.a349163d.css.map */
